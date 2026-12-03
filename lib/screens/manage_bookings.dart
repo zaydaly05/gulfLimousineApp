@@ -90,7 +90,7 @@ class _ManageBookingsScreenState extends State<ManageBookingsScreen> {
       floatingActionButton: FloatingActionButton(
         tooltip: context.t('newBooking'),
         backgroundColor: Colors.orange,
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add, color: Colors.black),
         onPressed: () {
           Navigator.push(
             context,
@@ -273,25 +273,14 @@ class _ManageBookingsScreenState extends State<ManageBookingsScreen> {
                                 '${context.t('extraKm')}: ',
                                 style: TextStyle(color: Colors.grey.shade400),
                               ),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: extraKmPaymentStatusColor(booking)
-                                      .withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  extraKmPaymentStatusLabel(booking)
-                                      .toUpperCase(),
-                                  style: TextStyle(
-                                    fontSize: 10,
-                                    fontWeight: FontWeight.bold,
-                                    color: extraKmPaymentStatusColor(booking),
-                                  ),
-                                ),
+                              StatusPill(
+                                label: extraKmPaymentStatusLabel(booking)
+                                    .toUpperCase(),
+                                color: extraKmPaymentStatusColor(booking),
+                                horizontalPadding: 8,
+                                verticalPadding: 2,
+                                radius: 12,
+                                fontSize: 10,
                               ),
                             ],
                           ),

@@ -42,7 +42,7 @@ class LanguagePicker extends StatelessWidget {
                 context.t('english'),
                 style: TextStyle(
                   color: selected == 'en'
-                      ? Colors.white
+                      ? Colors.black
                       : (dark ? Colors.white70 : Colors.black87),
                   fontWeight: FontWeight.bold,
                 ),
@@ -60,7 +60,7 @@ class LanguagePicker extends StatelessWidget {
                 context.t('arabic'),
                 style: TextStyle(
                   color: selected == 'ar'
-                      ? Colors.white
+                      ? Colors.black
                       : (dark ? Colors.white70 : Colors.black87),
                   fontWeight: FontWeight.bold,
                 ),
@@ -118,31 +118,39 @@ class LanguageToggleButton extends StatelessWidget {
       child: InkWell(
         onTap: () => service.toggle(),
         borderRadius: BorderRadius.circular(20),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-          decoration: BoxDecoration(
-            border: Border.all(color: color.withValues(alpha: 0.6)),
-            borderRadius: BorderRadius.circular(20),
-            color: dark
-                ? Colors.white.withValues(alpha: 0.12)
-                : Colors.orange.withValues(alpha: 0.08),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.language, color: color, size: 18),
-              if (showText) ...[
-                const SizedBox(width: 6),
-                Text(
-                  isAr ? 'English' : 'العربية',
-                  style: TextStyle(
-                    color: dark ? Colors.white : Colors.black87,
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-              ],
-            ],
+        // The pill stays compact; the hit area around it is >= 44x44.
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                border: Border.all(color: color.withValues(alpha: 0.6)),
+                borderRadius: BorderRadius.circular(20),
+                color: dark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : Colors.orange.withValues(alpha: 0.08),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.language, color: color, size: 18),
+                  if (showText) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      isAr ? 'English' : 'العربية',
+                      style: TextStyle(
+                        color: dark ? Colors.white : Colors.black87,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
           ),
         ),
       ),

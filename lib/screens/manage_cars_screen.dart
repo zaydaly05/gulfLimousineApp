@@ -129,7 +129,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
       floatingActionButton: FloatingActionButton(
         tooltip: context.t('addCar'),
         backgroundColor: Colors.orange,
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add, color: Colors.black),
         onPressed: () {
           Navigator.push(
             context,
@@ -193,6 +193,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                                   ? ClipRRect(
                                       borderRadius: BorderRadius.circular(8),
                                       child: Image.network(
+                                        excludeFromSemantics: true,
                                         car['image_url'],
                                         cacheWidth: decodeWidth(
                                           context,

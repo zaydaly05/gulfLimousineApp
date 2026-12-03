@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 
-/// A small rounded badge: [label] in bold [color] on a translucent tint of
-/// the same colour. Used for booking, ticket and payment statuses.
+/// A small rounded badge for booking, ticket and payment statuses.
+///
+/// The [label] carries the state (never colour alone); [color] is the
+/// status hue. The fill is opaque and darkened until white text on it clears
+/// WCAG AA (4.5:1), so the pill reads the same on light cards, dark cards
+/// and under grayscale or colour-inversion filters.
 class StatusPill extends StatelessWidget {
   final String label;
   final Color color;
-
-  /// Opacity of the background tint.
-  final double alpha;
   final double horizontalPadding;
   final double verticalPadding;
   final double radius;
@@ -17,12 +18,28 @@ class StatusPill extends StatelessWidget {
     super.key,
     required this.label,
     required this.color,
-    this.alpha = 0.2,
     this.horizontalPadding = 10,
     this.verticalPadding = 4,
     this.radius = 20,
     this.fontSize = 11,
   });
+
+  /// Minimum contrast for body-size text (WCAG 2.2 SC 1.4.3).
+  static const double minContrast = 4.5;
+
+  /// Contrast ratio of white text on [background].
+  static double contrastWithWhite(Color background) =>
+      1.05 / (background.computeLuminance() + 0.05);
+
+  /// [color] darkened (same hue) until white text on it clears [minContrast].
+  static Color fillFor(Color color) {
+    var hsl = HSLColor.fromColor(color.withValues(alpha: 1));
+    while (contrastWithWhite(hsl.toColor()) < minContrast &&
+        hsl.lightness > 0) {
+      hsl = hsl.withLightness((hsl.lightness - 0.02).clamp(0.0, 1.0));
+    }
+    return hsl.toColor();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +49,7 @@ class StatusPill extends StatelessWidget {
         vertical: verticalPadding,
       ),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: alpha),
+        color: fillFor(color),
         borderRadius: BorderRadius.circular(radius),
       ),
       child: Text(
@@ -40,7 +57,7 @@ class StatusPill extends StatelessWidget {
         style: TextStyle(
           fontSize: fontSize,
           fontWeight: FontWeight.bold,
-          color: color,
+          color: Colors.white,
         ),
       ),
     );

@@ -174,7 +174,7 @@ class ContactScreen extends StatelessWidget {
                           radius: 24,
                           child: Icon(
                             Icons.flash_on_rounded,
-                            color: Colors.white,
+                            color: Colors.black,
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -294,16 +294,19 @@ class ContactScreen extends StatelessWidget {
                           children: [
                             _ModernSocialIcon(
                               icon: Icons.facebook_rounded,
+                              label: context.t('facebook'),
                               onTap: () {},
                             ),
                             const SizedBox(width: 20),
                             _ModernSocialIcon(
                               icon: Icons.camera_alt_rounded,
+                              label: context.t('instagram'),
                               onTap: () {},
                             ),
                             const SizedBox(width: 20),
                             _ModernSocialIcon(
                               icon: Icons.public_rounded,
+                              label: context.t('website'),
                               onTap: () {},
                             ),
                           ],
@@ -429,22 +432,36 @@ class _StyledFaqTile extends StatelessWidget {
 
 class _ModernSocialIcon extends StatelessWidget {
   final IconData icon;
+
+  /// Accessible name; the button shows only an icon.
+  final String label;
   final VoidCallback onTap;
 
-  const _ModernSocialIcon({required this.icon, required this.onTap});
+  const _ModernSocialIcon({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          border: Border.all(color: Colors.grey.shade300),
-          borderRadius: BorderRadius.circular(15),
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        label: label,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(12),
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Icon(icon, color: Colors.black87, size: 24),
+          ),
         ),
-        child: Icon(icon, color: Colors.black87, size: 24),
       ),
     );
   }

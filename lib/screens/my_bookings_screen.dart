@@ -296,7 +296,6 @@ class _BookingCard extends StatelessWidget {
                 StatusPill(
                   label: statusTranslated.toUpperCase(),
                   color: bookingStatusColor(status),
-                  alpha: 0.15,
                 ),
               ],
             ),
@@ -567,7 +566,7 @@ class _BookingCard extends StatelessWidget {
                     label: Text(context.t('recordReturnKm')),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.orange,
-                      foregroundColor: Colors.white,
+                      foregroundColor: Colors.black,
                     ),
                   ),
                 if (canRecordReturnVideo)

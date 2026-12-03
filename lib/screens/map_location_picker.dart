@@ -201,7 +201,10 @@ class _MapLocationPickerState extends State<MapLocationPicker> {
                   tooltip: tr('search'),
                   onPressed: _searchAddress,
                   icon: const Icon(Icons.search),
-                  style: IconButton.styleFrom(backgroundColor: AppTheme.accent),
+                  style: IconButton.styleFrom(
+                    backgroundColor: AppTheme.accent,
+                    foregroundColor: Colors.black,
+                  ),
                 ),
               ],
             ),

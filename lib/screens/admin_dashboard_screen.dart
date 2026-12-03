@@ -21,6 +21,7 @@ import '../services/notification_service.dart';
 import '../widgets/biometric_settings_tile.dart';
 import '../services/traffic_violation_service.dart';
 import '../widgets/language_picker.dart';
+import '../widgets/status_pill.dart';
 import '../l10n/locale_service.dart';
 import '../utils/live_refresh.dart';
 import '../services/complimentary_rental_service.dart';
@@ -110,7 +111,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     radius: 30,
                     child: Icon(
                       Icons.admin_panel_settings,
-                      color: Colors.white,
+                      color: Colors.black,
                       size: 36,
                     ),
                   ),
@@ -476,7 +477,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             child: ListTile(
               leading: const CircleAvatar(
                 backgroundColor: Colors.orange,
-                child: Icon(Icons.speed, color: Colors.white, size: 20),
+                child: Icon(Icons.speed, color: Colors.black, size: 20),
               ),
               title: Text(resolveBookingName(data)),
               subtitle: Text(
@@ -579,7 +580,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   child: ListTile(
                     leading: const CircleAvatar(
                       backgroundColor: Colors.orange,
-                      child: Icon(Icons.card_giftcard, color: Colors.white),
+                      child: Icon(Icons.card_giftcard, color: Colors.black),
                     ),
                     title: Text(context.t('grantComplimentaryCar')),
                     subtitle: Text(context.t('chooseRecipientCarDuration')),
@@ -607,7 +608,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         backgroundColor: Colors.orange,
                         child: Icon(
                           Icons.card_giftcard,
-                          color: Colors.white,
+                          color: Colors.black,
                           size: 20,
                         ),
                       ),
@@ -707,7 +708,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   child: ListTile(
                     leading: const CircleAvatar(
                       backgroundColor: Colors.orange,
-                      child: Icon(Icons.gavel, color: Colors.white),
+                      child: Icon(Icons.gavel, color: Colors.black),
                     ),
                     title: Text(context.t('addTrafficViolation')),
                     subtitle: Text(context.t('adminOnlyCharge')),
@@ -735,7 +736,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         backgroundColor: Colors.orange,
                         child: Icon(
                           isGift ? Icons.card_giftcard : Icons.gavel,
-                          color: Colors.white,
+                          color: Colors.black,
                           size: 20,
                         ),
                       ),
@@ -808,7 +809,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       child: ListTile(
         leading: const CircleAvatar(
           backgroundColor: Colors.orange,
-          child: Icon(Icons.person, color: Colors.white),
+          child: Icon(Icons.person, color: Colors.black),
         ),
         title: Text(name),
         subtitle: Text('$car · $status'),
@@ -817,15 +818,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 date,
                 style: const TextStyle(color: Colors.orange, fontSize: 12),
               )
-            : Chip(
-                label: Text(
-                  status,
-                  style: TextStyle(fontSize: 11, color: statusColor),
-                ),
-                backgroundColor: statusColor.withValues(alpha: 0.12),
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-              ),
+            : StatusPill(label: status, color: statusColor),
       ),
     );
   }

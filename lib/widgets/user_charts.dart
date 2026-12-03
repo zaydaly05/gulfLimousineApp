@@ -32,7 +32,14 @@ class _ChartCard extends StatelessWidget {
   final Widget child;
   static const double height = 180;
 
-  const _ChartCard({required this.title, required this.child});
+  /// Spoken in place of the drawn chart, e.g. "Jan: 3, Feb: 5".
+  final String? semanticsSummary;
+
+  const _ChartCard({
+    required this.title,
+    required this.child,
+    this.semanticsSummary,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -58,7 +65,16 @@ class _ChartCard extends StatelessWidget {
             style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
           ),
           const SizedBox(height: 12),
-          SizedBox(height: height, child: child),
+          SizedBox(
+            height: height,
+            child: semanticsSummary == null
+                ? child
+                : Semantics(
+                    container: true,
+                    label: semanticsSummary,
+                    child: ExcludeSemantics(child: child),
+                  ),
+          ),
         ],
       ),
     );
@@ -188,6 +204,9 @@ class _UserMonthlyBookingsChartState extends State<UserMonthlyBookingsChart> {
 
         return _ChartCard(
           title: context.t('trip'),
+          semanticsSummary: monthly.values.every((v) => v == 0)
+              ? null
+              : monthly.entries.map((e) => '${e.key}: ${e.value}').join(', '),
           child: monthly.values.every((v) => v == 0)
               ? _EmptyChart(message: tr('noData'))
               : BarChart(

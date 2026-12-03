@@ -235,7 +235,7 @@ class _AddCarScreenState extends State<AddCarScreen> {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: Colors.black,
                         ),
                       )
                     : Text(tr('addCar')),
