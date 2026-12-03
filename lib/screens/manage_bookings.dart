@@ -90,7 +90,7 @@ class _ManageBookingsScreenState extends State<ManageBookingsScreen> {
       floatingActionButton: FloatingActionButton(
         tooltip: context.t('newBooking'),
         backgroundColor: Colors.orange,
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add, color: Colors.black),
         onPressed: () {
           Navigator.push(
             context,

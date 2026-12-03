@@ -151,6 +151,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _openChatbot,
         backgroundColor: AppTheme.accent,
+        foregroundColor: Colors.black,
         icon: const Icon(Icons.smart_toy_outlined),
         label: Text(context.t('askAi')),
       ),

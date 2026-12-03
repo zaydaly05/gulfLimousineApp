@@ -218,11 +218,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
       appBar: AppBar(
         title: Text(context.t('myProfile')),
         backgroundColor: Colors.orange,
+        foregroundColor: Colors.black,
         actions: const [
           LanguageToggleButton(
             dark: true,
             showText: false,
-            iconColor: Colors.white,
+            iconColor: Colors.black,
           ),
           SizedBox(width: 8),
         ],
@@ -247,7 +248,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         ? const Icon(
                             Icons.person,
                             size: 60,
-                            color: Colors.white,
+                            color: Colors.black,
                           )
                         : null,
                   ),
@@ -362,7 +363,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           height: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: Colors.black,
                           ),
                         )
                       : Text(context.t('saveChanges')),

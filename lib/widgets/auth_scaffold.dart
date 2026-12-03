@@ -165,7 +165,7 @@ class AuthPrimaryButton extends StatelessWidget {
     return ElevatedButton(
       style: ElevatedButton.styleFrom(
         backgroundColor: Colors.orange,
-        foregroundColor: Colors.white,
+        foregroundColor: Colors.black,
         minimumSize: const Size.fromHeight(54),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
@@ -175,7 +175,7 @@ class AuthPrimaryButton extends StatelessWidget {
               width: 24,
               height: 24,
               child: CircularProgressIndicator(
-                color: Colors.white,
+                color: Colors.black,
                 strokeWidth: 2.5,
               ),
             )

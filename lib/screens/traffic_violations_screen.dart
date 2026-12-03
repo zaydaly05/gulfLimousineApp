@@ -60,8 +60,8 @@ class _TrafficViolationsScreenState extends State<TrafficViolationsScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: Colors.orange,
-        icon: const Icon(Icons.add, color: Colors.white),
-        label: Text(tr('addViolation'), style: TextStyle(color: Colors.white)),
+        icon: const Icon(Icons.add, color: Colors.black),
+        label: Text(tr('addViolation'), style: TextStyle(color: Colors.black)),
         onPressed: _addFromPicker,
       ),
       body: RefreshIndicator(

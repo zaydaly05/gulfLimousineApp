@@ -362,7 +362,7 @@ class _RentBottomSheetState extends State<RentBottomSheet> {
             backgroundColor: AppTheme.accent,
             child: Text(
               '${i + 1}',
-              style: const TextStyle(color: Colors.white, fontSize: 12),
+              style: const TextStyle(color: Colors.black, fontSize: 12),
             ),
           ),
           const SizedBox(width: 12),

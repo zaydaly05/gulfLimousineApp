@@ -151,7 +151,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: Colors.black,
                         ),
                       )
                     : Text(tr('createUser')),

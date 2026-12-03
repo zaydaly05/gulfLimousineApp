@@ -111,7 +111,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     radius: 30,
                     child: Icon(
                       Icons.admin_panel_settings,
-                      color: Colors.white,
+                      color: Colors.black,
                       size: 36,
                     ),
                   ),
@@ -477,7 +477,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             child: ListTile(
               leading: const CircleAvatar(
                 backgroundColor: Colors.orange,
-                child: Icon(Icons.speed, color: Colors.white, size: 20),
+                child: Icon(Icons.speed, color: Colors.black, size: 20),
               ),
               title: Text(resolveBookingName(data)),
               subtitle: Text(
@@ -580,7 +580,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   child: ListTile(
                     leading: const CircleAvatar(
                       backgroundColor: Colors.orange,
-                      child: Icon(Icons.card_giftcard, color: Colors.white),
+                      child: Icon(Icons.card_giftcard, color: Colors.black),
                     ),
                     title: Text(context.t('grantComplimentaryCar')),
                     subtitle: Text(context.t('chooseRecipientCarDuration')),
@@ -608,7 +608,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         backgroundColor: Colors.orange,
                         child: Icon(
                           Icons.card_giftcard,
-                          color: Colors.white,
+                          color: Colors.black,
                           size: 20,
                         ),
                       ),
@@ -708,7 +708,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   child: ListTile(
                     leading: const CircleAvatar(
                       backgroundColor: Colors.orange,
-                      child: Icon(Icons.gavel, color: Colors.white),
+                      child: Icon(Icons.gavel, color: Colors.black),
                     ),
                     title: Text(context.t('addTrafficViolation')),
                     subtitle: Text(context.t('adminOnlyCharge')),
@@ -736,7 +736,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         backgroundColor: Colors.orange,
                         child: Icon(
                           isGift ? Icons.card_giftcard : Icons.gavel,
-                          color: Colors.white,
+                          color: Colors.black,
                           size: 20,
                         ),
                       ),
@@ -809,7 +809,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       child: ListTile(
         leading: const CircleAvatar(
           backgroundColor: Colors.orange,
-          child: Icon(Icons.person, color: Colors.white),
+          child: Icon(Icons.person, color: Colors.black),
         ),
         title: Text(name),
         subtitle: Text('$car · $status'),

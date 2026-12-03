@@ -174,7 +174,7 @@ class ContactScreen extends StatelessWidget {
                           radius: 24,
                           child: Icon(
                             Icons.flash_on_rounded,
-                            color: Colors.white,
+                            color: Colors.black,
                           ),
                         ),
                         const SizedBox(width: 16),

@@ -42,7 +42,7 @@ class LanguagePicker extends StatelessWidget {
                 context.t('english'),
                 style: TextStyle(
                   color: selected == 'en'
-                      ? Colors.white
+                      ? Colors.black
                       : (dark ? Colors.white70 : Colors.black87),
                   fontWeight: FontWeight.bold,
                 ),
@@ -60,7 +60,7 @@ class LanguagePicker extends StatelessWidget {
                 context.t('arabic'),
                 style: TextStyle(
                   color: selected == 'ar'
-                      ? Colors.white
+                      ? Colors.black
                       : (dark ? Colors.white70 : Colors.black87),
                   fontWeight: FontWeight.bold,
                 ),

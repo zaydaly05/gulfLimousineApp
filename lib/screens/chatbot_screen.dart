@@ -268,7 +268,7 @@ class _MessageBubble extends StatelessWidget {
                   backgroundColor: AppTheme.accent,
                   child: Icon(
                     Icons.smart_toy_outlined,
-                    color: Colors.white,
+                    color: Colors.black,
                     size: 18,
                   ),
                 ),
@@ -299,7 +299,7 @@ class _MessageBubble extends StatelessWidget {
                   child: Text(
                     message.text,
                     style: TextStyle(
-                      color: isUser ? Colors.white : Colors.black87,
+                      color: isUser ? Colors.black : Colors.black87,
                       height: 1.4,
                     ),
                   ),
@@ -361,7 +361,7 @@ class _TypingBubble extends StatelessWidget {
             backgroundColor: AppTheme.accent,
             child: Icon(
               Icons.smart_toy_outlined,
-              color: Colors.white,
+              color: Colors.black,
               size: 18,
             ),
           ),
@@ -475,7 +475,7 @@ class _ChatInput extends StatelessWidget {
                   child: IconButton(
                     tooltip: context.t('send'),
                     onPressed: enabled ? onSend : null,
-                    icon: const Icon(Icons.send, color: Colors.white),
+                    icon: const Icon(Icons.send, color: Colors.black),
                   ),
                 ),
               ],
