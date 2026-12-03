@@ -330,7 +330,11 @@ class _OdometerCaptureScreenState extends State<OdometerCaptureScreen> {
                       ? Stack(
                           fit: StackFit.expand,
                           children: [
-                            Image.memory(_imageFile!, fit: BoxFit.cover),
+                            Image.memory(
+                              _imageFile!,
+                              fit: BoxFit.cover,
+                              excludeFromSemantics: true,
+                            ),
                             if (_ocrRunning)
                               Container(
                                 color: Colors.black45,

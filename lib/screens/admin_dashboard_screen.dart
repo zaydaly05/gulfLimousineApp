@@ -21,6 +21,7 @@ import '../services/notification_service.dart';
 import '../widgets/biometric_settings_tile.dart';
 import '../services/traffic_violation_service.dart';
 import '../widgets/language_picker.dart';
+import '../widgets/status_pill.dart';
 import '../l10n/locale_service.dart';
 import '../utils/live_refresh.dart';
 import '../services/complimentary_rental_service.dart';
@@ -817,15 +818,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 date,
                 style: const TextStyle(color: Colors.orange, fontSize: 12),
               )
-            : Chip(
-                label: Text(
-                  status,
-                  style: TextStyle(fontSize: 11, color: statusColor),
-                ),
-                backgroundColor: statusColor.withValues(alpha: 0.12),
-                padding: EdgeInsets.zero,
-                visualDensity: VisualDensity.compact,
-              ),
+            : StatusPill(label: status, color: statusColor),
       ),
     );
   }

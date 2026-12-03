@@ -540,65 +540,76 @@ class _UserStatCard extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           splashColor: accent.withValues(alpha: 0.1),
           highlightColor: accent.withValues(alpha: 0.05),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: onTap != null
-                    ? accent.withValues(alpha: 0.4)
-                    : Colors.grey.shade200,
-                width: onTap != null ? 1.5 : 1,
-              ),
-            ),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Stack(
-                  alignment: Alignment.center,
+          // Announced as "Bookings, 3" rather than "3 Bookings" read off
+          // the layout; the visual face below is excluded to avoid repeats.
+          child: Semantics(
+            button: onTap != null,
+            label: title,
+            value: value,
+            child: ExcludeSemantics(
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 20,
+                ),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: onTap != null
+                        ? accent.withValues(alpha: 0.4)
+                        : Colors.grey.shade200,
+                    width: onTap != null ? 1.5 : 1,
+                  ),
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: accent.withValues(alpha: 0.1),
-                        shape: BoxShape.circle,
+                    Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        Container(
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.1),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        Icon(icon, color: accent, size: 24),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      value,
+                      style: const TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        height: 1,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
-                    Icon(icon, color: accent, size: 24),
+                    const SizedBox(height: 8),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.grey.shade700,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                    if (onTap != null) ...[
+                      const SizedBox(height: 8),
+                      Icon(
+                        Icons.arrow_forward,
+                        size: 14,
+                        color: accent.withValues(alpha: 0.5),
+                      ),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  value,
-                  style: const TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    height: 1,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: Colors.grey.shade700,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w800,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-                if (onTap != null) ...[
-                  const SizedBox(height: 8),
-                  Icon(
-                    Icons.arrow_forward,
-                    size: 14,
-                    color: accent.withValues(alpha: 0.5),
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),
