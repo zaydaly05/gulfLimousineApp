@@ -185,7 +185,7 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
       floatingActionButton: FloatingActionButton(
         tooltip: context.t('addChauffeur'),
         backgroundColor: Colors.orange,
-        child: const Icon(Icons.add, color: Colors.white),
+        child: const Icon(Icons.add, color: Colors.black),
         onPressed: () => _openForm(context),
       ),
       body: RefreshIndicator(

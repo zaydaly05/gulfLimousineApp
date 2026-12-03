@@ -13,6 +13,7 @@ class AppTheme {
       seedColor: accent,
       primary: primary,
       secondary: accent,
+      onSecondary: Colors.black,
       // `background` is deprecated and no widget reads it; the page colour
       // comes from scaffoldBackgroundColor above.
     ),
@@ -27,11 +28,17 @@ class AppTheme {
     elevatedButtonTheme: ElevatedButtonThemeData(
       style: ElevatedButton.styleFrom(
         backgroundColor: accent,
-        foregroundColor: Colors.white,
+        // White on this orange is ~2.4:1 (fails WCAG AA); black is ~8.6:1.
+        foregroundColor: Colors.black,
         // Side padding too, so short buttons don't hug their label.
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
+    ),
+
+    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      backgroundColor: accent,
+      foregroundColor: Colors.black,
     ),
 
     cardTheme: CardThemeData(

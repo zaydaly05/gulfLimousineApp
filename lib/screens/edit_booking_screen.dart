@@ -541,7 +541,7 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: Colors.black,
                       ),
                     )
                   : Text(
