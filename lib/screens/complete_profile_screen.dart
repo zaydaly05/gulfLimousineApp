@@ -110,6 +110,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
           title: Text(tr('completeYourProfile')),
           automaticallyImplyLeading: false,
           backgroundColor: Colors.orange,
+          foregroundColor: Colors.black,
         ),
         body: SingleChildScrollView(
           padding: EdgeInsets.all(24).withSafeBottom(context),
@@ -164,13 +165,13 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                     ),
                   ),
                   child: _isLoading
-                      ? const CircularProgressIndicator(color: Colors.white)
+                      ? const CircularProgressIndicator(color: Colors.black)
                       : Text(
                           tr('completeRegistration'),
                           style: TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
-                            color: Colors.white,
+                            color: Colors.black,
                           ),
                         ),
                 ),
