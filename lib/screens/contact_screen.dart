@@ -273,47 +273,6 @@ class ContactScreen extends StatelessWidget {
                     answer: context.t('faqDocsAns'),
                   ),
 
-                  const SizedBox(height: 50),
-
-                  // Social Footer
-                  Center(
-                    child: Column(
-                      children: [
-                        Text(
-                          context.t('followUs').toUpperCase(),
-                          style: TextStyle(
-                            color: Colors.grey.shade500,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 2,
-                            fontSize: 12,
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            _ModernSocialIcon(
-                              icon: Icons.facebook_rounded,
-                              label: context.t('facebook'),
-                              onTap: () {},
-                            ),
-                            const SizedBox(width: 20),
-                            _ModernSocialIcon(
-                              icon: Icons.camera_alt_rounded,
-                              label: context.t('instagram'),
-                              onTap: () {},
-                            ),
-                            const SizedBox(width: 20),
-                            _ModernSocialIcon(
-                              icon: Icons.public_rounded,
-                              label: context.t('website'),
-                              onTap: () {},
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
                   const SizedBox(height: 60),
                 ],
               ),
@@ -425,43 +384,6 @@ class _StyledFaqTile extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _ModernSocialIcon extends StatelessWidget {
-  final IconData icon;
-
-  /// Accessible name; the button shows only an icon.
-  final String label;
-  final VoidCallback onTap;
-
-  const _ModernSocialIcon({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: label,
-      child: Semantics(
-        button: true,
-        label: label,
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(12),
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              border: Border.all(color: Colors.grey.shade300),
-              borderRadius: BorderRadius.circular(15),
-            ),
-            child: Icon(icon, color: Colors.black87, size: 24),
-          ),
-        ),
       ),
     );
   }
