@@ -526,20 +526,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: localFile != null
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: Image.memory(localFile, fit: BoxFit.cover),
+                      child: Image.memory(
+                        localFile,
+                        fit: BoxFit.cover,
+                        excludeFromSemantics: true,
+                      ),
                     )
                   : (remoteUrl != null && remoteUrl.isNotEmpty)
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(12),
-                      child: CachedNetworkImage(
-                        imageUrl: remoteUrl,
-                        memCacheWidth: screenDecodeWidth(context),
-                        fit: BoxFit.cover,
-                        placeholder: (context, url) =>
-                            const Center(child: CircularProgressIndicator()),
-                        // Without this a failed load spins forever.
-                        errorWidget: (context, url, error) => const Center(
-                          child: Icon(Icons.broken_image, color: Colors.grey),
+                      // Inside a labelled button; no separate image node.
+                      child: ExcludeSemantics(
+                        child: CachedNetworkImage(
+                          imageUrl: remoteUrl,
+                          memCacheWidth: screenDecodeWidth(context),
+                          fit: BoxFit.cover,
+                          placeholder: (context, url) =>
+                              const Center(child: CircularProgressIndicator()),
+                          // Without this a failed load spins forever.
+                          errorWidget: (context, url, error) => const Center(
+                            child: Icon(Icons.broken_image, color: Colors.grey),
+                          ),
                         ),
                       ),
                     )

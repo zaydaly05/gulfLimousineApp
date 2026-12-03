@@ -8,6 +8,7 @@ import '../widgets/language_picker.dart';
 import '../widgets/empty_state.dart';
 import '../utils/safe_insets.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/status_pill.dart';
 
 class ViewPaymentsScreen extends StatefulWidget {
   const ViewPaymentsScreen({super.key});
@@ -113,29 +114,16 @@ class _ViewPaymentsScreenState extends State<ViewPaymentsScreen> {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 10,
-                                      vertical: 4,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color: statusColor,
-                                      borderRadius: BorderRadius.circular(20),
-                                    ),
-                                    child: Text(
-                                      context
-                                          .t(
-                                            st.isEmpty
-                                                ? 'status'
-                                                : st.toLowerCase(),
-                                          )
-                                          .toUpperCase(),
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+                                  StatusPill(
+                                    label: context
+                                        .t(
+                                          st.isEmpty
+                                              ? 'status'
+                                              : st.toLowerCase(),
+                                        )
+                                        .toUpperCase(),
+                                    color: statusColor,
+                                    fontSize: 12,
                                   ),
                                 ],
                               ),
