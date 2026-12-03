@@ -120,7 +120,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
       floatingActionButton: FloatingActionButton(
         tooltip: context.t('addUser'),
         backgroundColor: Colors.orange,
-        child: const Icon(Icons.person_add, color: Colors.white),
+        child: const Icon(Icons.person_add, color: Colors.black),
         onPressed: () {
           Navigator.push(
             context,

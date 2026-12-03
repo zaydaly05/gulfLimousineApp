@@ -235,28 +235,31 @@ class _CarsScreenState extends State<CarsScreen> {
                     borderRadius: const BorderRadius.vertical(
                       top: Radius.circular(16),
                     ),
-                    child:
-                        car['imageUrl'] != null &&
-                            car['imageUrl'].toString().isNotEmpty
-                        ? CachedNetworkImage(
-                            imageUrl: car['imageUrl'],
-                            memCacheWidth: screenDecodeWidth(context),
-                            height: 180,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => Container(
+                    // Decorative: the car's name is announced by the card.
+                    child: ExcludeSemantics(
+                      child:
+                          car['imageUrl'] != null &&
+                              car['imageUrl'].toString().isNotEmpty
+                          ? CachedNetworkImage(
+                              imageUrl: car['imageUrl'],
+                              memCacheWidth: screenDecodeWidth(context),
                               height: 180,
-                              color: Colors.grey.shade100,
-                              child: const Center(
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.orange,
+                              width: double.infinity,
+                              fit: BoxFit.cover,
+                              placeholder: (context, url) => Container(
+                                height: 180,
+                                color: Colors.grey.shade100,
+                                child: const Center(
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.orange,
+                                  ),
                                 ),
                               ),
-                            ),
-                            errorWidget: (_, _, _) => _imageFallback(),
-                          )
-                        : _imageFallback(),
+                              errorWidget: (_, _, _) => _imageFallback(),
+                            )
+                          : _imageFallback(),
+                    ),
                   ),
                   Positioned(
                     top: 8,
@@ -266,8 +269,15 @@ class _CarsScreenState extends State<CarsScreen> {
                       shape: const CircleBorder(),
                       child: IconButton(
                         tooltip: context.t('favorites'),
-                        icon: Icon(
-                          isFav ? Icons.favorite : Icons.favorite_border,
+                        // Exposes the on/off state to screen readers; the
+                        // filled vs outlined heart is the visual channel.
+                        isSelected: isFav,
+                        selectedIcon: const Icon(
+                          Icons.favorite,
+                          color: Colors.red,
+                        ),
+                        icon: const Icon(
+                          Icons.favorite_border,
                           color: Colors.red,
                         ),
                         onPressed: () => _toggleFavorite(id, car),
@@ -350,6 +360,7 @@ class _CarsScreenState extends State<CarsScreen> {
 
   Widget _imageFallback() {
     return Image.network(
+      excludeFromSemantics: true,
       cacheWidth: screenDecodeWidth(context),
       'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80',
       height: 180,

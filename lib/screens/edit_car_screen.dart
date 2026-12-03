@@ -150,6 +150,7 @@ class _EditCarScreenState extends State<EditCarScreen> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(12),
                     child: Image.network(
+                      excludeFromSemantics: true,
                       imageUrl!,
                       cacheWidth: screenDecodeWidth(context),
                       height: 180,

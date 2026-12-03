@@ -289,7 +289,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: Colors.black,
                       ),
                     )
                   : Text(
