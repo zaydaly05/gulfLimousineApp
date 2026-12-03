@@ -109,6 +109,7 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         ? ClipRRect(
                             borderRadius: BorderRadius.circular(8),
                             child: Image.network(
+                              excludeFromSemantics: true,
                               cacheWidth: decodeWidth(context, 56 * 2),
                               data['image_url'],
                               width: 56,

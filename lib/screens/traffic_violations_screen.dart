@@ -514,10 +514,7 @@ class _PickRentalSheetState extends State<_PickRentalSheet> {
                   final car = resolveBookingCar(data);
                   return DropdownMenuItem(
                     value: doc.id,
-                    child: Text(
-                      '$name · $car',
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    child: Text('$name · $car'),
                   );
                 }).toList(),
                 onChanged: (id) {

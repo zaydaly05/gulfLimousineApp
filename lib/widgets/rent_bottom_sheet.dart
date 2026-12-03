@@ -553,8 +553,6 @@ class _DateRow extends StatelessWidget {
                   ),
                   Text(
                     value,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     softWrap: true,
                     style: const TextStyle(
                       fontWeight: FontWeight.w600,

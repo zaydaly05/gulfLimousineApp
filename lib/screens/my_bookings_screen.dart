@@ -296,7 +296,6 @@ class _BookingCard extends StatelessWidget {
                 StatusPill(
                   label: statusTranslated.toUpperCase(),
                   color: bookingStatusColor(status),
-                  alpha: 0.15,
                 ),
               ],
             ),

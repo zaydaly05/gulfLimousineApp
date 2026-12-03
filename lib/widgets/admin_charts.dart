@@ -13,6 +13,10 @@ export 'status_colors.dart';
 /// Month labels for the charts' x axes ("Jan", "Feb", ...).
 final _monthFormat = DateFormat('MMM');
 
+/// "Jan: 3, Feb: 5" — the chart's data as one screen-reader string.
+String _monthlySummary(Map<String, String> monthly) =>
+    monthly.entries.map((e) => '${e.key}: ${e.value}').join(', ');
+
 class AdminAnalyticsSection extends StatelessWidget {
   final FirebaseFirestore firestore;
 
@@ -63,11 +67,16 @@ class _ChartCard extends StatelessWidget {
   final Widget child;
   final double height;
 
+  /// Spoken in place of the drawn chart (whose axis ticks would otherwise
+  /// be read as scattered numbers), e.g. "Jan: 3, Feb: 5".
+  final String? semanticsSummary;
+
   const _ChartCard({
     required this.title,
     this.subtitle,
     required this.child,
     this.height = 220,
+    this.semanticsSummary,
   });
 
   @override
@@ -101,7 +110,16 @@ class _ChartCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 12),
-          SizedBox(height: height, child: child),
+          SizedBox(
+            height: height,
+            child: semanticsSummary == null
+                ? child
+                : Semantics(
+                    container: true,
+                    label: semanticsSummary,
+                    child: ExcludeSemantics(child: child),
+                  ),
+          ),
         ],
       ),
     );
@@ -141,6 +159,12 @@ class RevenueTrendChart extends StatelessWidget {
             },
           ),
           height: 240,
+          // Empty: the "no data" message is read instead.
+          semanticsSummary: monthly.values.every((v) => v == 0)
+              ? null
+              : _monthlySummary(
+                  monthly.map((k, v) => MapEntry(k, v.toStringAsFixed(0))),
+                ),
           child: monthly.values.every((v) => v == 0)
               ? _EmptyChart(message: tr('noPaymentDataYet'))
               : LineChart(
@@ -456,6 +480,9 @@ class MonthlyBookingsChart extends StatelessWidget {
         return _ChartCard(
           title: tr('bookingsPerMonth'),
           height: 220,
+          semanticsSummary: monthly.values.every((v) => v == 0)
+              ? null
+              : _monthlySummary(monthly.map((k, v) => MapEntry(k, '$v'))),
           child: monthly.values.every((v) => v == 0)
               ? _EmptyChart(message: tr('noBookingsInTheLast'))
               : BarChart(

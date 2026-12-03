@@ -732,8 +732,6 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
             Expanded(
               child: Text(
                 address == null || address.isEmpty ? label : '$label: $address',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
               ),
             ),
           ],

@@ -222,6 +222,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(12),
                       child: Image.memory(
+                        excludeFromSemantics: true,
                         image,
                         fit: BoxFit.cover,
                         width: double.infinity,
