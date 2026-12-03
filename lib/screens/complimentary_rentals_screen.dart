@@ -153,8 +153,8 @@ class _ComplimentaryRentalsScreenState
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: Colors.orange,
-        icon: const Icon(Icons.card_giftcard, color: Colors.white),
-        label: Text(tr('grantCar'), style: TextStyle(color: Colors.white)),
+        icon: const Icon(Icons.card_giftcard, color: Colors.black),
+        label: Text(tr('grantCar'), style: TextStyle(color: Colors.black)),
         onPressed: () {
           Navigator.push(
             context,
@@ -435,7 +435,7 @@ class _ComplimentaryRentalsScreenState
                                   ),
                                   child: Text(
                                     tr('endRental'),
-                                    style: TextStyle(color: Colors.white),
+                                    style: TextStyle(color: Colors.black),
                                   ),
                                 ),
                               ),
@@ -779,7 +779,7 @@ class _AddComplimentaryRentalScreenState
                       height: 20,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: Colors.black,
                       ),
                     )
                   : Text(tr('grantCar'), style: TextStyle(color: Colors.white)),
@@ -885,6 +885,7 @@ class _GiftTotalsHeader extends StatelessWidget {
           DropdownButtonFormField<String?>(
             key: ValueKey(selectedPersonKey ?? 'all'),
             initialValue: selectedPersonKey,
+            isExpanded: true,
             dropdownColor: Colors.grey.shade900,
             style: const TextStyle(color: Colors.white),
             decoration: InputDecoration(
@@ -913,7 +914,6 @@ class _GiftTotalsHeader extends StatelessWidget {
                       person.name,
                       if (person.phone.isNotEmpty) person.phone,
                     ].join(' · '),
-                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
@@ -1014,7 +1014,7 @@ class _GiftTotalsHeader extends StatelessWidget {
                     backgroundColor: Colors.orange,
                     child: Text(
                       person.name.isEmpty ? '?' : person.name[0].toUpperCase(),
-                      style: const TextStyle(color: Colors.white),
+                      style: const TextStyle(color: Colors.black),
                     ),
                   ),
                   title: Text(
@@ -1095,16 +1095,13 @@ class _GiftTotalsHeader extends StatelessWidget {
             style: TextStyle(color: Colors.grey.shade400, fontSize: 11),
           ),
           const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              value,
-              style: const TextStyle(
-                color: Colors.orange,
-                fontWeight: FontWeight.bold,
-                fontSize: 15,
-              ),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.orange,
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+              fontFeatures: [FontFeature.tabularFigures()],
             ),
           ),
         ],

@@ -113,13 +113,13 @@ class _RentalAgreementScreenState extends State<RentalAgreementScreen> {
                 ),
               ),
               child: _submitting
-                  ? const CircularProgressIndicator(color: Colors.white)
+                  ? const CircularProgressIndicator(color: Colors.black)
                   : Text(
                       tr('signStartRental'),
                       style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.bold,
-                        color: Colors.white,
+                        color: Colors.black,
                       ),
                     ),
             ),

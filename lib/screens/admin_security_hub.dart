@@ -79,12 +79,15 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
               markers.add(
                 Marker(
                   point: pos,
-                  width: 80,
-                  height: 80,
+                  width: 120,
+                  height: 110,
                   child: Semantics(
                     button: true,
                     label: carName,
+                    // State is spoken and shown by icon shape, not colour.
+                    value: isImmobilized ? tr('nImmobilized') : tr('active'),
                     child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
                       onTap: () => _showBookingDetails(doc.id, data),
                       child: Column(
                         children: [
@@ -99,15 +102,17 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
                             ),
                             child: Text(
                               carName,
+                              textAlign: TextAlign.center,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 10,
                               ),
-                              overflow: TextOverflow.ellipsis,
                             ),
                           ),
                           Icon(
-                            Icons.directions_car,
+                            isImmobilized
+                                ? Icons.no_crash
+                                : Icons.directions_car,
                             color: isImmobilized ? Colors.red : Colors.green,
                             size: 40,
                           ),
