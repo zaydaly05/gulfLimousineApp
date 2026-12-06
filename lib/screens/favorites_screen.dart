@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../motion/motion.dart';
 import '../services/favorites_service.dart';
-import '../widgets/rent_bottom_sheet.dart';
+import 'booking_page.dart';
 import '../l10n/locale_service.dart';
 import '../utils/live_refresh.dart';
 import '../utils/image_decode.dart';
@@ -48,14 +49,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         ScaffoldMessenger.of(context).showInfo(tr('carNoLongerAvailable'));
         return;
       }
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (_) => RentBottomSheet(car: car),
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(builder: (_) => BookingPage(car: car)),
       );
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showError(e);
@@ -86,53 +82,60 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 message: context.t('noFavorites'),
               );
             }
-            return ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.all(16).withSafeBottom(context),
-              itemCount: docs.length,
-              itemBuilder: (context, index) {
-                final data = docs[index].data() as Map<String, dynamic>;
-                final carId = docs[index].id;
-                final price = (data['price_per_day'] as num?)?.toDouble() ?? 0;
-                final car = {
-                  'id': carId,
-                  'name': carNameOf(data, fallback: tr('carFallback')),
-                  'brand': data['brand']?.toString() ?? '',
-                  'pricePerDay': price,
-                  'imageUrl': data['image_url'],
-                  'available': true,
-                };
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    leading: data['image_url'] != null
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              excludeFromSemantics: true,
-                              cacheWidth: decodeWidth(context, 56 * 2),
-                              data['image_url'],
-                              width: 56,
-                              height: 56,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  const Icon(Icons.directions_car),
-                            ),
-                          )
-                        : const Icon(Icons.directions_car),
-                    title: Text(car['name'] as String),
-                    subtitle: Text(
-                      '${car['brand']} · ${tr('egpPerDay', args: {'amount': price.toStringAsFixed(0)})}',
+            return ListCascade(
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.all(16).withSafeBottom(context),
+                itemCount: docs.length,
+                itemBuilder: (context, index) {
+                  final data = docs[index].data() as Map<String, dynamic>;
+                  final carId = docs[index].id;
+                  final price =
+                      (data['price_per_day'] as num?)?.toDouble() ?? 0;
+                  final car = {
+                    'id': carId,
+                    'name': carNameOf(data, fallback: tr('carFallback')),
+                    'brand': data['brand']?.toString() ?? '',
+                    'pricePerDay': price,
+                    'imageUrl': data['image_url'],
+                    'available': true,
+                  };
+                  return FadeSlideIn(
+                    key: ValueKey(carId),
+                    index: index,
+                    child: Card(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: ListTile(
+                        leading: data['image_url'] != null
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.network(
+                                  excludeFromSemantics: true,
+                                  cacheWidth: decodeWidth(context, 56 * 2),
+                                  data['image_url'],
+                                  width: 56,
+                                  height: 56,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) =>
+                                      const Icon(Icons.directions_car),
+                                ),
+                              )
+                            : const Icon(Icons.directions_car),
+                        title: Text(car['name'] as String),
+                        subtitle: Text(
+                          '${car['brand']} · ${tr('egpPerDay', args: {'amount': price.toStringAsFixed(0)})}',
+                        ),
+                        trailing: IconButton(
+                          tooltip: context.t('favorites'),
+                          icon: const Icon(Icons.favorite, color: Colors.red),
+                          onPressed: () => _toggle(carId, car),
+                        ),
+                        onTap: () => _openRentSheet(carId),
+                      ),
                     ),
-                    trailing: IconButton(
-                      tooltip: context.t('favorites'),
-                      icon: const Icon(Icons.favorite, color: Colors.red),
-                      onPressed: () => _toggle(carId, car),
-                    ),
-                    onTap: () => _openRentSheet(carId),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             );
           },
         ),

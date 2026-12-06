@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../motion/motion.dart';
+
 /// A small rounded badge for booking, ticket and payment statuses.
 ///
 /// The [label] carries the state (never colour alone); [color] is the
@@ -43,7 +45,19 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // A status change (e.g. Pending → Confirmed) cross-fades rather than
+    // snapping; instant under reduce motion.
+    return AnimatedSwitcher(
+      duration: resolveDuration(context, MotionTokens.medium),
+      switchInCurve: MotionTokens.enter,
+      switchOutCurve: MotionTokens.exit,
+      child: _pill(),
+    );
+  }
+
+  Widget _pill() {
     return Container(
+      key: ValueKey(Object.hash(label, color)),
       padding: EdgeInsets.symmetric(
         horizontal: horizontalPadding,
         vertical: verticalPadding,

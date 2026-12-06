@@ -1,17 +1,18 @@
+import '../widgets/skeleton_list.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
-import '../widgets/rent_bottom_sheet.dart';
+import '../motion/motion.dart';
+import '../widgets/car_card.dart';
 import 'favorites_screen.dart';
 import '../services/favorites_service.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/language_picker.dart';
 import '../utils/live_refresh.dart';
 import '../theme/app_theme.dart';
-import '../utils/image_decode.dart';
 import '../widgets/empty_state.dart';
 import '../l10n/content_labels.dart';
 import '../widgets/app_feedback.dart';
@@ -159,7 +160,7 @@ class _CarsScreenState extends State<CarsScreen> {
       return ErrorView(error: snapshot.error);
     }
     if (snapshot.connectionState == ConnectionState.waiting) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonList(itemHeight: 260, padding: EdgeInsets.zero);
     }
 
     if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
@@ -211,168 +212,29 @@ class _CarsScreenState extends State<CarsScreen> {
       );
     }
 
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: filtered.length,
-      itemBuilder: (context, index) {
-        final car = filtered[index];
-        final id = car['id'] as String;
-        final isFav = _favoriteIds.contains(id);
-        final avg = (car['avgRating'] as num?)?.toDouble();
-        final count = (car['reviewCount'] as num?)?.toInt() ?? 0;
-
-        return Card(
-          margin: const EdgeInsets.only(bottom: 16),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          elevation: 4,
-          child: Column(
-            children: [
-              Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: const BorderRadius.vertical(
-                      top: Radius.circular(16),
-                    ),
-                    // Decorative: the car's name is announced by the card.
-                    child: ExcludeSemantics(
-                      child:
-                          car['imageUrl'] != null &&
-                              car['imageUrl'].toString().isNotEmpty
-                          ? CachedNetworkImage(
-                              imageUrl: car['imageUrl'],
-                              memCacheWidth: screenDecodeWidth(context),
-                              height: 180,
-                              width: double.infinity,
-                              fit: BoxFit.cover,
-                              placeholder: (context, url) => Container(
-                                height: 180,
-                                color: Colors.grey.shade100,
-                                child: const Center(
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.orange,
-                                  ),
-                                ),
-                              ),
-                              errorWidget: (_, _, _) => _imageFallback(),
-                            )
-                          : _imageFallback(),
-                    ),
-                  ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Material(
-                      color: Colors.white,
-                      shape: const CircleBorder(),
-                      child: IconButton(
-                        tooltip: context.t('favorites'),
-                        // Exposes the on/off state to screen readers; the
-                        // filled vs outlined heart is the visual channel.
-                        isSelected: isFav,
-                        selectedIcon: const Icon(
-                          Icons.favorite,
-                          color: Colors.red,
-                        ),
-                        icon: const Icon(
-                          Icons.favorite_border,
-                          color: Colors.red,
-                        ),
-                        onPressed: () => _toggleFavorite(id, car),
-                      ),
-                    ),
-                  ),
-                ],
+    return ListCascade(
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: filtered.length,
+        itemBuilder: (context, index) {
+          final car = filtered[index];
+          final id = car['id'] as String;
+          final isFav = _favoriteIds.contains(id);
+          // Keyed by car id: a stream update keeps each card's state, so
+          // cards already shown don't replay; a newly arriving car does.
+          return FadeSlideIn(
+            key: ValueKey(id),
+            index: index,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: RentableCarCard(
+                car: car,
+                isFavorite: isFav,
+                onToggleFavorite: () => _toggleFavorite(id, car),
               ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            car['name'] as String,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.bold,
-                              fontSize: 17,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            '${car['brand']} · ${fuelLabel('${car['fuel_type']}')} · ${car['seats'] ?? '-'} ${context.t('seats')}',
-                            style: TextStyle(
-                              color: Colors.grey.shade600,
-                              fontSize: 13,
-                            ),
-                          ),
-                          if (avg != null) ...[
-                            const SizedBox(height: 4),
-                            Text(
-                              '★ ${avg.toStringAsFixed(1)} ($count)',
-                              style: const TextStyle(
-                                color: AppTheme.accent,
-                                fontSize: 13,
-                              ),
-                            ),
-                          ],
-                          const SizedBox(height: 4),
-                          Text(
-                            car['price'] as String,
-                            style: const TextStyle(
-                              color: AppTheme.accent,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    ElevatedButton(
-                      onPressed: () {
-                        unawaited(
-                          showModalBottomSheet(
-                            context: context,
-                            isScrollControlled: true,
-                            useSafeArea: true,
-                            shape: const RoundedRectangleBorder(
-                              borderRadius: BorderRadius.vertical(
-                                top: Radius.circular(20),
-                              ),
-                            ),
-                            builder: (_) => RentBottomSheet(car: car),
-                          ),
-                        );
-                      },
-                      child: Text(context.t('rent')),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _imageFallback() {
-    return Image.network(
-      excludeFromSemantics: true,
-      cacheWidth: screenDecodeWidth(context),
-      'https://images.unsplash.com/photo-1549399542-7e3f8b79c341?auto=format&fit=crop&w=800&q=80',
-      height: 180,
-      width: double.infinity,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(
-        height: 180,
-        width: double.infinity,
-        color: Colors.grey.shade900,
-        child: const Center(
-          child: Icon(Icons.directions_car, size: 80, color: Colors.orange),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
