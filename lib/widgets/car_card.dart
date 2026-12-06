@@ -8,6 +8,7 @@ import '../motion/motion.dart';
 import '../screens/booking_page.dart';
 import '../theme/app_theme.dart';
 import 'car_photo.dart';
+import 'favorite_heart_button.dart';
 
 /// A car in the fleet list: photo, favourite toggle, details and Rent.
 class CarCard extends StatelessWidget {
@@ -43,13 +44,9 @@ class CarCard extends StatelessWidget {
               child: Material(
                 color: Colors.white,
                 shape: const CircleBorder(),
-                child: IconButton(
+                child: FavoriteHeartButton(
                   tooltip: context.t('favorites'),
-                  // Exposes the on/off state to screen readers; the
-                  // filled vs outlined heart is the visual channel.
-                  isSelected: isFavorite,
-                  selectedIcon: const Icon(Icons.favorite, color: Colors.red),
-                  icon: const Icon(Icons.favorite_border, color: Colors.red),
+                  isFavorite: isFavorite,
                   onPressed: onToggleFavorite,
                 ),
               ),
