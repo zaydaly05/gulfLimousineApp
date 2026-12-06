@@ -1,6 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 import '../models/geo_location.dart';
 import '../services/booking_service.dart';
 import '../services/km_billing_service.dart';
@@ -46,7 +48,7 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
           stream: _bookingsStream,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const SkeletonList(itemHeight: 96);
             }
 
             if (snapshot.hasError) {
@@ -77,7 +79,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               itemBuilder: (context, index) {
                 final doc = docs[index];
                 final data = doc.data() as Map<String, dynamic>;
-                return _BookingCard(bookingId: doc.id, data: data);
+                // Keyed by booking id: live updates don't replay it.
+                return FadeSlideIn(
+                  key: ValueKey(doc.id),
+                  index: index,
+                  child: _BookingCard(bookingId: doc.id, data: data),
+                );
               },
             );
           },
@@ -141,7 +148,7 @@ class _BookingsFallbackByEmailState extends State<_BookingsFallbackByEmail> {
       stream: _bookingsStream,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const SkeletonList(itemHeight: 96);
         }
         final docs = sortedByCreatedAtDesc(
           snapshot.data?.docs ?? const <QueryDocumentSnapshot>[],
@@ -155,7 +162,11 @@ class _BookingsFallbackByEmailState extends State<_BookingsFallbackByEmail> {
           itemBuilder: (context, index) {
             final doc = docs[index];
             final data = doc.data() as Map<String, dynamic>;
-            return _BookingCard(bookingId: doc.id, data: data);
+            return FadeSlideIn(
+              key: ValueKey(doc.id),
+              index: index,
+              child: _BookingCard(bookingId: doc.id, data: data),
+            );
           },
         );
       },

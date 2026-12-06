@@ -1,3 +1,5 @@
+import '../widgets/skeleton_list.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -158,7 +160,7 @@ class _CarsScreenState extends State<CarsScreen> {
       return ErrorView(error: snapshot.error);
     }
     if (snapshot.connectionState == ConnectionState.waiting) {
-      return const Center(child: CircularProgressIndicator());
+      return const SkeletonList(itemHeight: 260, padding: EdgeInsets.zero);
     }
 
     if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
