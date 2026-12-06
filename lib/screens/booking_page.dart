@@ -232,7 +232,12 @@ class _BookingPageState extends State<BookingPage> {
     unawaited(
       Navigator.of(
         context,
-      ).push(MaterialPageRoute(builder: (_) => PaymentScreen(rental: rental))),
+      ).push(MaterialPageRoute(builder: (_) => PaymentScreen(rental: rental)))
+      // Back from payment: the form is kept, but cars may have been
+      // booked meanwhile, so check availability again.
+      .then((_) {
+        if (mounted) unawaited(_refreshAvailability());
+      }),
     );
   }
 
