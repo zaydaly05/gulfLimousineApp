@@ -6,6 +6,8 @@ import 'package:video_player/video_player.dart';
 import 'login_screen.dart';
 import '../widgets/language_picker.dart';
 import '../l10n/locale_service.dart';
+import '../motion/light_sweep.dart';
+import '../motion/motion.dart';
 import '../motion/page_transitions.dart';
 
 class IntroScreen extends StatefulWidget {
@@ -160,26 +162,39 @@ class _IntroScreenState extends State<IntroScreen>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
-                    Icons.directions_car,
-                    color: Colors.orange,
-                    size: 90,
+                  const FadeSlideIn(
+                    duration: MotionTokens.signature,
+                    child: Icon(
+                      Icons.directions_car,
+                      color: Colors.orange,
+                      size: 90,
+                    ),
                   ),
                   const SizedBox(height: 20),
-                  Text(
-                    context.t('appNameFull'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
+                  FadeSlideIn(
+                    index: 1,
+                    duration: MotionTokens.signature,
+                    child: LightSweep(
+                      child: Text(
+                        context.t('appNameFull'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    context.t('luxuryRides'),
-                    style: const TextStyle(color: Colors.white70),
+                  FadeSlideIn(
+                    index: 2,
+                    duration: MotionTokens.signature,
+                    child: Text(
+                      context.t('luxuryRides'),
+                      style: const TextStyle(color: Colors.white70),
+                    ),
                   ),
                 ],
               ),
