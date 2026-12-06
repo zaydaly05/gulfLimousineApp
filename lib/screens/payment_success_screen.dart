@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'dashboard_screen.dart';
 import '../theme/app_theme.dart';
 import '../l10n/locale_service.dart';
+import '../motion/page_transitions.dart';
 
 class PaymentSuccessScreen extends StatelessWidget {
   final String? title;
@@ -64,9 +65,7 @@ class PaymentSuccessScreen extends StatelessWidget {
                     onPressed: () {
                       Navigator.pushAndRemoveUntil(
                         context,
-                        MaterialPageRoute(
-                          builder: (_) => const DashboardScreen(),
-                        ),
+                        fadeThroughRoute((_) => const DashboardScreen()),
                         (route) => false,
                       );
                     },

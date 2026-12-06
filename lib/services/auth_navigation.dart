@@ -11,6 +11,7 @@ import '../screens/complete_profile_screen.dart';
 import '../screens/login_screen.dart';
 import 'notification_service.dart';
 import '../l10n/locale_service.dart';
+import '../motion/page_transitions.dart';
 
 class AuthNavigation {
   static Future<Widget> homeForCurrentUser() async {
@@ -56,7 +57,7 @@ class AuthNavigation {
     if (!context.mounted) return;
     Navigator.pushAndRemoveUntil(
       context,
-      MaterialPageRoute(builder: (_) => home),
+      fadeThroughRoute((_) => home),
       (route) => false,
     );
   }
@@ -81,8 +82,8 @@ class AuthNavigation {
     }
     await FirebaseAuth.instance.signOut();
     navigator.pushAndRemoveUntil(
-      MaterialPageRoute(
-        builder: (_) => LoginScreen(autoPromptBiometrics: autoPromptBiometrics),
+      fadeThroughRoute(
+        (_) => LoginScreen(autoPromptBiometrics: autoPromptBiometrics),
       ),
       (route) => false,
     );

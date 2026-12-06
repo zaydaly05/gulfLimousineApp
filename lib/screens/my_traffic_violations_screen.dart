@@ -14,6 +14,7 @@ import '../widgets/payment_method_tile.dart';
 import '../theme/app_theme.dart';
 import '../l10n/content_labels.dart';
 import '../widgets/app_feedback.dart';
+import '../motion/page_transitions.dart';
 
 class MyTrafficViolationsScreen extends StatelessWidget {
   const MyTrafficViolationsScreen({super.key});
@@ -254,8 +255,8 @@ class _ViolationPaymentScreenState extends State<ViolationPaymentScreen> {
       if (!mounted) return;
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder: (_) => PaymentSuccessScreen(
+        fadeThroughRoute(
+          (_) => PaymentSuccessScreen(
             title: paid ? tr('ticketPaid') : tr('cashRecorded'),
             message: paid
                 ? tr('violationPaidMsg', args: {'amount': egp(_amount)})

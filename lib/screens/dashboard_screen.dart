@@ -25,6 +25,7 @@ import '../l10n/locale_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/image_decode.dart';
 import '../utils/safe_insets.dart';
+import '../motion/page_transitions.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -67,7 +68,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       if (role != 'admin' && !completed) {
         Navigator.pushAndRemoveUntil(
           context,
-          MaterialPageRoute(builder: (_) => const CompleteProfileScreen()),
+          fadeThroughRoute((_) => const CompleteProfileScreen()),
           (route) => false,
         );
         return;
