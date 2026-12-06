@@ -16,6 +16,7 @@ import '../l10n/locale_service.dart';
 import '../services/user_profile_service.dart';
 import '../utils/safe_insets.dart';
 import '../widgets/app_feedback.dart';
+import '../motion/page_transitions.dart';
 
 class LoginScreen extends StatefulWidget {
   /// False when the user just chose "Use password instead", so the screen
@@ -254,7 +255,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (mounted) {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => const DashboardScreen()),
+          fadeThroughRoute((_) => const DashboardScreen()),
         );
       }
     }

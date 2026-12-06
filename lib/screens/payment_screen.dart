@@ -18,6 +18,7 @@ import '../theme/app_theme.dart';
 import '../l10n/locale_service.dart';
 import '../l10n/content_labels.dart';
 import '../widgets/app_feedback.dart';
+import '../motion/page_transitions.dart';
 
 class PaymentScreen extends StatefulWidget {
   final RentalDetails rental;
@@ -87,8 +88,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (!mounted) return;
       await Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder: (_) => PaymobCheckoutScreen(
+        fadeThroughRoute(
+          (_) => PaymobCheckoutScreen(
             bookingId: bookingId,
             amount: widget.rental.totalAmount,
             method: method,
@@ -130,8 +131,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
       };
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder: (_) => PaymentSuccessScreen(title: title, message: message),
+        fadeThroughRoute(
+          (_) => PaymentSuccessScreen(title: title, message: message),
         ),
         (route) => false,
       );
