@@ -1,3 +1,5 @@
+import '../widgets/skeleton_list.dart';
+
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -21,10 +23,12 @@ import '../services/notification_service.dart';
 import '../services/traffic_violation_service.dart';
 import '../widgets/language_picker.dart';
 import '../widgets/user_charts.dart';
+import '../widgets/user_stat_card.dart';
 import '../l10n/locale_service.dart';
 import '../theme/app_theme.dart';
 import '../utils/image_decode.dart';
 import '../utils/safe_insets.dart';
+import '../motion/motion.dart';
 import '../motion/page_transitions.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -468,154 +472,56 @@ class _UserStatsSectionState extends State<_UserStatsSection> {
     return Row(
       children: [
         Expanded(
-          child: StreamBuilder<QuerySnapshot>(
-            stream: _bookingsStream,
-            builder: (context, snapshot) => _UserStatCard(
-              title: context.t('bookings'),
-              icon: Icons.calendar_today_outlined,
-              accent: AppTheme.accent,
-              value: '${snapshot.data?.docs.length ?? 0}',
-              onTap: widget.onBookingsTap,
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: StreamBuilder<Set<String>>(
-            stream: _favoritesStream,
-            builder: (context, snapshot) => _UserStatCard(
-              title: context.t('favorites'),
-              icon: Icons.favorite_outline,
-              accent: Colors.black,
-              value: '${snapshot.data?.length ?? 0}',
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const FavoritesScreen()),
+          child: FadeSlideIn(
+            index: 0,
+            child: StreamBuilder<QuerySnapshot>(
+              stream: _bookingsStream,
+              builder: (context, snapshot) => UserStatCard(
+                title: context.t('bookings'),
+                icon: Icons.calendar_today_outlined,
+                accent: AppTheme.accent,
+                value: snapshot.data?.docs.length,
+                onTap: widget.onBookingsTap,
               ),
             ),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: StreamBuilder<QuerySnapshot>(
-            stream: _availableCarsStream,
-            builder: (context, snapshot) => _UserStatCard(
-              title: context.t('cars'),
-              icon: Icons.directions_car_outlined,
-              accent: AppTheme.accent,
-              value: '${snapshot.data?.docs.length ?? 0}',
-              onTap: widget.onCarsTap,
+          child: FadeSlideIn(
+            index: 1,
+            child: StreamBuilder<Set<String>>(
+              stream: _favoritesStream,
+              builder: (context, snapshot) => UserStatCard(
+                title: context.t('favorites'),
+                icon: Icons.favorite_outline,
+                accent: Colors.black,
+                value: snapshot.data?.length,
+                onTap: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const FavoritesScreen()),
+                ),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: FadeSlideIn(
+            index: 2,
+            child: StreamBuilder<QuerySnapshot>(
+              stream: _availableCarsStream,
+              builder: (context, snapshot) => UserStatCard(
+                title: context.t('cars'),
+                icon: Icons.directions_car_outlined,
+                accent: AppTheme.accent,
+                value: snapshot.data?.docs.length,
+                onTap: widget.onCarsTap,
+              ),
             ),
           ),
         ),
       ],
-    );
-  }
-}
-
-class _UserStatCard extends StatelessWidget {
-  final String title;
-  final IconData icon;
-  final Color accent;
-  final String value;
-  final VoidCallback? onTap;
-
-  const _UserStatCard({
-    required this.title,
-    required this.icon,
-    required this.accent,
-    required this.value,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 200),
-      child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        elevation: onTap != null ? 2 : 0,
-        shadowColor: accent.withValues(alpha: 0.2),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          splashColor: accent.withValues(alpha: 0.1),
-          highlightColor: accent.withValues(alpha: 0.05),
-          // Announced as "Bookings, 3" rather than "3 Bookings" read off
-          // the layout; the visual face below is excluded to avoid repeats.
-          child: Semantics(
-            button: onTap != null,
-            label: title,
-            value: value,
-            child: ExcludeSemantics(
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 20,
-                ),
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: onTap != null
-                        ? accent.withValues(alpha: 0.4)
-                        : Colors.grey.shade200,
-                    width: onTap != null ? 1.5 : 1,
-                  ),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        Container(
-                          width: 48,
-                          height: 48,
-                          decoration: BoxDecoration(
-                            color: accent.withValues(alpha: 0.1),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        Icon(icon, color: accent, size: 24),
-                      ],
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      value,
-                      style: const TextStyle(
-                        fontSize: 24,
-                        fontWeight: FontWeight.w900,
-                        height: 1,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: Colors.grey.shade700,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 0.5,
-                      ),
-                    ),
-                    if (onTap != null) ...[
-                      const SizedBox(height: 8),
-                      Icon(
-                        Icons.arrow_forward,
-                        size: 14,
-                        color: accent.withValues(alpha: 0.5),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
@@ -665,7 +571,7 @@ class _RecentBookingsState extends State<_RecentBookings> {
       stream: stream,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return const SkeletonList(itemHeight: 72, embedded: true);
         }
         final docs = _latest(snapshot.data?.docs ?? []);
         if (docs.isEmpty) {
@@ -684,28 +590,33 @@ class _RecentBookingsState extends State<_RecentBookings> {
         }
 
         return Column(
-          children: docs.map((doc) {
+          children: docs.indexed.map((entry) {
+            final (index, doc) = entry;
             final data = doc.data();
             final rawStatus = (data['status'] ?? 'pending').toString();
             final statusLabel = context.t(rawStatus.toLowerCase());
-            return Card(
-              margin: const EdgeInsets.only(bottom: 8),
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: AppTheme.accent.withValues(alpha: 0.2),
-                  child: const Icon(
-                    Icons.directions_car,
-                    color: AppTheme.accent,
+            return FadeSlideIn(
+              key: ValueKey(doc.id),
+              index: index,
+              child: Card(
+                margin: const EdgeInsets.only(bottom: 8),
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: AppTheme.accent.withValues(alpha: 0.2),
+                    child: const Icon(
+                      Icons.directions_car,
+                      color: AppTheme.accent,
+                    ),
                   ),
-                ),
-                title: Text(resolveBookingCar(data)),
-                subtitle: Text(
-                  '${resolveBookingDateLabel(data)} · $statusLabel',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const MyBookingsScreen()),
+                  title: Text(resolveBookingCar(data)),
+                  subtitle: Text(
+                    '${resolveBookingDateLabel(data)} · $statusLabel',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const MyBookingsScreen()),
+                  ),
                 ),
               ),
             );
