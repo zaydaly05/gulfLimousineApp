@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../motion/motion.dart';
 import '../widgets/car_card.dart';
 import 'favorites_screen.dart';
 import '../services/favorites_service.dart';
@@ -216,12 +217,18 @@ class _CarsScreenState extends State<CarsScreen> {
         final car = filtered[index];
         final id = car['id'] as String;
         final isFav = _favoriteIds.contains(id);
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 16),
-          child: RentableCarCard(
-            car: car,
-            isFavorite: isFav,
-            onToggleFavorite: () => _toggleFavorite(id, car),
+        // Keyed by car id: a stream update keeps each card's state, so
+        // cards already shown don't replay; a newly arriving car does.
+        return FadeSlideIn(
+          key: ValueKey(id),
+          index: index,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 16),
+            child: RentableCarCard(
+              car: car,
+              isFavorite: isFav,
+              onToggleFavorite: () => _toggleFavorite(id, car),
+            ),
           ),
         );
       },
