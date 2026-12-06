@@ -7,6 +7,10 @@ import 'motion.dart';
 /// finishes in the first half (≤150 ms of a 300 ms route).
 const Curve _reducedFade = Interval(0, 0.5, curve: Curves.easeOut);
 
+/// Reduced motion, going back: the fade starts at once and is done in the
+/// first half too, instead of holding for 150 ms.
+const Curve _reducedFadeBack = Interval(0.5, 1, curve: Curves.easeIn);
+
 /// The app's screen transition: the new page fades in while gliding a short
 /// way in from the end side (mirrored for Arabic); the page underneath fades
 /// and drifts back. With reduced motion it is a quick fade only.
@@ -23,7 +27,11 @@ class BrandPageTransitionsBuilder extends PageTransitionsBuilder {
   ) {
     if (reduceMotion(context)) {
       return FadeTransition(
-        opacity: CurvedAnimation(parent: animation, curve: _reducedFade),
+        opacity: CurvedAnimation(
+          parent: animation,
+          curve: _reducedFade,
+          reverseCurve: _reducedFadeBack,
+        ),
         child: child,
       );
     }
@@ -72,7 +80,11 @@ Route<T> fadeThroughRoute<T>(WidgetBuilder builder) {
     transitionsBuilder: (context, animation, secondaryAnimation, child) {
       if (reduceMotion(context)) {
         return FadeTransition(
-          opacity: CurvedAnimation(parent: animation, curve: _reducedFade),
+          opacity: CurvedAnimation(
+            parent: animation,
+            curve: _reducedFade,
+            reverseCurve: _reducedFadeBack,
+          ),
           child: child,
         );
       }

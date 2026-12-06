@@ -1,5 +1,3 @@
-import '../widgets/skeleton_list.dart';
-
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -22,6 +20,7 @@ import '../widgets/admin_charts.dart';
 import '../services/notification_service.dart';
 import '../services/traffic_violation_service.dart';
 import '../widgets/language_picker.dart';
+import '../widgets/skeleton_list.dart';
 import '../widgets/user_charts.dart';
 import '../widgets/user_stat_card.dart';
 import '../l10n/locale_service.dart';

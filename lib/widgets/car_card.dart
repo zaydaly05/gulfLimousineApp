@@ -118,6 +118,9 @@ class RentableCarCard extends StatelessWidget {
   final bool isFavorite;
   final VoidCallback onToggleFavorite;
 
+  /// How long the card takes to expand into the booking page and back.
+  static const containerDuration = Duration(milliseconds: 400);
+
   const RentableCarCard({
     super.key,
     required this.car,
@@ -130,8 +133,9 @@ class RentableCarCard extends StatelessWidget {
     final reduce = reduceMotion(context);
     return OpenContainer<void>(
       tappable: false,
-      // The package uses one duration for opening and closing.
-      transitionDuration: reduce ? MotionTokens.short : MotionTokens.long,
+      // The package has one duration for opening and closing: 400 ms keeps
+      // the close within the routine-navigation ceiling.
+      transitionDuration: reduce ? MotionTokens.short : containerDuration,
       transitionType: reduce
           ? ContainerTransitionType.fadeThrough
           : ContainerTransitionType.fade,

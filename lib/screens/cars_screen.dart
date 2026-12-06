@@ -1,11 +1,10 @@
-import '../widgets/skeleton_list.dart';
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 import '../widgets/car_card.dart';
 import 'favorites_screen.dart';
 import '../services/favorites_service.dart';
