@@ -78,7 +78,10 @@ class _PaymobCheckoutScreenState extends State<PaymobCheckoutScreen> {
         Navigator.pushReplacement(
           context,
           fadeThroughRoute(
-            (_) => PaymentSuccessScreen(message: tr('thankYouForChoosingGulf')),
+            (_) => PaymentSuccessScreen(
+              message: tr('thankYouForChoosingGulf'),
+              celebrate: true,
+            ),
           ),
         ),
       );
