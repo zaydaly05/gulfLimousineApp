@@ -13,6 +13,7 @@ import '../services/biometric_service.dart';
 import '../services/auth_navigation.dart';
 import '../widgets/language_picker.dart';
 import '../l10n/locale_service.dart';
+import '../motion/motion.dart';
 import '../services/user_profile_service.dart';
 import '../utils/safe_insets.dart';
 import '../widgets/app_feedback.dart';
@@ -293,212 +294,253 @@ class _LoginScreenState extends State<LoginScreen> {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Align(
-                    alignment: AlignmentDirectional.topEnd,
-                    child: LanguageToggleButton(),
+                  _enter(
+                    'language',
+                    0,
+                    const Align(
+                      alignment: AlignmentDirectional.topEnd,
+                      child: LanguageToggleButton(),
+                    ),
                   ),
 
                   const SizedBox(height: 10),
 
-                  Text(
-                    context.t('appNameFull'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 28,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.orange,
+                  _enter(
+                    'title',
+                    1,
+                    Text(
+                      context.t('appNameFull'),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.orange,
+                      ),
                     ),
                   ),
 
                   const SizedBox(height: 30),
 
                   if (_biometricHardwareAvailable) ...[
-                    ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.black,
-                        foregroundColor: Colors.white,
-                        minimumSize: const Size.fromHeight(54),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: const BorderSide(
-                            color: Colors.orange,
-                            width: 1.5,
+                    _enter(
+                      'biometric',
+                      2,
+                      ElevatedButton.icon(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.black,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size.fromHeight(54),
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: const BorderSide(
+                              color: Colors.orange,
+                              width: 1.5,
+                            ),
                           ),
                         ),
-                      ),
-                      onPressed: _isLoading ? null : _loginWithBiometrics,
-                      icon: const Icon(
-                        Icons.fingerprint,
-                        color: Colors.orange,
-                        size: 28,
-                      ),
-                      label: Text(
-                        context.t(
-                          'loginWithBiometrics',
-                          args: {'method': _biometricLabel},
+                        onPressed: _isLoading ? null : _loginWithBiometrics,
+                        icon: const Icon(
+                          Icons.fingerprint,
+                          color: Colors.orange,
+                          size: 28,
                         ),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
+                        label: Text(
+                          context.t(
+                            'loginWithBiometrics',
+                            args: {'method': _biometricLabel},
+                          ),
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 12),
-                    Text(
-                      context.t('orUseEmail'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.grey.shade700),
+                    _enter(
+                      'or-email',
+                      2,
+                      Text(
+                        context.t('orUseEmail'),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey.shade700),
+                      ),
                     ),
                     const SizedBox(height: 20),
                   ],
 
-                  TextField(
-                    controller: _emailController,
-                    keyboardType: TextInputType.emailAddress,
-                    textDirection: TextDirection.ltr,
-                    autofillHints: const [AutofillHints.email],
-                    decoration: _inputDecoration(
-                      context.t('email'),
-                      Icons.email,
+                  _enter(
+                    'email',
+                    3,
+                    TextField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      textDirection: TextDirection.ltr,
+                      autofillHints: const [AutofillHints.email],
+                      decoration: _inputDecoration(
+                        context.t('email'),
+                        Icons.email,
+                      ),
                     ),
                   ),
 
                   const SizedBox(height: 16),
 
-                  TextField(
-                    controller: _passwordController,
-                    obscureText: true,
-                    autofillHints: const [AutofillHints.password],
-                    onSubmitted: (_) {
-                      if (!_isLoading) unawaited(_login(context));
-                    },
-                    decoration: _inputDecoration(
-                      context.t('password'),
-                      Icons.lock,
-                      suffixIcon: _biometricHardwareAvailable
-                          ? IconButton(
-                              icon: const Icon(
-                                Icons.fingerprint,
-                                color: Colors.orange,
-                                size: 26,
-                              ),
-                              tooltip: context.t(
-                                'loginWithBiometrics',
-                                args: {'method': _biometricLabel},
-                              ),
-                              onPressed: _isLoading
-                                  ? null
-                                  : _loginWithBiometrics,
-                            )
-                          : null,
+                  _enter(
+                    'password',
+                    3,
+                    TextField(
+                      controller: _passwordController,
+                      obscureText: true,
+                      autofillHints: const [AutofillHints.password],
+                      onSubmitted: (_) {
+                        if (!_isLoading) unawaited(_login(context));
+                      },
+                      decoration: _inputDecoration(
+                        context.t('password'),
+                        Icons.lock,
+                        suffixIcon: _biometricHardwareAvailable
+                            ? IconButton(
+                                icon: const Icon(
+                                  Icons.fingerprint,
+                                  color: Colors.orange,
+                                  size: 26,
+                                ),
+                                tooltip: context.t(
+                                  'loginWithBiometrics',
+                                  args: {'method': _biometricLabel},
+                                ),
+                                onPressed: _isLoading
+                                    ? null
+                                    : _loginWithBiometrics,
+                              )
+                            : null,
+                      ),
                     ),
                   ),
 
                   const SizedBox(height: 12),
 
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: TextButton(
-                      // Small side padding so the link lines up with the
-                      // fields' edge instead of sitting 12px inside it.
-                      style: TextButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                      ),
-                      onPressed: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => ForgotPasswordScreen(
-                              initialEmail: _emailController.text.trim(),
+                  _enter(
+                    'forgot',
+                    3,
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: TextButton(
+                        // Small side padding so the link lines up with the
+                        // fields' edge instead of sitting 12px inside it.
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                        ),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ForgotPasswordScreen(
+                                initialEmail: _emailController.text.trim(),
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                      child: Text(
-                        context.t('forgotPassword'),
-                        style: const TextStyle(color: Colors.orange),
+                          );
+                        },
+                        child: Text(
+                          context.t('forgotPassword'),
+                          style: const TextStyle(color: Colors.orange),
+                        ),
                       ),
                     ),
                   ),
 
                   const SizedBox(height: 24),
 
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: orangeColor,
-                      minimumSize: const Size.fromHeight(54),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                  _enter(
+                    'login',
+                    4,
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: orangeColor,
+                        minimumSize: const Size.fromHeight(54),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
+                      onPressed: _isLoading ? null : () => _login(context),
+                      child: _isLoading
+                          // Sized to the label so the button doesn't jump.
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2.5,
+                              ),
+                            )
+                          : Text(
+                              context.t('login'),
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
                     ),
-                    onPressed: _isLoading ? null : () => _login(context),
-                    child: _isLoading
-                        // Sized to the label so the button doesn't jump.
-                        ? const SizedBox(
-                            width: 24,
-                            height: 24,
-                            child: CircularProgressIndicator(
-                              color: Colors.white,
-                              strokeWidth: 2.5,
-                            ),
-                          )
-                        : Text(
-                            context.t('login'),
-                            style: const TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
                   ),
 
                   const SizedBox(height: 16),
 
-                  OutlinedButton.icon(
-                    icon: const Icon(Icons.login, color: Colors.orange),
-                    label: Text(
-                      context.t('continueGoogle'),
-                      style: const TextStyle(color: Colors.orange),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      side: const BorderSide(color: Colors.orange),
-                      minimumSize: const Size.fromHeight(54),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
+                  _enter(
+                    'google',
+                    5,
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.login, color: Colors.orange),
+                      label: Text(
+                        context.t('continueGoogle'),
+                        style: const TextStyle(color: Colors.orange),
                       ),
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Colors.orange),
+                        minimumSize: const Size.fromHeight(54),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: _isLoading ? null : _loginWithGoogle,
                     ),
-                    onPressed: _isLoading ? null : _loginWithGoogle,
                   ),
 
                   const SizedBox(height: 20),
 
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(context.t('noAccount')),
-                      Semantics(
-                        button: true,
-                        child: GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (_) => const SignUpScreen(),
+                  // Wraps rather than overflowing at large text sizes.
+                  _enter(
+                    'sign-up',
+                    5,
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        Text(context.t('noAccount')),
+                        Semantics(
+                          button: true,
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => const SignUpScreen(),
+                                ),
+                              );
+                            },
+                            child: Text(
+                              context.t('signUp'),
+                              style: const TextStyle(
+                                color: Colors.orange,
+                                fontWeight: FontWeight.bold,
                               ),
-                            );
-                          },
-                          child: Text(
-                            context.t('signUp'),
-                            style: const TextStyle(
-                              color: Colors.orange,
-                              fontWeight: FontWeight.bold,
                             ),
                           ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -508,6 +550,16 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+
+  /// One step of the entrance cascade. Keyed, so the biometric row
+  /// appearing later doesn't make the steps below it replay; six steps
+  /// (0-5) of 40 ms over 300 ms finish within 500 ms.
+  Widget _enter(String id, int index, Widget child) => FadeSlideIn(
+    key: ValueKey('login-$id'),
+    index: index,
+    duration: MotionTokens.medium,
+    child: child,
+  );
 
   InputDecoration _inputDecoration(
     String label,
