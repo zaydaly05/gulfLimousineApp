@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../motion/page_transitions.dart';
+
 class AppTheme {
   static const Color primary = Color(0xFF000000); // Black
   static const Color accent = Color(0xFFFF8C00); // Orange
@@ -34,6 +36,14 @@ class AppTheme {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
+    ),
+
+    // Every MaterialPageRoute glides with the brand transition.
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final platform in TargetPlatform.values)
+          platform: const BrandPageTransitionsBuilder(),
+      },
     ),
 
     floatingActionButtonTheme: const FloatingActionButtonThemeData(

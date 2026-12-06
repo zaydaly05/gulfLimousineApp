@@ -6,6 +6,7 @@ import 'package:video_player/video_player.dart';
 import 'login_screen.dart';
 import '../widgets/language_picker.dart';
 import '../l10n/locale_service.dart';
+import '../motion/page_transitions.dart';
 
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key});
@@ -87,12 +88,7 @@ class _IntroScreenState extends State<IntroScreen>
 
     Navigator.pushReplacement(
       context,
-      PageRouteBuilder(
-        pageBuilder: (_, _, _) => const LoginScreen(),
-        transitionsBuilder: (_, animation, _, child) {
-          return FadeTransition(opacity: animation, child: child);
-        },
-      ),
+      fadeThroughRoute((_) => const LoginScreen()),
     );
   }
 
