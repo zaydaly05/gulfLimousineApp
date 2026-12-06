@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
+
+import '../motion/page_transitions.dart';
 
 class AppTheme {
   static const Color primary = Color(0xFF000000); // Black
@@ -34,6 +37,19 @@ class AppTheme {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
+    ),
+
+    // Every MaterialPageRoute glides with the brand transition, except on
+    // Apple platforms: only the Cupertino transition carries the
+    // swipe-from-edge Back gesture people rely on there.
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final platform in TargetPlatform.values)
+          platform:
+              platform == TargetPlatform.iOS || platform == TargetPlatform.macOS
+              ? const CupertinoPageTransitionsBuilder()
+              : const BrandPageTransitionsBuilder(),
+      },
     ),
 
     floatingActionButtonTheme: const FloatingActionButtonThemeData(

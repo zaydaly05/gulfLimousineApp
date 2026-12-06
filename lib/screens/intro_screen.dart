@@ -6,6 +6,9 @@ import 'package:video_player/video_player.dart';
 import 'login_screen.dart';
 import '../widgets/language_picker.dart';
 import '../l10n/locale_service.dart';
+import '../motion/light_sweep.dart';
+import '../motion/motion.dart';
+import '../motion/page_transitions.dart';
 
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key});
@@ -49,6 +52,13 @@ class _IntroScreenState extends State<IntroScreen>
     _navigationTimer = Timer(const Duration(seconds: 6), _goToLogin);
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduced motion: the brand is shown at once (this also stops the fade).
+    if (reduceMotion(context)) _fadeController.value = 1;
+  }
+
   Future<void> _initializeVideo() async {
     try {
       await _videoController.initialize().timeout(const Duration(seconds: 4));
@@ -87,12 +97,7 @@ class _IntroScreenState extends State<IntroScreen>
 
     Navigator.pushReplacement(
       context,
-      PageRouteBuilder(
-        pageBuilder: (_, _, _) => const LoginScreen(),
-        transitionsBuilder: (_, animation, _, child) {
-          return FadeTransition(opacity: animation, child: child);
-        },
-      ),
+      fadeThroughRoute((_) => const LoginScreen()),
     );
   }
 
@@ -160,30 +165,45 @@ class _IntroScreenState extends State<IntroScreen>
           // Center branding
           FadeTransition(
             opacity: _fadeAnimation,
+            // Readable by screen readers while it fades in.
+            alwaysIncludeSemantics: true,
             child: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Icon(
-                    Icons.directions_car,
-                    color: Colors.orange,
-                    size: 90,
+                  const FadeSlideIn(
+                    duration: MotionTokens.signature,
+                    child: Icon(
+                      Icons.directions_car,
+                      color: Colors.orange,
+                      size: 90,
+                    ),
                   ),
                   const SizedBox(height: 20),
-                  Text(
-                    context.t('appNameFull'),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5,
+                  FadeSlideIn(
+                    index: 1,
+                    duration: MotionTokens.signature,
+                    child: LightSweep(
+                      child: Text(
+                        context.t('appNameFull'),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.5,
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
-                    context.t('luxuryRides'),
-                    style: const TextStyle(color: Colors.white70),
+                  FadeSlideIn(
+                    index: 2,
+                    duration: MotionTokens.signature,
+                    child: Text(
+                      context.t('luxuryRides'),
+                      style: const TextStyle(color: Colors.white70),
+                    ),
                   ),
                 ],
               ),
