@@ -4,7 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../services/favorites_service.dart';
-import '../widgets/rent_bottom_sheet.dart';
+import 'booking_page.dart';
 import '../l10n/locale_service.dart';
 import '../utils/live_refresh.dart';
 import '../utils/image_decode.dart';
@@ -48,14 +48,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
         ScaffoldMessenger.of(context).showInfo(tr('carNoLongerAvailable'));
         return;
       }
-      await showModalBottomSheet<void>(
-        context: context,
-        isScrollControlled: true,
-        useSafeArea: true,
-        shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-        ),
-        builder: (_) => RentBottomSheet(car: car),
+      await Navigator.push<void>(
+        context,
+        MaterialPageRoute(builder: (_) => BookingPage(car: car)),
       );
     } catch (e) {
       if (mounted) ScaffoldMessenger.of(context).showError(e);

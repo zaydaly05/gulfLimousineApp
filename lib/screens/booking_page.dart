@@ -1,28 +1,37 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../models/geo_location.dart';
-import '../screens/map_location_picker.dart';
-import '../screens/payment_screen.dart';
+import 'map_location_picker.dart';
+import 'payment_screen.dart';
 import '../services/booking_service.dart';
-import 'expandable_address_row.dart';
+import '../widgets/car_photo.dart';
+import '../widgets/expandable_address_row.dart';
 import '../l10n/locale_service.dart';
 import '../utils/rental_dates.dart';
 import '../theme/app_theme.dart';
 import '../l10n/content_labels.dart';
-import 'app_feedback.dart';
+import '../widgets/app_feedback.dart';
 import '../utils/friendly_error.dart';
 
-class RentBottomSheet extends StatefulWidget {
+/// Booking form for one car: dates, places, how many and which colours.
+/// Opens full screen (the car card expands into it) with the car's photo
+/// on top.
+class BookingPage extends StatefulWidget {
   final Map<String, dynamic> car;
 
-  const RentBottomSheet({super.key, required this.car});
+  const BookingPage({super.key, required this.car});
+
+  /// The continue-to-payment button.
+  static const continueKey = ValueKey('booking-continue');
 
   @override
-  State<RentBottomSheet> createState() => _RentBottomSheetState();
+  State<BookingPage> createState() => _BookingPageState();
 }
 
-class _RentBottomSheetState extends State<RentBottomSheet> {
+class _BookingPageState extends State<BookingPage> {
   DateTime? pickupDate;
   DateTime? returnDate;
   GeoLocation? pickupLocation;
@@ -216,11 +225,11 @@ class _RentBottomSheetState extends State<RentBottomSheet> {
       colorPreferences: avail.hasColors ? List.of(_priority) : const [],
     );
 
-    // Capture the navigator first: this sheet's context goes away on pop.
-    final navigator = Navigator.of(context);
-    navigator.pop();
-    navigator.push(
-      MaterialPageRoute(builder: (_) => PaymentScreen(rental: rental)),
+    // Payment opens on top: Back returns to this form, still filled in.
+    unawaited(
+      Navigator.of(
+        context,
+      ).push(MaterialPageRoute(builder: (_) => PaymentScreen(rental: rental))),
     );
   }
 
@@ -294,7 +303,7 @@ class _RentBottomSheetState extends State<RentBottomSheet> {
                       ),
                       style: TextStyle(
                         fontSize: 12,
-                        color: Colors.grey.shade600,
+                        color: Colors.grey.shade700,
                       ),
                     ),
                   ],
@@ -334,7 +343,7 @@ class _RentBottomSheetState extends State<RentBottomSheet> {
             ),
             Text(
               context.t('colourPreferenceHint'),
-              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+              style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
             ),
             const SizedBox(height: 8),
             for (var i = 0; i < _priority.length; i++)
@@ -379,7 +388,7 @@ class _RentBottomSheetState extends State<RentBottomSheet> {
             free == 0
                 ? context.t('noneFree')
                 : context.t('freeCount', args: {'n': '$free'}),
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+            style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
           ),
           IconButton(
             tooltip: context.t('moveUp'),
@@ -400,114 +409,113 @@ class _RentBottomSheetState extends State<RentBottomSheet> {
   Widget build(BuildContext context) {
     final dateFmt = DateFormat('dd MMM yyyy');
 
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom:
-            MediaQuery.viewInsetsOf(context).bottom +
-            MediaQuery.paddingOf(context).bottom +
-            20,
+    return Scaffold(
+      appBar: AppBar(
+        leading: const BackButton(),
+        title: Text(widget.car['name']?.toString() ?? ''),
       ),
-      child: SingleChildScrollView(
+      body: SingleChildScrollView(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.paddingOf(context).bottom + 20,
+        ),
         child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
-                  borderRadius: BorderRadius.circular(2),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              widget.car['name']?.toString() ?? '',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              '${widget.car['brand'] ?? ''} · ${tr('egpPerDay', args: {'amount': _pricePerDay.toStringAsFixed(0)})}',
-              style: TextStyle(color: Colors.grey.shade600),
-            ),
-            const SizedBox(height: 20),
-            _DateRow(
-              label: context.t('pickupDate'),
-              value: pickupDate != null
-                  ? dateFmt.format(pickupDate!)
-                  : context.t('selectDate'),
-              onTap: () => _pickDate(true),
-            ),
-            const SizedBox(height: 12),
-            _DateRow(
-              label: context.t('returnDateLabel'),
-              value: returnDate != null
-                  ? dateFmt.format(returnDate!)
-                  : context.t('selectDate'),
-              onTap: () => _pickDate(false),
-            ),
-            const SizedBox(height: 12),
-            _LocationRow(
-              icon: Icons.place,
-              label: context.t('pickupLocation'),
-              address: pickupLocation == null
-                  ? context.t('selectOnMap')
-                  : addressLabel(pickupLocation!.address),
-              onTap: () => _pickLocation(isPickup: true),
-            ),
-            const SizedBox(height: 12),
-            _LocationRow(
-              icon: Icons.flag,
-              label: context.t('dropoffLocation'),
-              address: dropoffLocation == null
-                  ? context.t('selectOnMap')
-                  : addressLabel(dropoffLocation!.address),
-              iconColor: Colors.blue,
-              onTap: () => _pickLocation(isPickup: false),
-            ),
-            if (_days > 0) _fleetSection(context),
-            if (_days > 0) ...[
-              const SizedBox(height: 16),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: AppTheme.accent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Flexible(
-                      child: Text(
-                        '$_days ${context.t('days')}'
-                        '${_quantity > 1 ? ' × $_quantity ${context.t('carsCount')}' : ''}'
-                        ' × ${egp(_pricePerDay)}',
-                      ),
+            CarPhoto(imageUrl: widget.car['imageUrl']?.toString(), height: 200),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.car['name']?.toString() ?? '',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
                     ),
-                    Text(
-                      egp(_total),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 18,
-                        color: AppTheme.accent,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${widget.car['brand'] ?? ''} · ${tr('egpPerDay', args: {'amount': _pricePerDay.toStringAsFixed(0)})}',
+                    style: TextStyle(color: Colors.grey.shade700),
+                  ),
+                  const SizedBox(height: 20),
+                  _DateRow(
+                    label: context.t('pickupDate'),
+                    value: pickupDate != null
+                        ? dateFmt.format(pickupDate!)
+                        : context.t('selectDate'),
+                    onTap: () => _pickDate(true),
+                  ),
+                  const SizedBox(height: 12),
+                  _DateRow(
+                    label: context.t('returnDateLabel'),
+                    value: returnDate != null
+                        ? dateFmt.format(returnDate!)
+                        : context.t('selectDate'),
+                    onTap: () => _pickDate(false),
+                  ),
+                  const SizedBox(height: 12),
+                  _LocationRow(
+                    icon: Icons.place,
+                    label: context.t('pickupLocation'),
+                    address: pickupLocation == null
+                        ? context.t('selectOnMap')
+                        : addressLabel(pickupLocation!.address),
+                    onTap: () => _pickLocation(isPickup: true),
+                  ),
+                  const SizedBox(height: 12),
+                  _LocationRow(
+                    icon: Icons.flag,
+                    label: context.t('dropoffLocation'),
+                    address: dropoffLocation == null
+                        ? context.t('selectOnMap')
+                        : addressLabel(dropoffLocation!.address),
+                    iconColor: Colors.blue,
+                    onTap: () => _pickLocation(isPickup: false),
+                  ),
+                  if (_days > 0) _fleetSection(context),
+                  if (_days > 0) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: AppTheme.accent.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              '$_days ${context.t('days')}'
+                              '${_quantity > 1 ? ' × $_quantity ${context.t('carsCount')}' : ''}'
+                              ' × ${egp(_pricePerDay)}',
+                            ),
+                          ),
+                          Text(
+                            egp(_total),
+                            style: const TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              color: AppTheme.accent,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
-                ),
-              ),
-            ],
-            const SizedBox(height: 20),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: _proceedToPayment,
-                child: Text(context.t('continueToPayment')),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      key: BookingPage.continueKey,
+                      onPressed: _proceedToPayment,
+                      child: Text(context.t('continueToPayment')),
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -549,7 +557,7 @@ class _DateRow extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
                   ),
                   Text(
                     value,
@@ -610,7 +618,7 @@ class _LocationRow extends StatelessWidget {
                 children: [
                   Text(
                     label,
-                    style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                    style: TextStyle(fontSize: 12, color: Colors.grey.shade700),
                   ),
                   const SizedBox(height: 4),
                   ExpandableAddressText(text: address),
