@@ -44,7 +44,8 @@ class _FadeSlideInState extends State<FadeSlideIn>
     super.didChangeDependencies();
     if (_started) return;
     _started = true;
-    if (reduceMotion(context)) {
+    if (reduceMotion(context) ||
+        !ListCascade.shouldAnimate(context, widget.key)) {
       _controller.value = 1;
       return;
     }

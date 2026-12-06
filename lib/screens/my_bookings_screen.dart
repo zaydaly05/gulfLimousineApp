@@ -67,25 +67,27 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
               );
             }
 
-            return ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                16,
-                16,
-                16,
-                24 + MediaQuery.viewPaddingOf(context).bottom,
+            return ListCascade(
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  24 + MediaQuery.viewPaddingOf(context).bottom,
+                ),
+                itemCount: docs.length,
+                itemBuilder: (context, index) {
+                  final doc = docs[index];
+                  final data = doc.data() as Map<String, dynamic>;
+                  // Keyed by booking id: live updates don't replay it.
+                  return FadeSlideIn(
+                    key: ValueKey(doc.id),
+                    index: index,
+                    child: _BookingCard(bookingId: doc.id, data: data),
+                  );
+                },
               ),
-              itemCount: docs.length,
-              itemBuilder: (context, index) {
-                final doc = docs[index];
-                final data = doc.data() as Map<String, dynamic>;
-                // Keyed by booking id: live updates don't replay it.
-                return FadeSlideIn(
-                  key: ValueKey(doc.id),
-                  index: index,
-                  child: _BookingCard(bookingId: doc.id, data: data),
-                );
-              },
             );
           },
         ),
@@ -156,18 +158,20 @@ class _BookingsFallbackByEmailState extends State<_BookingsFallbackByEmail> {
         if (docs.isEmpty) {
           return const _EmptyBookings();
         }
-        return ListView.builder(
-          padding: EdgeInsets.all(16).withSafeBottom(context),
-          itemCount: docs.length,
-          itemBuilder: (context, index) {
-            final doc = docs[index];
-            final data = doc.data() as Map<String, dynamic>;
-            return FadeSlideIn(
-              key: ValueKey(doc.id),
-              index: index,
-              child: _BookingCard(bookingId: doc.id, data: data),
-            );
-          },
+        return ListCascade(
+          child: ListView.builder(
+            padding: EdgeInsets.all(16).withSafeBottom(context),
+            itemCount: docs.length,
+            itemBuilder: (context, index) {
+              final doc = docs[index];
+              final data = doc.data() as Map<String, dynamic>;
+              return FadeSlideIn(
+                key: ValueKey(doc.id),
+                index: index,
+                child: _BookingCard(bookingId: doc.id, data: data),
+              );
+            },
+          ),
         );
       },
     );

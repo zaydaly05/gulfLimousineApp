@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../l10n/locale_service.dart';
 import '../motion/motion.dart';
+import '../motion/page_transitions.dart';
 import '../screens/booking_page.dart';
 import '../theme/app_theme.dart';
 import 'car_photo.dart';
@@ -144,10 +145,19 @@ class RentableCarCard extends StatelessWidget {
         car: car,
         isFavorite: isFavorite,
         onToggleFavorite: onToggleFavorite,
-        // OpenContainer ignores a second open while one is showing.
+        // A second tap can't open twice: pushing the page cancels the
+        // pointers still on the card.
         onRent: () {
           unawaited(Haptics.selection());
-          openContainer();
+          if (reduceMotion(context)) {
+            // The container zoom is motion; reduced motion gets a fade.
+            unawaited(
+              Navigator.of(context)
+                  .push(fadeThroughRoute<void>((_) => BookingPage(car: car))),
+            );
+          } else {
+            openContainer();
+          }
         },
       ),
       openBuilder: (context, _) => BookingPage(car: car),

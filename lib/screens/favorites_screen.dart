@@ -82,57 +82,60 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                 message: context.t('noFavorites'),
               );
             }
-            return ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.all(16).withSafeBottom(context),
-              itemCount: docs.length,
-              itemBuilder: (context, index) {
-                final data = docs[index].data() as Map<String, dynamic>;
-                final carId = docs[index].id;
-                final price = (data['price_per_day'] as num?)?.toDouble() ?? 0;
-                final car = {
-                  'id': carId,
-                  'name': carNameOf(data, fallback: tr('carFallback')),
-                  'brand': data['brand']?.toString() ?? '',
-                  'pricePerDay': price,
-                  'imageUrl': data['image_url'],
-                  'available': true,
-                };
-                return FadeSlideIn(
-                  key: ValueKey(carId),
-                  index: index,
-                  child: Card(
-                    margin: const EdgeInsets.only(bottom: 12),
-                    child: ListTile(
-                      leading: data['image_url'] != null
-                          ? ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.network(
-                                excludeFromSemantics: true,
-                                cacheWidth: decodeWidth(context, 56 * 2),
-                                data['image_url'],
-                                width: 56,
-                                height: 56,
-                                fit: BoxFit.cover,
-                                errorBuilder: (_, _, _) =>
-                                    const Icon(Icons.directions_car),
-                              ),
-                            )
-                          : const Icon(Icons.directions_car),
-                      title: Text(car['name'] as String),
-                      subtitle: Text(
-                        '${car['brand']} · ${tr('egpPerDay', args: {'amount': price.toStringAsFixed(0)})}',
+            return ListCascade(
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.all(16).withSafeBottom(context),
+                itemCount: docs.length,
+                itemBuilder: (context, index) {
+                  final data = docs[index].data() as Map<String, dynamic>;
+                  final carId = docs[index].id;
+                  final price =
+                      (data['price_per_day'] as num?)?.toDouble() ?? 0;
+                  final car = {
+                    'id': carId,
+                    'name': carNameOf(data, fallback: tr('carFallback')),
+                    'brand': data['brand']?.toString() ?? '',
+                    'pricePerDay': price,
+                    'imageUrl': data['image_url'],
+                    'available': true,
+                  };
+                  return FadeSlideIn(
+                    key: ValueKey(carId),
+                    index: index,
+                    child: Card(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: ListTile(
+                        leading: data['image_url'] != null
+                            ? ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: Image.network(
+                                  excludeFromSemantics: true,
+                                  cacheWidth: decodeWidth(context, 56 * 2),
+                                  data['image_url'],
+                                  width: 56,
+                                  height: 56,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) =>
+                                      const Icon(Icons.directions_car),
+                                ),
+                              )
+                            : const Icon(Icons.directions_car),
+                        title: Text(car['name'] as String),
+                        subtitle: Text(
+                          '${car['brand']} · ${tr('egpPerDay', args: {'amount': price.toStringAsFixed(0)})}',
+                        ),
+                        trailing: IconButton(
+                          tooltip: context.t('favorites'),
+                          icon: const Icon(Icons.favorite, color: Colors.red),
+                          onPressed: () => _toggle(carId, car),
+                        ),
+                        onTap: () => _openRentSheet(carId),
                       ),
-                      trailing: IconButton(
-                        tooltip: context.t('favorites'),
-                        icon: const Icon(Icons.favorite, color: Colors.red),
-                        onPressed: () => _toggle(carId, car),
-                      ),
-                      onTap: () => _openRentSheet(carId),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             );
           },
         ),

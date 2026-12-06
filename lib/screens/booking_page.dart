@@ -10,6 +10,7 @@ import '../services/booking_service.dart';
 import '../widgets/car_photo.dart';
 import '../widgets/expandable_address_row.dart';
 import '../l10n/locale_service.dart';
+import '../motion/motion.dart';
 import '../utils/rental_dates.dart';
 import '../theme/app_theme.dart';
 import '../l10n/content_labels.dart';
@@ -113,6 +114,7 @@ class _BookingPageState extends State<BookingPage> {
   void _move(int index, int delta) {
     final target = index + delta;
     if (target < 0 || target >= _priority.length) return;
+    unawaited(Haptics.selection());
     setState(() {
       final item = _priority.removeAt(index);
       _priority.insert(target, item);
@@ -141,6 +143,7 @@ class _BookingPageState extends State<BookingPage> {
       lastDate: last,
     );
     if (picked == null || !mounted) return;
+    unawaited(Haptics.selection());
 
     setState(() {
       if (isPickup) {
@@ -312,7 +315,10 @@ class _BookingPageState extends State<BookingPage> {
               IconButton(
                 tooltip: context.t('oneLess'),
                 onPressed: _quantity > 1
-                    ? () => setState(() => _quantity--)
+                    ? () {
+                        unawaited(Haptics.selection());
+                        setState(() => _quantity--);
+                      }
                     : null,
                 icon: const Icon(Icons.remove_circle_outline),
               ),
@@ -326,7 +332,10 @@ class _BookingPageState extends State<BookingPage> {
               IconButton(
                 tooltip: context.t('oneMore'),
                 onPressed: _quantity < avail.totalAvailable
-                    ? () => setState(() => _quantity++)
+                    ? () {
+                        unawaited(Haptics.selection());
+                        setState(() => _quantity++);
+                      }
                     : null,
                 icon: const Icon(
                   Icons.add_circle_outline,
