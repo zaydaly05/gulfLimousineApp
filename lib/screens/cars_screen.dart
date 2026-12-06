@@ -212,28 +212,30 @@ class _CarsScreenState extends State<CarsScreen> {
       );
     }
 
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: filtered.length,
-      itemBuilder: (context, index) {
-        final car = filtered[index];
-        final id = car['id'] as String;
-        final isFav = _favoriteIds.contains(id);
-        // Keyed by car id: a stream update keeps each card's state, so
-        // cards already shown don't replay; a newly arriving car does.
-        return FadeSlideIn(
-          key: ValueKey(id),
-          index: index,
-          child: Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: RentableCarCard(
-              car: car,
-              isFavorite: isFav,
-              onToggleFavorite: () => _toggleFavorite(id, car),
+    return ListCascade(
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: filtered.length,
+        itemBuilder: (context, index) {
+          final car = filtered[index];
+          final id = car['id'] as String;
+          final isFav = _favoriteIds.contains(id);
+          // Keyed by car id: a stream update keeps each card's state, so
+          // cards already shown don't replay; a newly arriving car does.
+          return FadeSlideIn(
+            key: ValueKey(id),
+            index: index,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 16),
+              child: RentableCarCard(
+                car: car,
+                isFavorite: isFav,
+                onToggleFavorite: () => _toggleFavorite(id, car),
+              ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

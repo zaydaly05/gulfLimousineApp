@@ -11,6 +11,9 @@ class LightSweep extends StatefulWidget {
   final Widget child;
   final Duration delay;
 
+  /// The highlight colour (the brand orange).
+  static const glint = Color(0xFFFF8C00);
+
   const LightSweep({
     super.key,
     required this.child,
@@ -76,10 +79,12 @@ class _LightSweepState extends State<LightSweep>
         return ShaderMask(
           blendMode: BlendMode.srcATop,
           shaderCallback: (bounds) => LinearGradient(
+            // A warm brand-orange glint: a white highlight would vanish
+            // on the white title.
             colors: [
-              Colors.white.withValues(alpha: 0),
-              Colors.white.withValues(alpha: 0.35),
-              Colors.white.withValues(alpha: 0),
+              LightSweep.glint.withValues(alpha: 0),
+              LightSweep.glint.withValues(alpha: 0.55),
+              LightSweep.glint.withValues(alpha: 0),
             ],
             stops: [
               (x - 0.15).clamp(0.0, 1.0),
