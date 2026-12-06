@@ -52,6 +52,13 @@ class _IntroScreenState extends State<IntroScreen>
     _navigationTimer = Timer(const Duration(seconds: 6), _goToLogin);
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduced motion: the brand is shown at once (this also stops the fade).
+    if (reduceMotion(context)) _fadeController.value = 1;
+  }
+
   Future<void> _initializeVideo() async {
     try {
       await _videoController.initialize().timeout(const Duration(seconds: 4));
@@ -158,6 +165,8 @@ class _IntroScreenState extends State<IntroScreen>
           // Center branding
           FadeTransition(
             opacity: _fadeAnimation,
+            // Readable by screen readers while it fades in.
+            alwaysIncludeSemantics: true,
             child: Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,

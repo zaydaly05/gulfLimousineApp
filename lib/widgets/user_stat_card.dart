@@ -114,3 +114,11 @@ class UserStatCard extends StatelessWidget {
     );
   }
 }
+
+/// The count for a stat card from its stream: null while loading, 0 if the
+/// stream failed (rather than a dash forever).
+int? statCount<T>(AsyncSnapshot<T> snapshot, int Function(T) count) {
+  if (snapshot.hasError) return 0;
+  final data = snapshot.data;
+  return data == null ? null : count(data);
+}
