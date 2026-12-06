@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 
+import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 import '../l10n/locale_service.dart';
 import '../services/booking_service.dart';
 import '../widgets/language_picker.dart';
@@ -55,7 +57,11 @@ class _ViewPaymentsScreenState extends State<ViewPaymentsScreen> {
                     return ErrorView(error: snapshot.error, dark: true);
                   }
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
+                    return const SkeletonList(
+                      itemHeight: 96,
+                      dark: true,
+                      padding: EdgeInsets.symmetric(horizontal: 16),
+                    );
                   }
 
                   if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
@@ -91,103 +97,111 @@ class _ViewPaymentsScreenState extends State<ViewPaymentsScreen> {
                       final payerPhone = (payment['payer_phone'] ?? '')
                           .toString();
 
-                      return Card(
-                        color: Colors.grey.shade900,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                        ),
-                        margin: const EdgeInsets.only(bottom: 16),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    egp(payment['amount']),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 18,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  StatusPill(
-                                    label: context
-                                        .t(
-                                          st.isEmpty
-                                              ? 'status'
-                                              : st.toLowerCase(),
-                                        )
-                                        .toUpperCase(),
-                                    color: statusColor,
-                                    fontSize: 12,
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                "${context.t('email')}: ${ltr(payment['user_email'])}",
-                                style: TextStyle(color: Colors.grey.shade400),
-                              ),
-                              Text(
-                                "${context.t('paymentMethod')}: ${paymentMethodLabel('${payment['method']}')}",
-                                style: TextStyle(color: Colors.grey.shade400),
-                              ),
-                              Text(
-                                '${tr('date')}: $formattedDate',
-                                style: TextStyle(color: Colors.grey.shade500),
-                              ),
-                              if (reference.isNotEmpty)
-                                SelectableText(
-                                  "${context.t('transactionId')}: $reference",
-                                  style: TextStyle(color: Colors.grey.shade400),
-                                ),
-                              if (payerPhone.isNotEmpty)
-                                SelectableText(
-                                  "${context.t('sentFrom')}: $payerPhone",
-                                  style: TextStyle(color: Colors.grey.shade400),
-                                ),
-                              // Manual transfers: the admin checks the
-                              // InstaPay/wallet statement, then decides.
-                              if (st == 'awaiting_verification') ...[
-                                const SizedBox(height: 12),
+                      return FadeSlideIn(
+                        key: ValueKey(doc.id),
+                        index: index,
+                        child: Card(
+                          color: Colors.grey.shade900,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          margin: const EdgeInsets.only(bottom: 16),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Expanded(
-                                      child: OutlinedButton(
-                                        onPressed: () => _verify(
-                                          context,
-                                          doc.id,
-                                          payment,
-                                          approved: false,
-                                        ),
-                                        style: OutlinedButton.styleFrom(
-                                          foregroundColor: Colors.red,
-                                        ),
-                                        child: Text(context.t('reject')),
+                                    Text(
+                                      egp(payment['amount']),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
                                       ),
                                     ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: ElevatedButton(
-                                        onPressed: () => _verify(
-                                          context,
-                                          doc.id,
-                                          payment,
-                                          approved: true,
-                                        ),
-                                        child: Text(
-                                          context.t('confirmReceived'),
-                                        ),
-                                      ),
+                                    StatusPill(
+                                      label: context
+                                          .t(
+                                            st.isEmpty
+                                                ? 'status'
+                                                : st.toLowerCase(),
+                                          )
+                                          .toUpperCase(),
+                                      color: statusColor,
+                                      fontSize: 12,
                                     ),
                                   ],
                                 ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  "${context.t('email')}: ${ltr(payment['user_email'])}",
+                                  style: TextStyle(color: Colors.grey.shade400),
+                                ),
+                                Text(
+                                  "${context.t('paymentMethod')}: ${paymentMethodLabel('${payment['method']}')}",
+                                  style: TextStyle(color: Colors.grey.shade400),
+                                ),
+                                Text(
+                                  '${tr('date')}: $formattedDate',
+                                  style: TextStyle(color: Colors.grey.shade500),
+                                ),
+                                if (reference.isNotEmpty)
+                                  SelectableText(
+                                    "${context.t('transactionId')}: $reference",
+                                    style: TextStyle(
+                                      color: Colors.grey.shade400,
+                                    ),
+                                  ),
+                                if (payerPhone.isNotEmpty)
+                                  SelectableText(
+                                    "${context.t('sentFrom')}: $payerPhone",
+                                    style: TextStyle(
+                                      color: Colors.grey.shade400,
+                                    ),
+                                  ),
+                                // Manual transfers: the admin checks the
+                                // InstaPay/wallet statement, then decides.
+                                if (st == 'awaiting_verification') ...[
+                                  const SizedBox(height: 12),
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: OutlinedButton(
+                                          onPressed: () => _verify(
+                                            context,
+                                            doc.id,
+                                            payment,
+                                            approved: false,
+                                          ),
+                                          style: OutlinedButton.styleFrom(
+                                            foregroundColor: Colors.red,
+                                          ),
+                                          child: Text(context.t('reject')),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: ElevatedButton(
+                                          onPressed: () => _verify(
+                                            context,
+                                            doc.id,
+                                            payment,
+                                            approved: true,
+                                          ),
+                                          child: Text(
+                                            context.t('confirmReceived'),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ],
-                            ],
+                            ),
                           ),
                         ),
                       );
