@@ -11,6 +11,7 @@ import '../utils/safe_insets.dart';
 import 'payment_success_screen.dart';
 import '../l10n/locale_service.dart';
 import '../utils/friendly_error.dart';
+import '../motion/page_transitions.dart';
 
 /// Opens Paymob's hosted checkout for a booking and waits for the result.
 ///
@@ -76,9 +77,11 @@ class _PaymobCheckoutScreenState extends State<PaymobCheckoutScreen> {
       unawaited(
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(
-            builder: (_) =>
-                PaymentSuccessScreen(message: tr('thankYouForChoosingGulf')),
+          fadeThroughRoute(
+            (_) => PaymentSuccessScreen(
+              message: tr('thankYouForChoosingGulf'),
+              celebrate: true,
+            ),
           ),
         ),
       );

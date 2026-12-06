@@ -18,6 +18,7 @@ import '../theme/app_theme.dart';
 import '../l10n/locale_service.dart';
 import '../l10n/content_labels.dart';
 import '../widgets/app_feedback.dart';
+import '../motion/page_transitions.dart';
 
 class PaymentScreen extends StatefulWidget {
   final RentalDetails rental;
@@ -87,8 +88,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (!mounted) return;
       await Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder: (_) => PaymobCheckoutScreen(
+        fadeThroughRoute(
+          (_) => PaymobCheckoutScreen(
             bookingId: bookingId,
             amount: widget.rental.totalAmount,
             method: method,
@@ -122,16 +123,22 @@ class _PaymentScreenState extends State<PaymentScreen> {
         payerPhone: payerPhone,
       );
       if (!mounted) return;
-      final (title, message) = switch (method) {
-        'cash' => (tr('orderConfirmed'), tr('thanksCash')),
+      // Card and cash are confirmed now and celebrate; a transfer is
+      // still pending review, so it gets the calm screen.
+      final (title, message, celebrate) = switch (method) {
+        'cash' => (tr('orderConfirmed'), tr('thanksCash'), true),
         'instapay' ||
-        'wallet' => (tr('paymentSubmitted'), tr('thanksTransfer')),
-        _ => (tr('paymentSuccessful'), tr('thanksBooked')),
+        'wallet' => (tr('paymentSubmitted'), tr('thanksTransfer'), false),
+        _ => (tr('paymentSuccessful'), tr('thanksBooked'), true),
       };
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(
-          builder: (_) => PaymentSuccessScreen(title: title, message: message),
+        fadeThroughRoute(
+          (_) => PaymentSuccessScreen(
+            title: title,
+            message: message,
+            celebrate: celebrate,
+          ),
         ),
         (route) => false,
       );
