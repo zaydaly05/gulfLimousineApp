@@ -123,16 +123,22 @@ class _PaymentScreenState extends State<PaymentScreen> {
         payerPhone: payerPhone,
       );
       if (!mounted) return;
-      final (title, message) = switch (method) {
-        'cash' => (tr('orderConfirmed'), tr('thanksCash')),
+      // Card and cash are confirmed now and celebrate; a transfer is
+      // still pending review, so it gets the calm screen.
+      final (title, message, celebrate) = switch (method) {
+        'cash' => (tr('orderConfirmed'), tr('thanksCash'), true),
         'instapay' ||
-        'wallet' => (tr('paymentSubmitted'), tr('thanksTransfer')),
-        _ => (tr('paymentSuccessful'), tr('thanksBooked')),
+        'wallet' => (tr('paymentSubmitted'), tr('thanksTransfer'), false),
+        _ => (tr('paymentSuccessful'), tr('thanksBooked'), true),
       };
       Navigator.pushAndRemoveUntil(
         context,
         fadeThroughRoute(
-          (_) => PaymentSuccessScreen(title: title, message: message),
+          (_) => PaymentSuccessScreen(
+            title: title,
+            message: message,
+            celebrate: celebrate,
+          ),
         ),
         (route) => false,
       );
