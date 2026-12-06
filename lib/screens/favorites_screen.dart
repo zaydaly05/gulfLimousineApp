@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../motion/motion.dart';
 import '../services/favorites_service.dart';
 import 'booking_page.dart';
 import '../l10n/locale_service.dart';
@@ -97,34 +98,38 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                   'imageUrl': data['image_url'],
                   'available': true,
                 };
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    leading: data['image_url'] != null
-                        ? ClipRRect(
-                            borderRadius: BorderRadius.circular(8),
-                            child: Image.network(
-                              excludeFromSemantics: true,
-                              cacheWidth: decodeWidth(context, 56 * 2),
-                              data['image_url'],
-                              width: 56,
-                              height: 56,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_, _, _) =>
-                                  const Icon(Icons.directions_car),
-                            ),
-                          )
-                        : const Icon(Icons.directions_car),
-                    title: Text(car['name'] as String),
-                    subtitle: Text(
-                      '${car['brand']} · ${tr('egpPerDay', args: {'amount': price.toStringAsFixed(0)})}',
+                return FadeSlideIn(
+                  key: ValueKey(carId),
+                  index: index,
+                  child: Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: ListTile(
+                      leading: data['image_url'] != null
+                          ? ClipRRect(
+                              borderRadius: BorderRadius.circular(8),
+                              child: Image.network(
+                                excludeFromSemantics: true,
+                                cacheWidth: decodeWidth(context, 56 * 2),
+                                data['image_url'],
+                                width: 56,
+                                height: 56,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_, _, _) =>
+                                    const Icon(Icons.directions_car),
+                              ),
+                            )
+                          : const Icon(Icons.directions_car),
+                      title: Text(car['name'] as String),
+                      subtitle: Text(
+                        '${car['brand']} · ${tr('egpPerDay', args: {'amount': price.toStringAsFixed(0)})}',
+                      ),
+                      trailing: IconButton(
+                        tooltip: context.t('favorites'),
+                        icon: const Icon(Icons.favorite, color: Colors.red),
+                        onPressed: () => _toggle(carId, car),
+                      ),
+                      onTap: () => _openRentSheet(carId),
                     ),
-                    trailing: IconButton(
-                      tooltip: context.t('favorites'),
-                      icon: const Icon(Icons.favorite, color: Colors.red),
-                      onPressed: () => _toggle(carId, car),
-                    ),
-                    onTap: () => _openRentSheet(carId),
                   ),
                 );
               },
