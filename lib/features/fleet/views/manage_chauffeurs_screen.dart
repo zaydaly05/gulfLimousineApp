@@ -1,27 +1,33 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/mvvm/view_model_builder.dart';
 import '../../../core/utils/live_refresh.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/language_picker.dart';
 import '../../../core/widgets/skeleton_list.dart';
-import '../../../data/chauffeur_repository.dart';
+import '../models/chauffeur.dart';
+import '../view_models/chauffeurs_view_model.dart';
 
-class ManageChauffeursScreen extends StatefulWidget {
+/// Admin: chauffeurs, added and edited in a dialog.
+class ManageChauffeursScreen extends StatelessWidget {
   const ManageChauffeursScreen({super.key});
 
   @override
-  State<ManageChauffeursScreen> createState() => _ManageChauffeursScreenState();
+  Widget build(BuildContext context) {
+    return ViewModelBuilder<ChauffeursViewModel>(
+      create: ChauffeursViewModel.new,
+      builder: (context, vm) => _ChauffeursView(vm: vm),
+    );
+  }
 }
 
-class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
-  // Streams are created once (late = on first use), not in build():
-  // a rebuild (e.g. language change) would otherwise reopen the
-  // Firestore listener and flash the loading spinner.
-  final _chauffeursStream = ChauffeurRepository.instance.watchAll();
+class _ChauffeursView extends StatelessWidget {
+  const _ChauffeursView({required this.vm});
+
+  final ChauffeursViewModel vm;
 
   Future<void> _delete(BuildContext context, String id) async {
     final ok = await showDialog<bool>(
@@ -53,20 +59,17 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
     );
     if (ok != true) return;
     try {
-      await ChauffeurRepository.instance.delete(id);
+      await vm.delete(id);
     } catch (e) {
       if (context.mounted) ScaffoldMessenger.of(context).showError(e);
     }
   }
 
-  Future<void> _openForm(
-    BuildContext context, {
-    String? id,
-    Map<String, dynamic>? data,
-  }) async {
-    final name = TextEditingController(text: data?['name']?.toString() ?? '');
-    final phone = TextEditingController(text: data?['phone']?.toString() ?? '');
-    var active = data?['active'] != false;
+  Future<void> _openForm(BuildContext context, {Chauffeur? chauffeur}) async {
+    final id = chauffeur?.id;
+    final name = TextEditingController(text: chauffeur?.savedName ?? '');
+    final phone = TextEditingController(text: chauffeur?.phone ?? '');
+    var active = chauffeur?.active ?? true;
     var saving = false;
 
     await showDialog(
@@ -120,28 +123,22 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
                 onPressed: saving
                     ? null
                     : () async {
-                        if (name.text.trim().isEmpty) {
-                          ScaffoldMessenger.of(context)
-                              .showInfo(context.t('required'));
-                          return;
-                        }
                         // Disabled while saving: no duplicate on double tap.
                         setLocal(() => saving = true);
-                        final payload = {
-                          'name': name.text.trim(),
-                          'phone': phone.text.trim(),
-                          'active': active,
-                          'updatedAt': FieldValue.serverTimestamp(),
-                        };
                         try {
-                          if (id == null) {
-                            payload['createdAt'] = FieldValue.serverTimestamp();
-                            await ChauffeurRepository.instance.add(payload);
-                          } else {
-                            await ChauffeurRepository.instance.update(
-                              id,
-                              payload,
-                            );
+                          final saved = await vm.save(
+                            id: id,
+                            name: name.text,
+                            phone: phone.text,
+                            active: active,
+                          );
+                          if (!saved) {
+                            setLocal(() => saving = false);
+                            if (context.mounted) {
+                              ScaffoldMessenger.of(context)
+                                  .showInfo(context.t('required'));
+                            }
+                            return;
                           }
                           if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);
@@ -186,17 +183,16 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: liveDataRefresh,
-        child: StreamBuilder<QuerySnapshot>(
-          stream: _chauffeursStream,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return ErrorView(error: snapshot.error, dark: true);
+        child: Builder(
+          builder: (context) {
+            if (vm.error != null) {
+              return ErrorView(error: vm.error, dark: true);
             }
-            if (snapshot.connectionState == ConnectionState.waiting) {
+            if (vm.isLoading) {
               return const SkeletonList(itemHeight: 88, dark: true);
             }
-            final docs = snapshot.data?.docs ?? [];
-            if (docs.isEmpty) {
+            final chauffeurs = vm.chauffeurs;
+            if (chauffeurs.isEmpty) {
               return EmptyState(
                 icon: Icons.badge_outlined,
                 message: context.t('noChauffeurs'),
@@ -212,13 +208,12 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
                   16,
                   80 + MediaQuery.viewPaddingOf(context).bottom,
                 ),
-                itemCount: docs.length,
+                itemCount: chauffeurs.length,
                 itemBuilder: (context, index) {
-                  final doc = docs[index];
-                  final data = doc.data() as Map<String, dynamic>;
-                  final active = data['active'] != false;
+                  final chauffeur = chauffeurs[index];
+                  final active = chauffeur.active;
                   return FadeSlideIn(
-                    key: ValueKey(doc.id),
+                    key: ValueKey(chauffeur.id),
                     index: index,
                     child: Card(
                       color: Colors.grey.shade900,
@@ -229,14 +224,14 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
                           child: const Icon(Icons.person, color: Colors.orange),
                         ),
                         title: Text(
-                          data['name']?.toString() ?? context.t('chauffeur'),
+                          chauffeur.name,
                           style: const TextStyle(
                             color: Colors.white,
                             fontWeight: FontWeight.bold,
                           ),
                         ),
                         subtitle: Text(
-                          '${ltr(data['phone'] ?? '')}${active ? '' : ' · ${tr('inactive')}'}',
+                          '${ltr(chauffeur.phone)}${active ? '' : ' · ${tr('inactive')}'}',
                           style: TextStyle(color: Colors.grey.shade400),
                         ),
                         trailing: Row(
@@ -246,12 +241,12 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
                               tooltip: context.t('edit'),
                               icon: const Icon(Icons.edit, color: Colors.blue),
                               onPressed: () =>
-                                  _openForm(context, id: doc.id, data: data),
+                                  _openForm(context, chauffeur: chauffeur),
                             ),
                             IconButton(
                               tooltip: context.t('delete'),
                               icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => _delete(context, doc.id),
+                              onPressed: () => _delete(context, chauffeur.id),
                             ),
                           ],
                         ),
