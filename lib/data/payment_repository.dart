@@ -12,10 +12,13 @@ class PaymentRepository extends FirestoreRepository {
 
   QueryStream watchAll() => db.collection(Collections.payments).snapshots();
 
-  QueryStream watchNewestFirst() => db
-      .collection(Collections.payments)
-      .orderBy('payment_date', descending: true)
-      .snapshots();
+  /// Payments newest first; only the newest [limit] when given.
+  QueryStream watchNewestFirst({int? limit}) {
+    final query = db
+        .collection(Collections.payments)
+        .orderBy('payment_date', descending: true);
+    return (limit == null ? query : query.limit(limit)).snapshots();
+  }
 
   /// Admin-editable settings: which methods are on, InstaPay/wallet details.
   DocumentReference<Json> get settings =>

@@ -104,6 +104,9 @@ void main() {
 
       expect(await ids(ReviewRepository(db).watchNewestFirst()), ['r2', 'r1']);
       expect(await ids(PaymentRepository(db).watchNewestFirst()), ['p2', 'p1']);
+      expect(await ids(PaymentRepository(db).watchNewestFirst(limit: 1)), [
+        'p2',
+      ]);
       expect(PaymentRepository(db).settings.path, 'config/payments');
     });
   });
