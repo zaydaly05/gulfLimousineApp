@@ -12,8 +12,29 @@ import 'package:flutter/foundation.dart';
 /// after the user left the screen never throws.
 abstract class ViewModel extends ChangeNotifier {
   bool _disposed = false;
+  bool _busy = false;
 
   bool get isDisposed => _disposed;
+
+  /// True while a [runBusy] action (saving, signing in, paying) runs; views
+  /// disable their buttons and show a spinner.
+  bool get isBusy => _busy;
+
+  /// Runs [action] with [isBusy] set, and rethrows its error for the view
+  /// to show. A second call while busy is ignored and returns null, so a
+  /// double tap never saves twice.
+  @protected
+  Future<T?> runBusy<T>(Future<T> Function() action) async {
+    if (_busy) return null;
+    _busy = true;
+    notifyListeners();
+    try {
+      return await action();
+    } finally {
+      _busy = false;
+      notifyListeners();
+    }
+  }
 
   @override
   void notifyListeners() {
