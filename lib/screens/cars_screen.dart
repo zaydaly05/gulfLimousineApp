@@ -145,7 +145,10 @@ class _CarsScreenState extends State<CarsScreen> {
             child: FilterChip(
               label: Text(displayLabel),
               selected: selected,
-              onSelected: (_) => setState(() => selectedBrand = brand),
+              onSelected: (_) {
+                unawaited(Haptics.selection());
+                setState(() => selectedBrand = brand);
+              },
               selectedColor: AppTheme.accent.withValues(alpha: 0.3),
             ),
           );
