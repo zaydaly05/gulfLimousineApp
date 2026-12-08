@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/locale_service.dart';
 import '../../utils/navigation.dart';
+import '../../motion/motion.dart';
 
 /// A row in a [DashboardSummaryPanel].
 class DashboardSummaryItem {
@@ -82,16 +83,19 @@ class DashboardSummaryPanel extends StatelessWidget {
           Text(summary, style: TextStyle(color: Colors.grey.shade700)),
           const SizedBox(height: 8),
           if (items.isEmpty)
-            Card(
-              child: ListTile(
-                leading: CircleAvatar(
-                  backgroundColor: Colors.orange,
-                  child: Icon(icon, color: Colors.black),
+            Pressable(
+              scalesChildTaps: true,
+              child: Card(
+                child: ListTile(
+                  leading: CircleAvatar(
+                    backgroundColor: Colors.orange,
+                    child: Icon(icon, color: Colors.black),
+                  ),
+                  title: Text(emptyTitle),
+                  subtitle: Text(emptySubtitle),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => openPage<void>(context, emptyPage),
                 ),
-                title: Text(emptyTitle),
-                subtitle: Text(emptySubtitle),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => openPage<void>(context, emptyPage),
               ),
             )
           else
@@ -102,23 +106,26 @@ class DashboardSummaryPanel extends StatelessWidget {
   }
 
   Widget _itemCard(BuildContext context, DashboardSummaryItem item) {
-    return Card(
-      margin: const EdgeInsets.only(bottom: 8),
-      child: ListTile(
-        leading: CircleAvatar(
-          backgroundColor: Colors.orange,
-          child: Icon(item.icon, color: Colors.black, size: 20),
-        ),
-        title: Text(item.title),
-        subtitle: Text(item.subtitle),
-        trailing: Text(
-          item.amount,
-          style: const TextStyle(
-            color: Colors.orange,
-            fontWeight: FontWeight.w600,
+    return Pressable(
+      scalesChildTaps: true,
+      child: Card(
+        margin: const EdgeInsets.only(bottom: 8),
+        child: ListTile(
+          leading: CircleAvatar(
+            backgroundColor: Colors.orange,
+            child: Icon(item.icon, color: Colors.black, size: 20),
           ),
+          title: Text(item.title),
+          subtitle: Text(item.subtitle),
+          trailing: Text(
+            item.amount,
+            style: const TextStyle(
+              color: Colors.orange,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          onTap: () => openPage<void>(context, managePage),
         ),
-        onTap: () => openPage<void>(context, managePage),
       ),
     );
   }

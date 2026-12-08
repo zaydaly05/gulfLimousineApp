@@ -49,6 +49,8 @@ void main() {
   ) async {
     final handle = tester.ensureSemantics();
     await tester.pumpWidget(_app(const BookingPage(car: _car)));
+    // Measure the settled page, not the entrance fade's first frame.
+    await tester.pumpAndSettle();
     await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
     await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
     await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));

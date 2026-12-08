@@ -89,6 +89,25 @@ file named after the screen:
 Open another page with `openPage(context, const SomeScreen())`
 (`utils/navigation.dart`).
 
+## Motion
+
+Use the kit in `lib/motion` (`import '../motion/motion.dart';`), never raw
+durations or curves. Everything in it respects the phone's reduce-motion
+setting.
+
+| Situation | Use |
+|---|---|
+| A list of documents | `ListCascade` around the list, each item in `FadeSlideIn(key: ValueKey(doc.id), index: i)` |
+| Loading a list | `SkeletonList(itemHeight: …)` instead of a spinner |
+| A form or detail screen | `EntranceCascade(children: …)`, or `children: cascadeIn([...])` in a ListView |
+| A tappable card | `Pressable(onTap: …)`, or `Pressable(scalesChildTaps: true)` around an InkWell/ListTile |
+| Swapping one state for another | `MotionSwitcher(childKey: …, child: …)` |
+| A number that matters | `CountUpText(value: n)` |
+| Toggles, chips, selections | `Haptics.selection()`; confirmed payments `Haptics.success()` |
+
+Style: smooth and calm. Nothing bouncy, nothing over ~450 ms on routine
+screens, never block input while animating.
+
 ## Adding a feature
 
 1. **Data:** add a query or write method to the right repository. Add a new

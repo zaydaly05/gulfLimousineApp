@@ -21,6 +21,8 @@ import '../services/booking_service.dart';
 import '../models/fleet.dart';
 import '../widgets/app_feedback.dart';
 import '../data/booking_repository.dart';
+import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 
 class ManageBookingsScreen extends StatefulWidget {
   const ManageBookingsScreen({super.key});
@@ -111,7 +113,7 @@ class _ManageBookingsScreenState extends State<ManageBookingsScreen> {
               );
             }
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const SkeletonList(itemHeight: 110, dark: true);
             }
 
             final docs = sortedByCreatedAtDesc(
@@ -134,260 +136,282 @@ class _ManageBookingsScreenState extends State<ManageBookingsScreen> {
               );
             }
 
-            return ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 80 + bottomPad),
-              itemCount: docs.length,
-              itemBuilder: (context, index) {
-                final doc = docs[index];
-                final booking = doc.data() as Map<String, dynamic>;
+            return ListCascade(
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 80 + bottomPad),
+                itemCount: docs.length,
+                itemBuilder: (context, index) {
+                  final doc = docs[index];
+                  final booking = doc.data() as Map<String, dynamic>;
 
-                final status = (booking['status'] ?? 'pending').toString();
-                final statusTranslated = context.t(status.toLowerCase());
-                final carName = resolveBookingCar(booking);
-                final customer = resolveBookingName(booking);
-                final email = booking['user_email']?.toString() ?? '';
-                final pickup = formatBookingDate(
-                  booking['pickupDate'] ?? booking['startDate'],
-                );
-                final returnDate = formatBookingDate(booking['returnDate']);
-                final total = booking['total_amount'];
-                final finalAmount = booking['final_amount'];
-                final hasExtraKm = bookingHasExtraKmCharge(booking);
+                  final status = (booking['status'] ?? 'pending').toString();
+                  final statusTranslated = context.t(status.toLowerCase());
+                  final carName = resolveBookingCar(booking);
+                  final customer = resolveBookingName(booking);
+                  final email = booking['user_email']?.toString() ?? '';
+                  final pickup = formatBookingDate(
+                    booking['pickupDate'] ?? booking['startDate'],
+                  );
+                  final returnDate = formatBookingDate(booking['returnDate']);
+                  final total = booking['total_amount'];
+                  final finalAmount = booking['final_amount'];
+                  final hasExtraKm = bookingHasExtraKmCharge(booking);
 
-                return Card(
-                  color: Colors.grey.shade900,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  margin: const EdgeInsets.only(bottom: 16),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                  return FadeSlideIn(
+                    key: ValueKey(doc.id),
+                    index: index,
+                    child: Card(
+                      color: Colors.grey.shade900,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      margin: const EdgeInsets.only(bottom: 16),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
-                              Icons.directions_car,
-                              color: Colors.orange,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                carName,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.directions_car,
+                                  color: Colors.orange,
                                 ),
-                              ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    carName,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                                StatusPill(
+                                  label: statusTranslated.toUpperCase(),
+                                  color: bookingStatusColor(status),
+                                ),
+                              ],
                             ),
-                            StatusPill(
-                              label: statusTranslated.toUpperCase(),
-                              color: bookingStatusColor(status),
+                            const SizedBox(height: 10),
+                            Text(
+                              '${context.t('customer')}: $customer',
+                              style: TextStyle(color: Colors.grey.shade300),
                             ),
-                          ],
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          '${context.t('customer')}: $customer',
-                          style: TextStyle(color: Colors.grey.shade300),
-                        ),
-                        if (email.isNotEmpty)
-                          Text(
-                            '${context.t('email')}: ${ltr(email)}',
-                            style: TextStyle(color: Colors.grey.shade400),
-                          ),
-                        if (Fleet.bookingSummary(booking) case final fleet
-                            when fleet.isNotEmpty)
-                          Text(
-                            '${context.t('cars')}: $fleet',
-                            style: TextStyle(color: Colors.grey.shade300),
-                          ),
-                        if (pickup.isNotEmpty)
-                          Text(
-                            '${context.t('pickup')}: $pickup',
-                            style: TextStyle(color: Colors.grey.shade400),
-                          ),
-                        if (returnDate.isNotEmpty)
-                          Text(
-                            '${context.t('returnDate')}: $returnDate',
-                            style: TextStyle(color: Colors.grey.shade400),
-                          ),
-                        if (booking['pickupLocation'] is Map &&
-                            (booking['pickupLocation']['address'] ?? '')
-                                .toString()
-                                .isNotEmpty)
-                          Text(
-                            '${context.t('from')}: ${booking['pickupLocation']['address']}',
-                            style: TextStyle(color: Colors.grey.shade400),
-                          ),
-                        if (booking['dropoffLocation'] is Map &&
-                            (booking['dropoffLocation']['address'] ?? '')
-                                .toString()
-                                .isNotEmpty)
-                          Text(
-                            '${context.t('to')}: ${booking['dropoffLocation']['address']}',
-                            style: TextStyle(color: Colors.grey.shade400),
-                          ),
-                        if ((booking['chauffeurName'] ?? '')
-                            .toString()
-                            .isNotEmpty)
-                          Text(
-                            '${context.t('chauffeur')}: ${booking['chauffeurName']}',
-                            style: TextStyle(color: Colors.grey.shade400),
-                          ),
-                        if ((booking['tripStatus'] ?? '').toString().isNotEmpty)
-                          Text(
-                            '${context.t('trip')}: ${statusLabel(booking['tripStatus'].toString())}',
-                            style: TextStyle(color: Colors.grey.shade400),
-                          ),
-                        if (total != null)
-                          Text(
-                            tr(
-                              'baseRentalEgp',
-                              args: {
-                                'toStringAsFixed': (total as num)
-                                    .toStringAsFixed(0),
-                              },
-                            ),
-                            style: TextStyle(color: Colors.grey.shade400),
-                          ),
-                        if (finalAmount != null &&
-                            finalAmount != total &&
-                            booking['odometer'] is Map &&
-                            (booking['odometer'] as Map)['endKm'] != null)
-                          Text(
-                            '${context.t('finalTotal')}: ${egp(finalAmount as num)}',
-                            style: const TextStyle(
-                              color: Colors.orange,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        if (hasExtraKm) ...[
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
+                            if (email.isNotEmpty)
                               Text(
-                                '${context.t('extraKm')}: ',
+                                '${context.t('email')}: ${ltr(email)}',
                                 style: TextStyle(color: Colors.grey.shade400),
                               ),
-                              StatusPill(
-                                label: extraKmPaymentStatusLabel(booking)
-                                    .toUpperCase(),
-                                color: extraKmPaymentStatusColor(booking),
-                                horizontalPadding: 8,
-                                verticalPadding: 2,
-                                radius: 12,
-                                fontSize: 10,
+                            if (Fleet.bookingSummary(booking) case final fleet
+                                when fleet.isNotEmpty)
+                              Text(
+                                '${context.t('cars')}: $fleet',
+                                style: TextStyle(color: Colors.grey.shade300),
+                              ),
+                            if (pickup.isNotEmpty)
+                              Text(
+                                '${context.t('pickup')}: $pickup',
+                                style: TextStyle(color: Colors.grey.shade400),
+                              ),
+                            if (returnDate.isNotEmpty)
+                              Text(
+                                '${context.t('returnDate')}: $returnDate',
+                                style: TextStyle(color: Colors.grey.shade400),
+                              ),
+                            if (booking['pickupLocation'] is Map &&
+                                (booking['pickupLocation']['address'] ?? '')
+                                    .toString()
+                                    .isNotEmpty)
+                              Text(
+                                '${context.t('from')}: ${booking['pickupLocation']['address']}',
+                                style: TextStyle(color: Colors.grey.shade400),
+                              ),
+                            if (booking['dropoffLocation'] is Map &&
+                                (booking['dropoffLocation']['address'] ?? '')
+                                    .toString()
+                                    .isNotEmpty)
+                              Text(
+                                '${context.t('to')}: ${booking['dropoffLocation']['address']}',
+                                style: TextStyle(color: Colors.grey.shade400),
+                              ),
+                            if ((booking['chauffeurName'] ?? '')
+                                .toString()
+                                .isNotEmpty)
+                              Text(
+                                '${context.t('chauffeur')}: ${booking['chauffeurName']}',
+                                style: TextStyle(color: Colors.grey.shade400),
+                              ),
+                            if ((booking['tripStatus'] ?? '')
+                                .toString()
+                                .isNotEmpty)
+                              Text(
+                                '${context.t('trip')}: ${statusLabel(booking['tripStatus'].toString())}',
+                                style: TextStyle(color: Colors.grey.shade400),
+                              ),
+                            if (total != null)
+                              Text(
+                                tr(
+                                  'baseRentalEgp',
+                                  args: {
+                                    'toStringAsFixed': (total as num)
+                                        .toStringAsFixed(0),
+                                  },
+                                ),
+                                style: TextStyle(color: Colors.grey.shade400),
+                              ),
+                            if (finalAmount != null &&
+                                finalAmount != total &&
+                                booking['odometer'] is Map &&
+                                (booking['odometer'] as Map)['endKm'] != null)
+                              Text(
+                                '${context.t('finalTotal')}: ${egp(finalAmount as num)}',
+                                style: const TextStyle(
+                                  color: Colors.orange,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            if (hasExtraKm) ...[
+                              const SizedBox(height: 6),
+                              Row(
+                                children: [
+                                  Text(
+                                    '${context.t('extraKm')}: ',
+                                    style: TextStyle(
+                                      color: Colors.grey.shade400,
+                                    ),
+                                  ),
+                                  StatusPill(
+                                    label: extraKmPaymentStatusLabel(booking)
+                                        .toUpperCase(),
+                                    color: extraKmPaymentStatusColor(booking),
+                                    horizontalPadding: 8,
+                                    verticalPadding: 2,
+                                    radius: 12,
+                                    fontSize: 10,
+                                  ),
+                                ],
                               ),
                             ],
-                          ),
-                        ],
-                        const SizedBox(height: 10),
-                        ExtraKmAdminPanel(
-                          bookingId: doc.id,
-                          booking: booking,
-                          compact: true,
-                        ),
-                        const SizedBox(height: 8),
-                        if (booking['pickupVideo'] != null ||
-                            booking['returnVideo'] != null) ...[
-                          Text(
-                            tr('conditionVideos'),
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
+                            const SizedBox(height: 10),
+                            ExtraKmAdminPanel(
+                              bookingId: doc.id,
+                              booking: booking,
+                              compact: true,
                             ),
-                          ),
-                          const SizedBox(height: 4),
-                          ConditionVideoChips(
-                            booking: booking,
-                            carName: carName,
-                          ),
-                          const SizedBox(height: 8),
-                        ],
-                        TrafficViolationsAdminPanel(
-                          sourceType: TrafficViolationService.sourceBooking,
-                          rentalId: doc.id,
-                          rentalData: booking,
-                          compact: true,
-                        ),
-                        const SizedBox(height: 8),
-                        if (booking['tripStatus'] == 'in_progress')
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 8.0),
-                            child: OutlinedButton.icon(
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const AdminSecurityHub(),
-                                  ),
-                                );
-                              },
-                              icon: const Icon(
-                                Icons.security,
-                                color: Colors.orange,
-                                size: 18,
-                              ),
-                              label: Text(
-                                tr('liveSecurityTracking'),
+                            const SizedBox(height: 8),
+                            if (booking['pickupVideo'] != null ||
+                                booking['returnVideo'] != null) ...[
+                              Text(
+                                tr('conditionVideos'),
                                 style: TextStyle(
                                   color: Colors.white,
-                                  fontSize: 12,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              style: OutlinedButton.styleFrom(
-                                side: const BorderSide(color: Colors.orange),
+                              const SizedBox(height: 4),
+                              ConditionVideoChips(
+                                booking: booking,
+                                carName: carName,
                               ),
+                              const SizedBox(height: 8),
+                            ],
+                            TrafficViolationsAdminPanel(
+                              sourceType: TrafficViolationService.sourceBooking,
+                              rentalId: doc.id,
+                              rentalData: booking,
+                              compact: true,
                             ),
-                          ),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            if ((booking['phone'] ?? '').toString().isNotEmpty)
-                              IconButton(
-                                tooltip: tr('whatsappCustomer'),
-                                icon: const Icon(
-                                  Icons.chat_bubble_outline,
-                                  color: Color(0xFF25D366),
-                                ),
-                                onPressed: () =>
-                                    WhatsAppService.messageCustomer(
-                                      phone: booking['phone'].toString(),
-                                      customerName: customer,
-                                      bookingId: doc.id,
-                                    ),
-                              ),
-                            IconButton(
-                              tooltip: tr('edit'),
-                              icon: const Icon(Icons.edit, color: Colors.blue),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => EditBookingScreen(
-                                      bookingId: doc.id,
-                                      bookingData: booking,
+                            const SizedBox(height: 8),
+                            if (booking['tripStatus'] == 'in_progress')
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8.0),
+                                child: OutlinedButton.icon(
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            const AdminSecurityHub(),
+                                      ),
+                                    );
+                                  },
+                                  icon: const Icon(
+                                    Icons.security,
+                                    color: Colors.orange,
+                                    size: 18,
+                                  ),
+                                  label: Text(
+                                    tr('liveSecurityTracking'),
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontSize: 12,
                                     ),
                                   ),
-                                );
-                              },
-                            ),
-                            IconButton(
-                              tooltip: tr('delete'),
-                              icon: const Icon(Icons.delete, color: Colors.red),
-                              onPressed: () => _deleteBooking(context, doc.id),
+                                  style: OutlinedButton.styleFrom(
+                                    side: const BorderSide(
+                                      color: Colors.orange,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.end,
+                              children: [
+                                if ((booking['phone'] ?? '')
+                                    .toString()
+                                    .isNotEmpty)
+                                  IconButton(
+                                    tooltip: tr('whatsappCustomer'),
+                                    icon: const Icon(
+                                      Icons.chat_bubble_outline,
+                                      color: Color(0xFF25D366),
+                                    ),
+                                    onPressed: () =>
+                                        WhatsAppService.messageCustomer(
+                                          phone: booking['phone'].toString(),
+                                          customerName: customer,
+                                          bookingId: doc.id,
+                                        ),
+                                  ),
+                                IconButton(
+                                  tooltip: tr('edit'),
+                                  icon: const Icon(
+                                    Icons.edit,
+                                    color: Colors.blue,
+                                  ),
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => EditBookingScreen(
+                                          bookingId: doc.id,
+                                          bookingData: booking,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                ),
+                                IconButton(
+                                  tooltip: tr('delete'),
+                                  icon: const Icon(
+                                    Icons.delete,
+                                    color: Colors.red,
+                                  ),
+                                  onPressed: () =>
+                                      _deleteBooking(context, doc.id),
+                                ),
+                              ],
                             ),
                           ],
                         ),
-                      ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             );
           },
         ),

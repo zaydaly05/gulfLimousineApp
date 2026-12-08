@@ -59,7 +59,7 @@ class _BookingsOverviewSectionState extends State<BookingsOverviewSection> {
                 ),
                 DashboardCard(
                   title: context.t('bookings'),
-                  value: '${docs.length}',
+                  count: docs.length,
                   icon: Icons.calendar_today,
                 ),
                 _CountCard(
@@ -70,7 +70,7 @@ class _BookingsOverviewSectionState extends State<BookingsOverviewSection> {
                 _RevenueCard(payments: _payments),
                 DashboardCard(
                   title: context.t('pendingExtraKm'),
-                  value: stats.pendingCount.toString(),
+                  count: stats.pendingCount,
                   icon: Icons.pending_actions,
                 ),
                 DashboardCard(
@@ -107,7 +107,7 @@ class _CountCard extends StatelessWidget {
       stream: stream,
       builder: (context, snapshot) {
         final count = snapshot.data?.docs.length ?? 0;
-        return DashboardCard(title: title, value: count.toString(), icon: icon);
+        return DashboardCard(title: title, count: count, icon: icon);
       },
     );
   }

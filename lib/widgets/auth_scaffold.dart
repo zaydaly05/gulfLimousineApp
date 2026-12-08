@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/locale_service.dart';
+import '../motion/motion.dart';
 import '../utils/image_decode.dart';
 import '../utils/safe_insets.dart';
 import 'language_picker.dart';
@@ -51,56 +52,63 @@ class AuthScaffold extends StatelessWidget {
                       const SizedBox(width: 8),
                     ],
                   ),
-                  Image.asset(
-                    'assets/icon/app_icon.png',
-                    height: 120,
-                    cacheHeight: decodeWidth(context, 120),
-                    semanticLabel: tr('appNameFull'),
+                  FadeSlideIn(
+                    child: Image.asset(
+                      'assets/icon/app_icon.png',
+                      height: 120,
+                      cacheHeight: decodeWidth(context, 120),
+                      semanticLabel: tr('appNameFull'),
+                    ),
                   ),
                 ],
               ),
             ),
             // Form panel, on black so its rounded corners show.
-            ColoredBox(
-              color: Colors.black,
-              child: Container(
-                width: double.infinity,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-                ),
-                padding: const EdgeInsets.fromLTRB(
-                  24,
-                  28,
-                  24,
-                  24,
-                ).withSafeBottom(context),
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 420),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(
-                          title,
-                          style: const TextStyle(
-                            fontSize: 26,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
+            FadeSlideIn(
+              index: 2,
+              child: ColoredBox(
+                color: Colors.black,
+                child: Container(
+                  width: double.infinity,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(28),
+                    ),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(
+                    24,
+                    28,
+                    24,
+                    24,
+                  ).withSafeBottom(context),
+                  child: Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 26,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          subtitle,
-                          style: TextStyle(
-                            fontSize: 15,
-                            color: Colors.grey.shade700,
+                          const SizedBox(height: 6),
+                          Text(
+                            subtitle,
+                            style: TextStyle(
+                              fontSize: 15,
+                              color: Colors.grey.shade700,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 24),
-                        child,
-                      ],
+                          const SizedBox(height: 24),
+                          child,
+                        ],
+                      ),
                     ),
                   ),
                 ),

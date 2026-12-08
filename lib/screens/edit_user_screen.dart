@@ -4,6 +4,7 @@ import '../services/user_profile_service.dart';
 import '../utils/safe_insets.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../motion/motion.dart';
 
 class EditUserScreen extends StatefulWidget {
   final String userId;
@@ -85,7 +86,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
         child: Column(
           // Full-width button, like the other admin forms.
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
+          children: cascadeIn([
             buildField(nameController, tr('name')),
             buildField(emailController, tr('email'), ltr: true),
             buildField(phoneController, tr('phoneNumber'), ltr: true),
@@ -115,7 +116,7 @@ class _EditUserScreenState extends State<EditUserScreen> {
                     )
                   : Text(tr('updateUser')),
             ),
-          ],
+          ]),
         ),
       ),
     );

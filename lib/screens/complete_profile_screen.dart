@@ -10,6 +10,7 @@ import '../utils/safe_insets.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
 import '../data/auth_repository.dart';
+import '../motion/motion.dart';
 
 class CompleteProfileScreen extends StatefulWidget {
   const CompleteProfileScreen({super.key});
@@ -116,7 +117,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
           padding: EdgeInsets.all(24).withSafeBottom(context),
           child: Form(
             key: _formKey,
-            child: Column(
+            child: EntranceCascade(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(

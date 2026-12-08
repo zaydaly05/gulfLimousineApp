@@ -11,6 +11,7 @@ import '../l10n/locale_service.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_feedback.dart';
 import '../services/rental_inspection_service.dart';
+import '../motion/motion.dart';
 
 enum OdometerCaptureMode { start, end }
 
@@ -305,7 +306,7 @@ class _OdometerCaptureScreenState extends State<OdometerCaptureScreen> {
           16,
           24 + MediaQuery.viewPaddingOf(context).bottom,
         ),
-        child: Column(
+        child: EntranceCascade(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(

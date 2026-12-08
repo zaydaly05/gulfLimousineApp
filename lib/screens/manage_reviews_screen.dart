@@ -7,6 +7,8 @@ import '../utils/live_refresh.dart';
 import '../widgets/empty_state.dart';
 import '../utils/safe_insets.dart';
 import '../data/review_repository.dart';
+import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 
 class ManageReviewsScreen extends StatefulWidget {
   const ManageReviewsScreen({super.key});
@@ -42,7 +44,7 @@ class _ManageReviewsScreenState extends State<ManageReviewsScreen> {
           stream: _reviewsStream,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const SkeletonList(itemHeight: 110, dark: true);
             }
             if (snapshot.hasError) {
               return StreamBuilder<QuerySnapshot>(
@@ -76,41 +78,47 @@ class _ManageReviewsScreenState extends State<ManageReviewsScreen> {
   }
 
   Widget _list(BuildContext context, List<QueryDocumentSnapshot> docs) {
-    return ListView.builder(
-      physics: const AlwaysScrollableScrollPhysics(),
-      padding: EdgeInsets.all(16).withSafeBottom(context),
-      itemCount: docs.length,
-      itemBuilder: (context, index) {
-        final doc = docs[index];
-        final data = doc.data() as Map<String, dynamic>;
-        final rating = (data['rating'] as num?)?.toInt() ?? 0;
-        return Card(
-          color: Colors.grey.shade900,
-          margin: const EdgeInsets.only(bottom: 12),
-          child: ListTile(
-            title: Text(
-              data['carName']?.toString() ?? context.t('cars'),
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
+    return ListCascade(
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.all(16).withSafeBottom(context),
+        itemCount: docs.length,
+        itemBuilder: (context, index) {
+          final doc = docs[index];
+          final data = doc.data() as Map<String, dynamic>;
+          final rating = (data['rating'] as num?)?.toInt() ?? 0;
+          return FadeSlideIn(
+            key: ValueKey(doc.id),
+            index: index,
+            child: Card(
+              color: Colors.grey.shade900,
+              margin: const EdgeInsets.only(bottom: 12),
+              child: ListTile(
+                title: Text(
+                  data['carName']?.toString() ?? context.t('cars'),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                subtitle: Text(
+                  '${'★' * rating}${'☆' * (5 - rating)}\n'
+                  '${data['userName'] ?? context.t('guest')}: ${data['comment'] ?? ''}',
+                  style: TextStyle(color: Colors.grey.shade400),
+                ),
+                isThreeLine: true,
+                trailing: IconButton(
+                  tooltip: context.t('delete'),
+                  icon: const Icon(Icons.delete, color: Colors.red),
+                  onPressed: () async {
+                    await doc.reference.delete();
+                  },
+                ),
               ),
             ),
-            subtitle: Text(
-              '${'★' * rating}${'☆' * (5 - rating)}\n'
-              '${data['userName'] ?? context.t('guest')}: ${data['comment'] ?? ''}',
-              style: TextStyle(color: Colors.grey.shade400),
-            ),
-            isThreeLine: true,
-            trailing: IconButton(
-              tooltip: context.t('delete'),
-              icon: const Icon(Icons.delete, color: Colors.red),
-              onPressed: () async {
-                await doc.reference.delete();
-              },
-            ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

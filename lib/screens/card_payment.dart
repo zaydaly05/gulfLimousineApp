@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../theme/app_theme.dart';
 import '../utils/safe_insets.dart';
 import '../l10n/locale_service.dart';
+import '../motion/motion.dart';
 
 class CardPaymentScreen extends StatefulWidget {
   final double amount;
@@ -102,7 +103,7 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
               padding: const EdgeInsets.all(20),
               child: Form(
                 key: _formKey,
-                child: Column(
+                child: EntranceCascade(
                   children: [
                     Text(
                       tr('checkoutWithCreditCard'),

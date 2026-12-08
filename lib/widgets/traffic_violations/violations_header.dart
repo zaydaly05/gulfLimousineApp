@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../../l10n/locale_service.dart';
+import '../../motion/motion.dart';
 import '../../services/traffic_violation_filter.dart';
 import '../../services/traffic_violation_service.dart';
 
@@ -132,7 +135,10 @@ class _FilterChip extends StatelessWidget {
         fontWeight: FontWeight.w600,
       ),
       side: BorderSide(color: selected ? Colors.orange : Colors.grey.shade700),
-      onSelected: (_) => onSelected(),
+      onSelected: (_) {
+        unawaited(Haptics.selection());
+        onSelected();
+      },
     );
   }
 }
