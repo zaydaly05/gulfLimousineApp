@@ -72,7 +72,7 @@ without anyone building by hand.
 - Add a `push: branches: [main]` trigger and keep the manual run.
 - On push, send to the Firebase tester group(s) named in the repo variable
   `FIREBASE_TESTER_GROUPS` (`--groups`). Manual runs may still pass emails.
-- Build number: `--build-number=$((100 + GITHUB_RUN_NUMBER))`, so it's always
+- Build number: `--build-number=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))`, so it is always
   higher than today's 8.
 - Release notes: the merged commit's subject line.
 - Signing is now required: the workflow fails if the keystore secrets are
