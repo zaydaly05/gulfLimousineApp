@@ -37,6 +37,18 @@ screens / widgets  ─▶  services  ─▶  data  ─▶  Firebase
   `BookingRepository`. Collection names live in `Collections`.
 - **Services hold the rules** that span collections or call outside
   systems, such as pricing a booking, paying, or sending a notification.
+  Each service owns one area:
+
+  | Service | Owns |
+  |---|---|
+  | `BookingService` | creating, editing, cancelling bookings; manual payments; agreements |
+  | `TripService` | chauffeur/status notifications, live GPS and geofence, engine kill-switch |
+  | `RentalInspectionService` | odometer readings, condition videos, extra-km settlement |
+  | `booking_access.dart` | `loadOwnedBooking` / `requireAdmin` guards the services share |
+
+- **Notifications go through `InboxRepository`** (`notifyUser`,
+  `notifyAdmins`). Wrap side writes that must not fail the main action in
+  `bestEffort(...)` (`utils/best_effort.dart`).
 
 ## Repositories
 
@@ -55,6 +67,23 @@ class CarRepository extends FirestoreRepository {
 - **Stream fields are created once,** as `late final` fields, not in `build()`.
   A new stream on every rebuild resets the `StreamBuilder` and flashes a
   spinner.
+
+## Where screens' pieces live
+
+Big screens keep only layout; their sections are widgets in a folder or
+file named after the screen:
+
+| Screen | Sections |
+|---|---|
+| `admin_dashboard_screen.dart` | `widgets/admin_dashboard/` (stat grid, gift and ticket panels, recent bookings, drawer) |
+| admin analytics | `widgets/admin_charts/` (one file per chart, shared `chart_parts.dart`) |
+| `dashboard_screen.dart` (customer) | `widgets/customer_dashboard_sections.dart` |
+| `my_bookings_screen.dart` | `widgets/booking_card.dart` |
+| `edit_booking_screen.dart` | `widgets/edit_booking_panels.dart` |
+| `complimentary_rentals_screen.dart` | `widgets/gift_totals_header.dart`, `screens/add_complimentary_rental_screen.dart` |
+
+Open another page with `openPage(context, const SomeScreen())`
+(`utils/navigation.dart`).
 
 ## Adding a feature
 
