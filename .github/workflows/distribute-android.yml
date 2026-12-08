@@ -66,6 +66,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+          # Reuse downloaded Gradle/Maven files between runs: fewer requests
+          # to Maven Central, which sometimes answers 429 Too Many Requests.
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
@@ -101,7 +104,21 @@ jobs:
           if [ -n "$GEMINI_API_KEY" ]; then
             defines+=("--dart-define=GEMINI_API_KEY=$GEMINI_API_KEY")
           fi
-          flutter build apk --release --build-number=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT)) "${defines[@]}"
+          build_number=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          # Maven Central sometimes refuses downloads for a while (HTTP 429
+          # Too Many Requests). Gradle keeps what it already fetched, so try
+          # again after a pause instead of failing the whole run.
+          for attempt in 1 2 3; do
+            if flutter build apk --release --build-number="$build_number" "${defines[@]}"; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              echo "::warning::Build attempt $attempt failed; retrying in $((attempt * 60))s."
+              sleep $((attempt * 60))
+            fi
+          done
+          echo "::error::Build failed 3 times."
+          exit 1
 
       - name: Check update screens have a theme
         run: >-
