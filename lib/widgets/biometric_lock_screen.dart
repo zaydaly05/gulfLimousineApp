@@ -40,8 +40,7 @@ class _BiometricLockScreenState extends State<BiometricLockScreen> {
     });
   }
 
-  Future<void> _usePassword() =>
-      AuthNavigation.signOut(context, autoPromptBiometrics: false);
+  Future<void> _usePassword() => AuthNavigation.signOut(context);
 
   @override
   Widget build(BuildContext context) {
