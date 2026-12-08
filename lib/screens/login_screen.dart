@@ -3,22 +3,19 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 
-import '../config/api_keys.dart';
 import 'dashboard_screen.dart';
 import 'forgot_password.dart';
-import 'signup_screen.dart';
 import '../services/biometric_service.dart';
 import '../services/auth_navigation.dart';
 import '../widgets/language_picker.dart';
 import '../l10n/locale_service.dart';
 import '../motion/motion.dart';
-import '../services/user_profile_service.dart';
 import '../utils/safe_insets.dart';
 import '../widgets/app_feedback.dart';
 import '../motion/page_transitions.dart';
-import '../data/auth_repository.dart';
+import '../services/login_service.dart';
+import '../widgets/login/login_widgets.dart';
 
 class LoginScreen extends StatefulWidget {
   /// False when the user just chose "Use password instead", so the screen
@@ -39,12 +36,10 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _biometricHardwareAvailable = false;
   String _biometricLabel = tr('fingerprint');
 
-  final GoogleSignIn _googleSignIn = GoogleSignIn.instance;
-
   @override
   void initState() {
     super.initState();
-    unawaited(_initializeGoogleSignIn());
+    unawaited(LoginService.initGoogle());
     unawaited(_prepareBiometricLogin());
   }
 
@@ -63,44 +58,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _initializeGoogleSignIn() async {
-    try {
-      await _googleSignIn.initialize(
-        serverClientId: ApiKeys.googleServerClientId,
-      );
-
-      debugPrint('Google Sign-In initialized successfully');
-    } catch (e) {
-      debugPrint('Google Sign-In initialization failed: $e');
-    }
-  }
-
-  /// Signs in with [password] exactly as typed, which is how sign-up saves
-  /// it, then (if that is refused) trimmed, as earlier versions of this
-  /// screen sent it. Trimming alone locked out anyone whose password starts
-  /// or ends with a space. Returns the credential and the password that
-  /// worked, for biometric login to remember.
-  static Future<(UserCredential, String)> _signInWithPassword(
-    String email,
-    String password,
-  ) async {
-    Future<UserCredential> attempt(String p) =>
-        AuthRepository.instance.signIn(email, p);
-
-    final trimmed = password.trim();
-    try {
-      return (await attempt(password), password);
-    } on FirebaseAuthException catch (e) {
-      const wrongPassword = {
-        'wrong-password',
-        'invalid-credential',
-        'INVALID_LOGIN_CREDENTIALS',
-      };
-      if (trimmed == password || !wrongPassword.contains(e.code)) rethrow;
-    }
-    return (await attempt(trimmed), trimmed);
-  }
-
   /// 🔐 EMAIL LOGIN
   Future<void> _login(BuildContext context) async {
     final email = _emailController.text.trim();
@@ -113,7 +70,7 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       setState(() => _isLoading = true);
 
-      final (userCredential, password) = await _signInWithPassword(
+      final (user, password) = await LoginService.signInWithPassword(
         email,
         typedPassword,
       );
@@ -121,16 +78,10 @@ class _LoginScreenState extends State<LoginScreen> {
       // Credentials are only stored once biometric login is on: refreshed
       // here if it already is (e.g. after a password change), otherwise
       // saved by the opt-in prompt in _handleUserNavigation.
-      if (await BiometricService.isEnabledForUid(userCredential.user!.uid)) {
+      if (await BiometricService.isEnabledForUid(user.uid)) {
         await BiometricService.rememberEmailLogin(email, password);
       }
-      await _handleUserNavigation(
-        userCredential.user!,
-        email: email,
-        password: password,
-      );
-    } on FirebaseAuthException catch (e) {
-      _showError(e);
+      await _handleUserNavigation(user, email: email, password: password);
     } catch (e) {
       _showError(e);
     } finally {
@@ -145,31 +96,12 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       setState(() => _isLoading = true);
 
-      await _googleSignIn.signOut();
-
-      final GoogleSignInAccount googleUser = await _googleSignIn.authenticate();
-
-      final GoogleSignInAuthentication googleAuth = googleUser.authentication;
-
-      final credential = GoogleAuthProvider.credential(
-        idToken: googleAuth.idToken,
-      );
-
-      final userCredential = await AuthRepository.instance.signInWithCredential(
-        credential,
-      );
-
-      await UserProfileService.ensureGoogleUser(userCredential.user!);
-      await _handleUserNavigation(userCredential.user!);
+      final user = await LoginService.signInWithGoogle();
+      await _handleUserNavigation(user);
     } catch (e) {
       if (kDebugMode) debugPrint('Google sign-in error: $e');
 
-      if (mounted) {
-        final errorStr = e.toString().toLowerCase();
-        if (errorStr.contains('canceled') || errorStr.contains('cancelled')) {
-          // Silent if user just cancelled
-          return;
-        }
+      if (mounted && !LoginService.isCancellation(e)) {
         _showError(e, title: tr('googleSignInFailed'));
       }
     } finally {
@@ -202,17 +134,14 @@ class _LoginScreenState extends State<LoginScreen> {
           }
           return;
         }
-        final (userCredential, password) = await _signInWithPassword(
+        final (user, password) = await LoginService.signInWithPassword(
           emailInput,
           passwordInput,
         );
 
         await BiometricService.rememberEmailLogin(emailInput, password);
-        await BiometricService.setEnabledForUid(userCredential.user!.uid, true);
-        await _handleUserNavigation(
-          userCredential.user!,
-          offerBiometrics: false,
-        );
+        await BiometricService.setEnabledForUid(user.uid, true);
+        await _handleUserNavigation(user, offerBiometrics: false);
       } else {
         final ok = await BiometricService.authenticate(
           reason: tr('authForLogin', args: {'method': _biometricLabel}),
@@ -277,8 +206,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final orangeColor = Colors.orange;
-
     return Scaffold(
       // Opaque: the old translucent white24 showed the OS window colour
       // through, so the page was white or dark grey depending on dark mode.
@@ -325,36 +252,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     _enter(
                       'biometric',
                       2,
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.black,
-                          foregroundColor: Colors.white,
-                          minimumSize: const Size.fromHeight(54),
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                            side: const BorderSide(
-                              color: Colors.orange,
-                              width: 1.5,
-                            ),
-                          ),
-                        ),
+                      BiometricLoginButton(
+                        method: _biometricLabel,
                         onPressed: _isLoading ? null : _loginWithBiometrics,
-                        icon: const Icon(
-                          Icons.fingerprint,
-                          color: Colors.orange,
-                          size: 28,
-                        ),
-                        label: Text(
-                          context.t(
-                            'loginWithBiometrics',
-                            args: {'method': _biometricLabel},
-                          ),
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -378,7 +278,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       keyboardType: TextInputType.emailAddress,
                       textDirection: TextDirection.ltr,
                       autofillHints: const [AutofillHints.email],
-                      decoration: _inputDecoration(
+                      decoration: loginFieldDecoration(
                         context.t('email'),
                         Icons.email,
                       ),
@@ -397,7 +297,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       onSubmitted: (_) {
                         if (!_isLoading) unawaited(_login(context));
                       },
-                      decoration: _inputDecoration(
+                      decoration: loginFieldDecoration(
                         context.t('password'),
                         Icons.lock,
                         suffixIcon: _biometricHardwareAvailable
@@ -456,33 +356,9 @@ class _LoginScreenState extends State<LoginScreen> {
                   _enter(
                     'login',
                     4,
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: orangeColor,
-                        minimumSize: const Size.fromHeight(54),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
+                    LoginSubmitButton(
+                      loading: _isLoading,
                       onPressed: _isLoading ? null : () => _login(context),
-                      child: _isLoading
-                          // Sized to the label so the button doesn't jump.
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child: CircularProgressIndicator(
-                                color: Colors.white,
-                                strokeWidth: 2.5,
-                              ),
-                            )
-                          : Text(
-                              context.t('login'),
-                              style: const TextStyle(
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
                     ),
                   ),
 
@@ -491,20 +367,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   _enter(
                     'google',
                     5,
-                    OutlinedButton.icon(
-                      icon: const Icon(Icons.login, color: Colors.orange),
-                      label: Text(
-                        context.t('continueGoogle'),
-                        style: const TextStyle(color: Colors.orange),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Colors.orange),
-                        minimumSize: const Size.fromHeight(54),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
+                    GoogleLoginButton(
                       onPressed: _isLoading ? null : _loginWithGoogle,
                     ),
                   ),
@@ -512,36 +375,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   const SizedBox(height: 20),
 
                   // Wraps rather than overflowing at large text sizes.
-                  _enter(
-                    'sign-up',
-                    5,
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      children: [
-                        Text(context.t('noAccount')),
-                        Semantics(
-                          button: true,
-                          child: GestureDetector(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (_) => const SignUpScreen(),
-                                ),
-                              );
-                            },
-                            child: Text(
-                              context.t('signUp'),
-                              style: const TextStyle(
-                                color: Colors.orange,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  _enter('sign-up', 5, const SignUpPrompt()),
                 ],
               ),
             ),
@@ -560,24 +394,4 @@ class _LoginScreenState extends State<LoginScreen> {
     duration: MotionTokens.medium,
     child: child,
   );
-
-  InputDecoration _inputDecoration(
-    String label,
-    IconData icon, {
-    Widget? suffixIcon,
-  }) {
-    return InputDecoration(
-      labelText: label,
-      prefixIcon: Icon(icon, color: Colors.orange),
-      suffixIcon: suffixIcon,
-      enabledBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: Colors.orange),
-        borderRadius: BorderRadius.circular(12),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderSide: const BorderSide(color: Colors.orange, width: 2),
-        borderRadius: BorderRadius.circular(12),
-      ),
-    );
-  }
 }
