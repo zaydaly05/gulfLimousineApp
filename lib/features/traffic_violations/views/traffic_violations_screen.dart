@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
@@ -7,9 +6,7 @@ import '../../../core/utils/live_refresh.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/language_picker.dart';
 import '../../../core/widgets/skeleton_list.dart';
-import '../../bookings/utils/booking_fields.dart';
-import '../services/traffic_violation_filter.dart';
-import '../services/traffic_violation_service.dart';
+import '../view_models/traffic_violations_view_model.dart';
 import '../widgets/pick_rental_sheet.dart';
 import '../widgets/traffic_violations_admin_panel.dart';
 import '../widgets/violation_card.dart';
@@ -24,10 +21,13 @@ class TrafficViolationsScreen extends StatefulWidget {
 }
 
 class _TrafficViolationsScreenState extends State<TrafficViolationsScreen> {
-  // Created once, not in build(): rebuilding it on every setState would
-  // reopen the Firestore listener and flash the loading spinner.
-  final _violationsStream = TrafficViolationService.watchAll();
-  var _filter = const TrafficViolationFilter();
+  final _vm = TrafficViolationsViewModel();
+
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
 
   Future<void> _addFromPicker() async {
     final picked = await showModalBottomSheet<PickedRental>(
@@ -70,31 +70,20 @@ class _TrafficViolationsScreenState extends State<TrafficViolationsScreen> {
       ),
       body: RefreshIndicator(
         onRefresh: liveDataRefresh,
-        child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: _violationsStream,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+        child: ListenableBuilder(
+          listenable: _vm,
+          builder: (context, _) {
+            if (_vm.isLoading) {
               return const SkeletonList(itemHeight: 150, dark: true);
             }
-            if (snapshot.hasError) {
+            if (_vm.error != null) {
               return ErrorView(
-                error: snapshot.error,
+                error: _vm.error,
                 message: tr('couldNotLoadTrafficViolations'),
                 dark: true,
               );
             }
-
-            final docs = List<QueryDocumentSnapshot<Map<String, dynamic>>>.from(
-              snapshot.data?.docs ?? [],
-            )..sort(compareCreatedAtDesc);
-            final paidTotal = docs.fold<double>(0, (total, doc) {
-              final data = doc.data();
-              if ((data['status'] ?? '') != 'paid') return total;
-              return total + TrafficViolationService.amountOf(data);
-            });
-            final visible = docs
-                .where((doc) => _filter.matches(doc.data()))
-                .toList();
+            final visible = _vm.visible;
 
             return ListCascade(
               child: ListView.builder(
@@ -103,10 +92,10 @@ class _TrafficViolationsScreenState extends State<TrafficViolationsScreen> {
                 itemBuilder: (context, index) {
                   if (index == 0) {
                     return ViolationsHeader(
-                      pendingTotal: TrafficViolationService.pendingTotal(docs),
-                      paidTotal: paidTotal,
-                      filter: _filter,
-                      onFilterChanged: (f) => setState(() => _filter = f),
+                      pendingTotal: _vm.pendingTotal,
+                      paidTotal: _vm.paidTotal,
+                      filter: _vm.filter,
+                      onFilterChanged: (f) => _vm.filter = f,
                       nothingMatches: visible.isEmpty,
                     );
                   }
