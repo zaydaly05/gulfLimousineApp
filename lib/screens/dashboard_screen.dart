@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 
@@ -29,6 +28,10 @@ import '../utils/image_decode.dart';
 import '../utils/safe_insets.dart';
 import '../motion/motion.dart';
 import '../motion/page_transitions.dart';
+import '../data/auth_repository.dart';
+import '../data/user_repository.dart';
+import '../data/booking_repository.dart';
+import '../data/car_repository.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -38,8 +41,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  final _auth = FirebaseAuth.instance;
-  final _firestore = FirebaseFirestore.instance;
+  final _auth = AuthRepository.instance;
 
   String _userName = tr('guest');
   String? _profileImageUrl;
@@ -56,7 +58,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     if (user == null) return;
     final DocumentSnapshot<Map<String, dynamic>> doc;
     try {
-      doc = await _firestore.collection('users').doc(user.uid).get();
+      doc = await UserRepository.instance.getProfile(user.uid);
     } catch (e) {
       debugPrint('Could not load profile: $e');
       return;
@@ -183,7 +185,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 12),
               _UserStatsSection(
-                firestore: _firestore,
                 userId: user?.uid,
                 email: email,
                 onCarsTap: () => Navigator.push(
@@ -417,29 +418,22 @@ class _WelcomeBanner extends StatelessWidget {
 
 /// Bookings of the signed-in user, by uid when known, otherwise by email.
 Stream<QuerySnapshot<Map<String, dynamic>>>? _userBookingsQuery(
-  FirebaseFirestore firestore,
   String? userId,
   String email,
 ) {
-  final bookings = firestore.collection('bookings');
-  if (userId != null) {
-    return bookings.where('userId', isEqualTo: userId).snapshots();
-  }
-  if (email.isNotEmpty) {
-    return bookings.where('user_email', isEqualTo: email).snapshots();
-  }
+  final bookings = BookingRepository.instance;
+  if (userId != null) return bookings.watchForUser(userId);
+  if (email.isNotEmpty) return bookings.watchForEmail(email);
   return null;
 }
 
 class _UserStatsSection extends StatefulWidget {
-  final FirebaseFirestore firestore;
   final String? userId;
   final String email;
   final VoidCallback onCarsTap;
   final VoidCallback onBookingsTap;
 
   const _UserStatsSection({
-    required this.firestore,
     required this.userId,
     required this.email,
     required this.onCarsTap,
@@ -453,16 +447,9 @@ class _UserStatsSection extends StatefulWidget {
 class _UserStatsSectionState extends State<_UserStatsSection> {
   // Created once so parent rebuilds (refresh, locale change) don't
   // re-subscribe and flash empty values.
-  late final _bookingsStream = _userBookingsQuery(
-    widget.firestore,
-    widget.userId,
-    widget.email,
-  );
+  late final _bookingsStream = _userBookingsQuery(widget.userId, widget.email);
   late final _favoritesStream = FavoritesService.watchFavoriteIds();
-  late final _availableCarsStream = widget.firestore
-      .collection('cars')
-      .where('available', isEqualTo: true)
-      .snapshots();
+  late final _availableCarsStream = CarRepository.instance.watchAvailable();
 
   @override
   Widget build(BuildContext context) {
@@ -536,11 +523,7 @@ class _RecentBookings extends StatefulWidget {
 }
 
 class _RecentBookingsState extends State<_RecentBookings> {
-  late final _stream = _userBookingsQuery(
-    FirebaseFirestore.instance,
-    widget.userId,
-    widget.email,
-  );
+  late final _stream = _userBookingsQuery(widget.userId, widget.email);
 
   /// Newest first. Sorted on the client because a server-side orderBy on
   /// another field would need a composite index.

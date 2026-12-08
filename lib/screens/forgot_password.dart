@@ -1,11 +1,11 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/auth_scaffold.dart';
+import '../data/auth_repository.dart';
 
 /// Sends a password reset link, then says where to look for it.
 class ForgotPasswordScreen extends StatefulWidget {
@@ -38,7 +38,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     setState(() => _isLoading = true);
     try {
       final email = _email.text.trim();
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
+      await AuthRepository.instance.sendPasswordReset(email);
       if (mounted) setState(() => _sentTo = email);
     } catch (e) {
       if (mounted) showError(context, e, title: tr('failedSendReset'));

@@ -7,6 +7,7 @@ import '../models/fleet.dart';
 import '../widgets/fleet_colors_editor.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/car_repository.dart';
 
 class AddCarScreen extends StatefulWidget {
   const AddCarScreen({super.key});
@@ -73,7 +74,7 @@ class _AddCarScreenState extends State<AddCarScreen> {
     try {
       setState(() => _isLoading = true);
 
-      await FirebaseFirestore.instance.collection('cars').add({
+      await CarRepository.instance.add({
         'name': name.text.trim(),
         if (nameAr.text.trim().isNotEmpty) 'name_ar': nameAr.text.trim(),
         'brand': brand.text.trim(),

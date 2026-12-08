@@ -29,6 +29,10 @@ import '../utils/live_refresh.dart';
 import '../services/complimentary_rental_service.dart';
 import '../utils/safe_insets.dart';
 import 'payment_settings_screen.dart';
+import '../data/booking_repository.dart';
+import '../data/car_repository.dart';
+import '../data/payment_repository.dart';
+import '../data/user_repository.dart';
 
 class AdminDashboard extends StatefulWidget {
   const AdminDashboard({super.key});
@@ -38,25 +42,19 @@ class AdminDashboard extends StatefulWidget {
 }
 
 class _AdminDashboardState extends State<AdminDashboard> {
-  final FirebaseFirestore firestore = FirebaseFirestore.instance;
-
   // Streams are created once (not in build) so a rebuild never tears down
   // and re-opens the Firestore listeners behind every card.
-  late final _carsStream = firestore.collection('cars').snapshots();
-  late final _usersStream = firestore.collection('users').snapshots();
-  late final _paymentsStream = firestore.collection('payments').snapshots();
-  late final _giftsStream = firestore
-      .collection('complimentary_rentals')
-      .snapshots();
+  late final _carsStream = CarRepository.instance.watchAll();
+  late final _usersStream = UserRepository.instance.watchAll();
+  late final _paymentsStream = PaymentRepository.instance.watchAll();
+  late final _giftsStream = ComplimentaryRentalService.collection.snapshots();
   late final _violationsStream = TrafficViolationService.watchAll();
-  late final _recentBookingsStream = firestore
-      .collection('bookings')
-      .orderBy('createdAt', descending: true)
-      .limit(5)
-      .snapshots();
+  late final _recentBookingsStream = BookingRepository.instance.watchNewest(
+    limit: 5,
+  );
   // One bookings listener feeds the count card, both extra-km cards and the
   // pending extra-km section (see _bookingsOverview).
-  late final _bookingsStream = firestore.collection('bookings').snapshots();
+  late final _bookingsStream = BookingRepository.instance.watchAll();
 
   @override
   void initState() {
@@ -260,7 +258,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
               const SizedBox(height: 25),
 
-              AdminAnalyticsSection(firestore: firestore),
+              const AdminAnalyticsSection(),
 
               const SizedBox(height: 25),
 

@@ -1,5 +1,4 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -15,6 +14,8 @@ import '../widgets/dark_form_fields.dart';
 import '../widgets/status_pill.dart';
 import '../services/complimentary_rental_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/car_repository.dart';
+import '../data/auth_repository.dart';
 
 class ComplimentaryRentalsScreen extends StatefulWidget {
   const ComplimentaryRentalsScreen({super.key});
@@ -478,7 +479,7 @@ class _AddComplimentaryRentalScreenState
   final _formKey = GlobalKey<FormState>();
   // Created once, not in build(): rebuilding it on every setState would
   // reopen the Firestore listener and flash the loading spinner.
-  final _carsStream = FirebaseFirestore.instance.collection('cars').snapshots();
+  final _carsStream = CarRepository.instance.watchAll();
   final name = TextEditingController();
   final phone = TextEditingController();
   final email = TextEditingController();
@@ -565,7 +566,7 @@ class _AddComplimentaryRentalScreenState
 
     try {
       setState(() => _isLoading = true);
-      final admin = FirebaseAuth.instance.currentUser;
+      final admin = AuthRepository.instance.currentUser;
 
       await ComplimentaryRentalService.grant({
         'recipientName': name.text.trim(),

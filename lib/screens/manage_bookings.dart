@@ -19,6 +19,7 @@ import '../widgets/status_pill.dart';
 import '../services/booking_service.dart';
 import '../models/fleet.dart';
 import '../widgets/app_feedback.dart';
+import '../data/booking_repository.dart';
 
 class ManageBookingsScreen extends StatefulWidget {
   const ManageBookingsScreen({super.key});
@@ -28,9 +29,7 @@ class ManageBookingsScreen extends StatefulWidget {
 }
 
 class _ManageBookingsScreenState extends State<ManageBookingsScreen> {
-  final _bookingsStream = FirebaseFirestore.instance
-      .collection('bookings')
-      .snapshots();
+  final _bookingsStream = BookingRepository.instance.watchAll();
 
   Future<void> _deleteBooking(BuildContext context, String id) async {
     unawaited(

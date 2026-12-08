@@ -10,6 +10,7 @@ import '../widgets/app_map.dart';
 import '../theme/app_theme.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/booking_repository.dart';
 
 class UpdateTripLocationScreen extends StatelessWidget {
   final String bookingId;
@@ -79,10 +80,7 @@ class UpdateTripLocationScreen extends StatelessWidget {
         children: [
           Expanded(
             child: StreamBuilder<DocumentSnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('bookings')
-                  .doc(bookingId)
-                  .snapshots(),
+              stream: BookingRepository.instance.watchOne(bookingId),
               builder: (context, snapshot) {
                 final data =
                     snapshot.data?.data() as Map<String, dynamic>? ??

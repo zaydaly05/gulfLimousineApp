@@ -18,6 +18,7 @@ import '../services/user_profile_service.dart';
 import '../utils/safe_insets.dart';
 import '../widgets/app_feedback.dart';
 import '../motion/page_transitions.dart';
+import '../data/auth_repository.dart';
 
 class LoginScreen extends StatefulWidget {
   /// False when the user just chose "Use password instead", so the screen
@@ -83,9 +84,8 @@ class _LoginScreenState extends State<LoginScreen> {
     String email,
     String password,
   ) async {
-    Future<UserCredential> attempt(String p) => FirebaseAuth.instance
-        .signInWithEmailAndPassword(email: email, password: p)
-        .timeout(const Duration(seconds: 15));
+    Future<UserCredential> attempt(String p) =>
+        AuthRepository.instance.signIn(email, p);
 
     final trimmed = password.trim();
     try {
@@ -155,9 +155,9 @@ class _LoginScreenState extends State<LoginScreen> {
         idToken: googleAuth.idToken,
       );
 
-      UserCredential userCredential = await FirebaseAuth.instance
-          .signInWithCredential(credential)
-          .timeout(const Duration(seconds: 15));
+      final userCredential = await AuthRepository.instance.signInWithCredential(
+        credential,
+      );
 
       await UserProfileService.ensureGoogleUser(userCredential.user!);
       await _handleUserNavigation(userCredential.user!);

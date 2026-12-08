@@ -15,6 +15,8 @@ import '../widgets/condition_video_chips.dart';
 import '../widgets/dark_form_fields.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/car_repository.dart';
+import '../data/chauffeur_repository.dart';
 
 class EditBookingScreen extends StatefulWidget {
   final String bookingId;
@@ -35,11 +37,8 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
 
   // Created once, not in build(): rebuilding it on every setState would
   // reopen the Firestore listener and flash the loading spinner.
-  final _carsStream = FirebaseFirestore.instance.collection('cars').snapshots();
-  final _chauffeursStream = FirebaseFirestore.instance
-      .collection('chauffeurs')
-      .where('active', isEqualTo: true)
-      .snapshots();
+  final _carsStream = CarRepository.instance.watchAll();
+  final _chauffeursStream = ChauffeurRepository.instance.watchActive();
 
   late final TextEditingController nameController;
   late final TextEditingController emailController;

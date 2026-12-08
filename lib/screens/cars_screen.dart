@@ -15,6 +15,7 @@ import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
 import '../l10n/content_labels.dart';
 import '../widgets/app_feedback.dart';
+import '../data/car_repository.dart';
 
 class CarsScreen extends StatefulWidget {
   const CarsScreen({super.key});
@@ -31,8 +32,9 @@ class _CarsScreenState extends State<CarsScreen> {
 
   // One live stream for both the brand chips and the list. Created once so
   // typing in the search box doesn't re-subscribe and flash a spinner.
-  final Stream<QuerySnapshot<Map<String, dynamic>>> _carsStream =
-      FirebaseFirestore.instance.collection('cars').snapshots();
+  final Stream<QuerySnapshot<Map<String, dynamic>>> _carsStream = CarRepository
+      .instance
+      .watchAll();
 
   @override
   void initState() {

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -11,6 +10,7 @@ import '../l10n/locale_service.dart';
 import '../widgets/language_picker.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
+import '../data/auth_repository.dart';
 
 class ChatbotScreen extends StatefulWidget {
   final String? userName;
@@ -31,7 +31,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   bool _isTyping = false;
   bool _welcomeSent = false;
 
-  String? get _userId => FirebaseAuth.instance.currentUser?.uid;
+  String? get _userId => AuthRepository.instance.currentUid;
 
   // Created once: rebuilding it on every setState (typing indicator) reset the
   // StreamBuilder to "waiting" and flashed a full-screen spinner per message.
