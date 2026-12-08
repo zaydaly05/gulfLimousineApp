@@ -19,6 +19,7 @@ import '../data/car_repository.dart';
 import '../data/chauffeur_repository.dart';
 import '../widgets/edit_booking_panels.dart';
 import '../services/trip_service.dart';
+import '../motion/motion.dart';
 
 class EditBookingScreen extends StatefulWidget {
   final String bookingId;
@@ -292,7 +293,7 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
             16,
             24 + MediaQuery.viewPaddingOf(context).bottom,
           ),
-          children: [
+          children: cascadeIn([
             DarkTextFormField(nameController, tr('customerName')),
             DarkTextFormField(
               emailController,
@@ -564,7 +565,7 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
                       style: TextStyle(color: Colors.white),
                     ),
             ),
-          ],
+          ]),
         ),
       ),
     );

@@ -10,6 +10,7 @@ import '../utils/safe_insets.dart';
 import '../l10n/content_labels.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../motion/motion.dart';
 
 /// Pay by sending money from a mobile wallet (Vodafone Cash, Orange Cash,
 /// e& money, WE Pay) to the business's wallet number.
@@ -103,7 +104,7 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen> {
               padding: EdgeInsets.all(16).withSafeBottom(context),
               child: Form(
                 key: _formKey,
-                child: Column(
+                child: EntranceCascade(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(

@@ -9,6 +9,7 @@ import '../services/complimentary_rental_service.dart';
 import '../utils/rental_dates.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/dark_form_fields.dart';
+import '../motion/motion.dart';
 
 class AddComplimentaryRentalScreen extends StatefulWidget {
   const AddComplimentaryRentalScreen({super.key});
@@ -166,7 +167,7 @@ class _AddComplimentaryRentalScreenState
             16,
             24 + MediaQuery.viewPaddingOf(context).bottom,
           ),
-          children: [
+          children: cascadeIn([
             Text(
               tr('useThisWhenTheOwner'),
               style: TextStyle(color: Colors.white70),
@@ -329,7 +330,7 @@ class _AddComplimentaryRentalScreenState
                     )
                   : Text(tr('grantCar'), style: TextStyle(color: Colors.white)),
             ),
-          ],
+          ]),
         ),
       ),
     );
