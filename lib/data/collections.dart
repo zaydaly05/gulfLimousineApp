@@ -5,7 +5,6 @@ abstract final class Collections {
   static const bookings = 'bookings';
   static const cars = 'cars';
   static const chauffeurs = 'chauffeurs';
-  static const complimentaryRentals = 'complimentary_rentals';
   static const config = 'config';
   static const notifications = 'notifications';
   static const payments = 'payments';

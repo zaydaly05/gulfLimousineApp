@@ -11,7 +11,6 @@ dependencies:
   flutter:
     sdk: flutter
 
-  cupertino_icons: ^1.0.8
   flutter_localizations:
     sdk: flutter
 
@@ -20,7 +19,6 @@ dependencies:
   cloud_firestore: ^6.9.0
   firebase_auth: ^6.6.1
   firebase_messaging: ^16.6.0
-  firebase_data_connect: ^0.3.2
   cloud_functions: ^6.5.1
 
   # Utilities
@@ -36,7 +34,6 @@ dependencies:
   http: ^1.2.1
   flutter_local_notifications: ^22.3.0
   fl_chart: ^1.2.0
-  firebase_app_check: ^0.4.7
   local_auth: ^3.0.0
   shared_preferences: ^2.5.3
   flutter_secure_storage: ^11.0.0

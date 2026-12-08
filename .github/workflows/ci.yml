@@ -32,12 +32,9 @@ jobs:
           cache: true
       - run: flutter pub get
 
-      # Contract: code follows `dart format` (generated Data Connect code
-      # is left as generated).
+      # Contract: code follows `dart format`.
       - name: Formatting
-        run: |
-          dart format --output=none --set-exit-if-changed \
-            $(git ls-files 'lib/*.dart' 'test/*.dart' | grep -v '^lib/dataconnect_generated/')
+        run: dart format --output=none --set-exit-if-changed lib test
 
       # Contract: no analyzer findings, including the silent-failure lints
       # (dropped Futures, BuildContext after await, unclosed streams).

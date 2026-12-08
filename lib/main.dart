@@ -7,15 +7,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
-import 'core/error_handlers.dart';
+import 'core/errors/error_handlers.dart';
+import 'core/l10n/locale_service.dart';
+import 'core/services/biometric_service.dart';
+import 'core/theme/app_theme.dart';
+import 'features/auth/services/auth_navigation.dart';
+import 'features/auth/views/intro_screen.dart';
+import 'features/auth/widgets/biometric_lock_screen.dart';
+import 'features/home/views/dashboard_screen.dart';
 import 'firebase_options.dart';
-import 'screens/intro_screen.dart';
-import 'theme/app_theme.dart';
-import 'screens/dashboard_screen.dart';
-import 'services/biometric_service.dart';
-import 'services/auth_navigation.dart';
-import 'widgets/biometric_lock_screen.dart';
-import 'l10n/locale_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
