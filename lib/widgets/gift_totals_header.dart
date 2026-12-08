@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../l10n/locale_service.dart';
+import '../motion/motion.dart';
 
 class GiftPersonTotal {
   GiftPersonTotal({
@@ -256,7 +259,10 @@ class GiftTotalsHeader extends StatelessWidget {
         fontWeight: FontWeight.w600,
       ),
       side: BorderSide(color: selected ? Colors.orange : Colors.grey.shade700),
-      onSelected: (_) => onPeriodChanged(value),
+      onSelected: (_) {
+        unawaited(Haptics.selection());
+        onPeriodChanged(value);
+      },
     );
   }
 
