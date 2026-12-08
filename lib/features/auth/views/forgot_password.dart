@@ -3,8 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/utils/email.dart';
 import '../../../core/widgets/app_feedback.dart';
-import '../../../data/auth_repository.dart';
+import '../view_models/forgot_password_view_model.dart';
 import '../widgets/auth_scaffold.dart';
 
 /// Sends a password reset link, then says where to look for it.
@@ -21,13 +22,11 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   late final _email = TextEditingController(text: widget.initialEmail);
-  bool _isLoading = false;
-  String? _sentTo;
-
-  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  final _vm = ForgotPasswordViewModel();
 
   @override
   void dispose() {
+    _vm.dispose();
     _email.dispose();
     super.dispose();
   }
@@ -35,25 +34,27 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Future<void> _send() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _isLoading = true);
     try {
-      final email = _email.text.trim();
-      await AuthRepository.instance.sendPasswordReset(email);
-      if (mounted) setState(() => _sentTo = email);
+      await _vm.send(_email.text);
     } catch (e) {
       if (mounted) showError(context, e, title: tr('failedSendReset'));
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final sentTo = _sentTo;
-    return AuthScaffold(
-      title: tr('forgotPasswordTitle'),
-      subtitle: sentTo == null ? tr('forgotPasswordHint') : tr('checkInbox'),
-      child: sentTo == null ? _form() : _sent(sentTo),
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) {
+        final sentTo = _vm.sentTo;
+        return AuthScaffold(
+          title: tr('forgotPasswordTitle'),
+          subtitle: sentTo == null
+              ? tr('forgotPasswordHint')
+              : tr('checkInbox'),
+          child: sentTo == null ? _form() : _sent(sentTo),
+        );
+      },
     );
   }
 
@@ -70,22 +71,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             textInputAction: TextInputAction.send,
             autofillHints: const [AutofillHints.email],
             onFieldSubmitted: (_) {
-              if (!_isLoading) unawaited(_send());
+              if (!_vm.isBusy) unawaited(_send());
             },
             decoration: authInputDecoration(tr('email'), Icons.email_outlined),
-            validator: (v) => _emailPattern.hasMatch((v ?? '').trim())
-                ? null
-                : tr('errInvalidEmail'),
+            validator: (v) =>
+                isValidEmail(v ?? '') ? null : tr('errInvalidEmail'),
           ),
           const SizedBox(height: 28),
           AuthPrimaryButton(
             label: tr('sendResetLink'),
-            loading: _isLoading,
+            loading: _vm.isBusy,
             onPressed: _send,
           ),
           const SizedBox(height: 12),
           TextButton(
-            onPressed: _isLoading ? null : () => Navigator.maybePop(context),
+            onPressed: _vm.isBusy ? null : () => Navigator.maybePop(context),
             child: Text(
               tr('backToLogin'),
               style: const TextStyle(color: Colors.orange),
@@ -136,7 +136,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         ),
         const SizedBox(height: 12),
         TextButton(
-          onPressed: _isLoading ? null : _send,
+          onPressed: _vm.isBusy ? null : _send,
           child: Text(
             tr('resendLink'),
             style: const TextStyle(color: Colors.orange),
