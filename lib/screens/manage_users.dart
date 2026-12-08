@@ -14,6 +14,8 @@ import '../utils/live_refresh.dart';
 import '../services/user_profile_service.dart';
 import '../widgets/app_feedback.dart';
 import '../data/user_repository.dart';
+import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 
 class ManageUsersScreen extends StatefulWidget {
   const ManageUsersScreen({super.key});
@@ -136,7 +138,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
               return ErrorView(error: snapshot.error, dark: true);
             }
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const SkeletonList(itemHeight: 80, dark: true);
             }
 
             if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
@@ -159,142 +161,154 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
             final users = List<QueryDocumentSnapshot>.from(snapshot.data!.docs)
               ..sort(_compareUsers);
 
-            return ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                16,
-                16,
-                16,
-                MediaQuery.of(context).padding.bottom + 100,
-              ),
-              itemCount: users.length,
-              itemBuilder: (context, index) {
-                final doc = users[index];
-                final user = doc.data() as Map<String, dynamic>;
+            return ListCascade(
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  MediaQuery.of(context).padding.bottom + 100,
+                ),
+                itemCount: users.length,
+                itemBuilder: (context, index) {
+                  final doc = users[index];
+                  final user = doc.data() as Map<String, dynamic>;
 
-                final timestamp = _resolveCreatedAt(user);
-                final formattedDate = timestamp != null
-                    ? DateFormat('yyyy-MM-dd HH:mm').format(timestamp.toDate())
-                    : "N/A";
-                final authProvider = _resolveAuthProvider(user);
-                final isGoogleUser = authProvider == 'Google';
+                  final timestamp = _resolveCreatedAt(user);
+                  final formattedDate = timestamp != null
+                      ? DateFormat('yyyy-MM-dd HH:mm')
+                            .format(timestamp.toDate())
+                      : "N/A";
+                  final authProvider = _resolveAuthProvider(user);
+                  final isGoogleUser = authProvider == 'Google';
 
-                return Card(
-                  color: Colors.grey.shade900,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  margin: const EdgeInsets.only(bottom: 16),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 12,
-                    ),
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.orange.withValues(alpha: 0.15),
-                      child: Icon(
-                        isGoogleUser ? Icons.g_mobiledata : Icons.person,
-                        color: Colors.orange,
-                        size: isGoogleUser ? 30 : 24,
+                  return FadeSlideIn(
+                    key: ValueKey(doc.id),
+                    index: index,
+                    child: Card(
+                      color: Colors.grey.shade900,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
                       ),
-                    ),
-                    title: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            _resolveName(user),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 16,
-                            ),
+                      margin: const EdgeInsets.only(bottom: 16),
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        leading: CircleAvatar(
+                          backgroundColor: Colors.orange.withValues(
+                            alpha: 0.15,
+                          ),
+                          child: Icon(
+                            isGoogleUser ? Icons.g_mobiledata : Icons.person,
+                            color: Colors.orange,
+                            size: isGoogleUser ? 30 : 24,
                           ),
                         ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: isGoogleUser
-                                ? Colors.blue.withValues(alpha: 0.15)
-                                : Colors.orange.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            authProvider,
-                            style: TextStyle(
-                              color: isGoogleUser
-                                  ? Colors.lightBlueAccent
-                                  : Colors.orange,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                    // Actions sit under the details (as on Manage Bookings),
-                    // so the details get the card's full width.
-                    subtitle: Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            tr(
-                              'roleCreated',
-                              args: {
-                                't': context.t('email'),
-                                'useremail': ltr(user['email'] ?? ''),
-                                't2': context.t('phone'),
-                                'v3': ltr(_resolvePhone(user)),
-                                'userrole': roleLabel('${user['role'] ?? ''}'),
-                                'formattedDate': ltr(formattedDate),
-                              },
-                            ),
-                            style: TextStyle(
-                              color: Colors.grey.shade400,
-                              height: 1.4,
-                            ),
-                          ),
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            children: [
-                              IconButton(
-                                tooltip: context.t('edit'),
-                                icon: const Icon(
-                                  Icons.edit,
-                                  color: Colors.blue,
+                        title: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _resolveName(user),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16,
                                 ),
-                                onPressed: () {
-                                  Navigator.push(
-                                    context,
-                                    MaterialPageRoute(
-                                      builder: (_) => EditUserScreen(
-                                        userId: doc.id,
-                                        userData: user,
-                                      ),
-                                    ),
-                                  );
-                                },
                               ),
-                              IconButton(
-                                tooltip: context.t('delete'),
-                                icon: const Icon(
-                                  Icons.delete,
-                                  color: Colors.red,
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: isGoogleUser
+                                    ? Colors.blue.withValues(alpha: 0.15)
+                                    : Colors.orange.withValues(alpha: 0.15),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                authProvider,
+                                style: TextStyle(
+                                  color: isGoogleUser
+                                      ? Colors.lightBlueAccent
+                                      : Colors.orange,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                                onPressed: () => deleteUser(context, doc.id),
+                              ),
+                            ),
+                          ],
+                        ),
+                        // Actions sit under the details (as on Manage Bookings),
+                        // so the details get the card's full width.
+                        subtitle: Padding(
+                          padding: const EdgeInsets.only(top: 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Text(
+                                tr(
+                                  'roleCreated',
+                                  args: {
+                                    't': context.t('email'),
+                                    'useremail': ltr(user['email'] ?? ''),
+                                    't2': context.t('phone'),
+                                    'v3': ltr(_resolvePhone(user)),
+                                    'userrole': roleLabel(
+                                      '${user['role'] ?? ''}',
+                                    ),
+                                    'formattedDate': ltr(formattedDate),
+                                  },
+                                ),
+                                style: TextStyle(
+                                  color: Colors.grey.shade400,
+                                  height: 1.4,
+                                ),
+                              ),
+                              Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  IconButton(
+                                    tooltip: context.t('edit'),
+                                    icon: const Icon(
+                                      Icons.edit,
+                                      color: Colors.blue,
+                                    ),
+                                    onPressed: () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (_) => EditUserScreen(
+                                            userId: doc.id,
+                                            userData: user,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  ),
+                                  IconButton(
+                                    tooltip: context.t('delete'),
+                                    icon: const Icon(
+                                      Icons.delete,
+                                      color: Colors.red,
+                                    ),
+                                    onPressed: () =>
+                                        deleteUser(context, doc.id),
+                                  ),
+                                ],
                               ),
                             ],
                           ),
-                        ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             );
           },
         ),

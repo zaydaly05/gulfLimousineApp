@@ -14,6 +14,8 @@ import '../services/complimentary_rental_service.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/gift_totals_header.dart';
 import 'add_complimentary_rental_screen.dart';
+import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 
 class ComplimentaryRentalsScreen extends StatefulWidget {
   const ComplimentaryRentalsScreen({super.key});
@@ -169,7 +171,7 @@ class _ComplimentaryRentalsScreenState
           stream: _giftsStream,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const SkeletonList(itemHeight: 120, dark: true);
             }
             if (snapshot.hasError) {
               return ErrorView(
@@ -262,200 +264,214 @@ class _ComplimentaryRentalsScreenState
               return total + ComplimentaryRentalService.giftedValue(data);
             });
 
-            return ListView.builder(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 88 + bottomPad),
-              itemCount: visibleDocs.isEmpty ? 1 : visibleDocs.length + 1,
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return GiftTotalsHeader(
-                    monthTotal: monthTotal,
-                    yearTotal: yearTotal,
-                    allTotal: allTotal,
-                    filteredTotal: filteredTotal,
-                    grantCount: visibleDocs
-                        .where(
-                          (doc) => _countsTowardGiftTotal(
-                            doc.data() as Map<String, dynamic>,
-                          ),
-                        )
-                        .length,
-                    people: people,
-                    selectedPersonKey: selectedKey,
-                    period: _period,
-                    emptyFilter: visibleDocs.isEmpty,
-                    format: _egp,
-                    onPersonChanged: (key) =>
-                        setState(() => _selectedPersonKey = key),
-                    onPeriodChanged: (period) =>
-                        setState(() => _period = period),
-                  );
-                }
-
-                final doc = visibleDocs[index - 1];
-                final data = doc.data() as Map<String, dynamic>;
-                final status = (data['status'] ?? 'active').toString();
-                final overdue = _isOverdue(data);
-                final label = overdue
-                    ? tr('overdue')
-                    : statusLabel(status).toUpperCase();
-                final color = _statusColor(status, overdue: overdue);
-                final carName = [
-                  data['brand'],
-                  data['car_name'] ?? data['carName'],
-                ].where((p) => p != null && p.toString().isNotEmpty).join(' ');
-                final reason = (data['reason'] ?? 'complimentary').toString();
-                final start = _fmt(data['startDate']);
-                final end = _fmt(data['endDate']);
-                final days = data['days'];
-                final price = (data['price_per_day'] as num?)?.toDouble() ?? 0;
-                final gifted = ComplimentaryRentalService.giftedValue(data);
-
-                return Card(
-                  color: Colors.grey.shade900,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  margin: const EdgeInsets.only(bottom: 14),
-                  child: Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Icon(
-                              Icons.card_giftcard,
-                              color: Colors.orange,
+            return ListCascade(
+              child: ListView.builder(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 88 + bottomPad),
+                itemCount: visibleDocs.isEmpty ? 1 : visibleDocs.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return GiftTotalsHeader(
+                      monthTotal: monthTotal,
+                      yearTotal: yearTotal,
+                      allTotal: allTotal,
+                      filteredTotal: filteredTotal,
+                      grantCount: visibleDocs
+                          .where(
+                            (doc) => _countsTowardGiftTotal(
+                              doc.data() as Map<String, dynamic>,
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                carName.isEmpty ? tr('carFallback') : carName,
+                          )
+                          .length,
+                      people: people,
+                      selectedPersonKey: selectedKey,
+                      period: _period,
+                      emptyFilter: visibleDocs.isEmpty,
+                      format: _egp,
+                      onPersonChanged: (key) =>
+                          setState(() => _selectedPersonKey = key),
+                      onPeriodChanged: (period) =>
+                          setState(() => _period = period),
+                    );
+                  }
+
+                  final doc = visibleDocs[index - 1];
+                  final data = doc.data() as Map<String, dynamic>;
+                  final status = (data['status'] ?? 'active').toString();
+                  final overdue = _isOverdue(data);
+                  final label = overdue
+                      ? tr('overdue')
+                      : statusLabel(status).toUpperCase();
+                  final color = _statusColor(status, overdue: overdue);
+                  final carName =
+                      [data['brand'], data['car_name'] ?? data['carName']]
+                          .where((p) => p != null && p.toString().isNotEmpty)
+                          .join(' ');
+                  final reason = (data['reason'] ?? 'complimentary').toString();
+                  final start = _fmt(data['startDate']);
+                  final end = _fmt(data['endDate']);
+                  final days = data['days'];
+                  final price =
+                      (data['price_per_day'] as num?)?.toDouble() ?? 0;
+                  final gifted = ComplimentaryRentalService.giftedValue(data);
+
+                  return FadeSlideIn(
+                    key: ValueKey(doc.id),
+                    index: index,
+                    child: Card(
+                      color: Colors.grey.shade900,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      margin: const EdgeInsets.only(bottom: 14),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.card_giftcard,
+                                  color: Colors.orange,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    carName.isEmpty
+                                        ? tr('carFallback')
+                                        : carName,
+                                    style: const TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                                StatusPill(label: label, color: color),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Text(
+                              tr(
+                                'forName',
+                                args: {
+                                  'name':
+                                      '${data['recipientName'] ?? tr('guest')}',
+                                },
+                              ),
+                              style: TextStyle(color: Colors.grey.shade300),
+                            ),
+                            if ((data['phone'] ?? '').toString().isNotEmpty)
+                              Text(
+                                '${tr('phone')}: ${ltr(data['phone'])}',
+                                style: TextStyle(color: Colors.grey.shade400),
+                              ),
+                            Text(
+                              tr(
+                                'typeLabel',
+                                args: {'type': giftReasonLabel(reason)},
+                              ),
+                              style: TextStyle(color: Colors.grey.shade400),
+                            ),
+                            if (start.isNotEmpty || end.isNotEmpty)
+                              Text(
+                                tr(
+                                      'periodLabel',
+                                      args: {'start': start, 'end': end},
+                                    ) +
+                                    (days != null
+                                        ? ' · ${tr('daysCount', args: {'n': '$days'})}'
+                                        : ''),
+                                style: TextStyle(color: Colors.grey.shade400),
+                              ),
+                            if (gifted > 0)
+                              Text(
+                                price > 0
+                                    ? tr(
+                                        'giftValueCalc',
+                                        args: {
+                                          'days': '$days',
+                                          'price': _egp(price),
+                                          'total': _egp(gifted),
+                                        },
+                                      )
+                                    : tr(
+                                        'giftValueOnly',
+                                        args: {'total': _egp(gifted)},
+                                      ),
                                 style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
+                                  color: Colors.orange,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
+                            if ((data['notes'] ?? '').toString().isNotEmpty)
+                              Text(
+                                tr(
+                                  'noteLabel',
+                                  args: {'note': '${data['notes']}'},
+                                ),
+                                style: TextStyle(color: Colors.grey.shade500),
+                              ),
+                            const SizedBox(height: 12),
+                            TrafficViolationsAdminPanel(
+                              sourceType: TrafficViolationService.sourceGift,
+                              rentalId: doc.id,
+                              rentalData: data,
                             ),
-                            StatusPill(label: label, color: color),
+                            if (status == 'active') ...[
+                              const SizedBox(height: 12),
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: OutlinedButton(
+                                      onPressed: () => _setStatus(
+                                        context,
+                                        doc.id,
+                                        data,
+                                        'cancelled',
+                                      ),
+                                      child: Text(tr('cancel')),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: ElevatedButton(
+                                      style: ElevatedButton.styleFrom(
+                                        backgroundColor: Colors.orange,
+                                      ),
+                                      onPressed: () => _setStatus(
+                                        context,
+                                        doc.id,
+                                        data,
+                                        'completed',
+                                      ),
+                                      child: Text(
+                                        tr('endRental'),
+                                        style: TextStyle(color: Colors.black),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ] else
+                              Align(
+                                alignment: AlignmentDirectional.centerEnd,
+                                child: TextButton(
+                                  onPressed: () =>
+                                      _delete(context, doc.id, data),
+                                  child: Text(
+                                    tr('delete'),
+                                    style: TextStyle(color: Colors.redAccent),
+                                  ),
+                                ),
+                              ),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        Text(
-                          tr(
-                            'forName',
-                            args: {
-                              'name': '${data['recipientName'] ?? tr('guest')}',
-                            },
-                          ),
-                          style: TextStyle(color: Colors.grey.shade300),
-                        ),
-                        if ((data['phone'] ?? '').toString().isNotEmpty)
-                          Text(
-                            '${tr('phone')}: ${ltr(data['phone'])}',
-                            style: TextStyle(color: Colors.grey.shade400),
-                          ),
-                        Text(
-                          tr(
-                            'typeLabel',
-                            args: {'type': giftReasonLabel(reason)},
-                          ),
-                          style: TextStyle(color: Colors.grey.shade400),
-                        ),
-                        if (start.isNotEmpty || end.isNotEmpty)
-                          Text(
-                            tr(
-                                  'periodLabel',
-                                  args: {'start': start, 'end': end},
-                                ) +
-                                (days != null
-                                    ? ' · ${tr('daysCount', args: {'n': '$days'})}'
-                                    : ''),
-                            style: TextStyle(color: Colors.grey.shade400),
-                          ),
-                        if (gifted > 0)
-                          Text(
-                            price > 0
-                                ? tr(
-                                    'giftValueCalc',
-                                    args: {
-                                      'days': '$days',
-                                      'price': _egp(price),
-                                      'total': _egp(gifted),
-                                    },
-                                  )
-                                : tr(
-                                    'giftValueOnly',
-                                    args: {'total': _egp(gifted)},
-                                  ),
-                            style: const TextStyle(
-                              color: Colors.orange,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        if ((data['notes'] ?? '').toString().isNotEmpty)
-                          Text(
-                            tr('noteLabel', args: {'note': '${data['notes']}'}),
-                            style: TextStyle(color: Colors.grey.shade500),
-                          ),
-                        const SizedBox(height: 12),
-                        TrafficViolationsAdminPanel(
-                          sourceType: TrafficViolationService.sourceGift,
-                          rentalId: doc.id,
-                          rentalData: data,
-                        ),
-                        if (status == 'active') ...[
-                          const SizedBox(height: 12),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: OutlinedButton(
-                                  onPressed: () => _setStatus(
-                                    context,
-                                    doc.id,
-                                    data,
-                                    'cancelled',
-                                  ),
-                                  child: Text(tr('cancel')),
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: ElevatedButton(
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: Colors.orange,
-                                  ),
-                                  onPressed: () => _setStatus(
-                                    context,
-                                    doc.id,
-                                    data,
-                                    'completed',
-                                  ),
-                                  child: Text(
-                                    tr('endRental'),
-                                    style: TextStyle(color: Colors.black),
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ] else
-                          Align(
-                            alignment: AlignmentDirectional.centerEnd,
-                            child: TextButton(
-                              onPressed: () => _delete(context, doc.id, data),
-                              child: Text(
-                                tr('delete'),
-                                style: TextStyle(color: Colors.redAccent),
-                              ),
-                            ),
-                          ),
-                      ],
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             );
           },
         ),
