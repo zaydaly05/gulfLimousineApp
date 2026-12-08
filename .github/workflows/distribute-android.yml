@@ -6,7 +6,8 @@
 # repo variable FIREBASE_TESTER_GROUPS. It can also be run by hand from
 # Actions > "Send Android build to testers" with extra tester emails. The repo
 # is public, so emails are never written into this file; they are masked in
-# the logs. Each build's number is 100 + the run number, so it always goes up.
+# the logs. Each build's number is run number x 100 + attempt (run 3 -> 301,
+# its re-run -> 302), so it always goes up, even when a run is re-run.
 #
 # Setup (once) -- step by step in docs/in-app-updates.md:
 #   1. FIREBASE_DEPLOY_SERVICE_ACCOUNT secret: a service-account JSON with the
@@ -100,7 +101,7 @@ jobs:
           if [ -n "$GEMINI_API_KEY" ]; then
             defines+=("--dart-define=GEMINI_API_KEY=$GEMINI_API_KEY")
           fi
-          flutter build apk --release --build-number=$((100 + GITHUB_RUN_NUMBER)) "${defines[@]}"
+          flutter build apk --release --build-number=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT)) "${defines[@]}"
 
       - uses: actions/setup-node@v4
         with:
@@ -131,7 +132,9 @@ jobs:
             # On a merge, the PR title is the first line of the commit body.
             notes="$(git log -1 --pretty=%s)"
             case "$notes" in
-              "Merge pull request"*) notes="$(git log -1 --pretty=%b | head -n 1)" ;;
+              "Merge pull request"*)
+                title="$(git log -1 --pretty=%b | sed '/^$/d' | head -n 1)"
+                [ -n "$title" ] && notes="$title" ;;
             esac
           fi
           if [ -z "$SERVICE_ACCOUNT" ]; then
