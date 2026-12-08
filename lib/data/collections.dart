@@ -1,6 +1,7 @@
 /// Firestore collection names, in one place so a rename or typo can't
 /// split data across two collections.
 abstract final class Collections {
+  static const adminAlerts = 'admin_alerts';
   static const bookings = 'bookings';
   static const cars = 'cars';
   static const chauffeurs = 'chauffeurs';

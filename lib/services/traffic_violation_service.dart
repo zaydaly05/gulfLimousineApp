@@ -1,11 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
-import 'package:flutter/foundation.dart';
 
 import '../utils/booking_fields.dart';
 import 'payments_server_client.dart';
 import '../l10n/notification_text.dart';
+import '../data/inbox_repository.dart';
+import '../utils/best_effort.dart';
 
 class TrafficViolationService {
   TrafficViolationService._();
@@ -137,27 +138,19 @@ class TrafficViolationService {
     });
 
     if (userId.isNotEmpty && status == 'pending') {
-      try {
-        await _db.collection('users').doc(userId).collection('notifications').add({
-          'title': 'Traffic violation',
-          'body':
+      await bestEffort(
+        InboxRepository.instance.notifyUser(
+          userId: userId,
+          title: 'Traffic violation',
+          body:
               'A traffic ticket of EGP ${amount.toStringAsFixed(0)} was added for ${customer['car_name'] ?? 'your rental'}. Open Traffic tickets to pay.',
-          'i18n': notificationI18n(
-            'nTrafficViolation',
-            'nTrafficViolationBody',
-            {
-              'amount': amount.toStringAsFixed(0),
-              'car': '${customer['car_name'] ?? ''}',
-            },
-          ),
-          'type': 'traffic_violation',
-          'read': false,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-      } catch (e) {
-        // Best effort (a notification): never fail the main action.
-        debugPrint('Best-effort write failed: $e');
-      }
+          i18n: notificationI18n('nTrafficViolation', 'nTrafficViolationBody', {
+            'amount': amount.toStringAsFixed(0),
+            'car': '${customer['car_name'] ?? ''}',
+          }),
+          type: 'traffic_violation',
+        ),
+      );
     }
   }
 

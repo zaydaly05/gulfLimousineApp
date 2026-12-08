@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
@@ -9,6 +7,9 @@ import '../utils/booking_fields.dart';
 import 'payments_server_client.dart';
 import '../l10n/locale_service.dart';
 import '../l10n/notification_text.dart';
+import '../data/inbox_repository.dart';
+import '../utils/best_effort.dart';
+import 'booking_access.dart';
 
 class RentalDetails {
   final String carId;
@@ -212,8 +213,8 @@ class BookingService {
     final userId = data['userId']?.toString() ?? '';
     if (userId.isEmpty) return;
     final car = (data['carName'] ?? data['car_name'] ?? 'car').toString();
-    await _bestEffort(
-      _notifyUser(
+    await bestEffort(
+      InboxRepository.instance.notifyUser(
         userId: userId,
         title: approved ? 'Payment confirmed' : 'Payment not found',
         body: approved
@@ -233,45 +234,8 @@ class BookingService {
     );
   }
 
-  /// Loads a booking the signed-in customer owns (by uid or email), or
-  /// throws the same errors every customer action reports.
-  static Future<
-    ({
-      User user,
-      DocumentReference<Map<String, dynamic>> ref,
-      Map<String, dynamic> data,
-    })
-  >
-  _loadOwnedBooking(String bookingId) async {
-    final user = _auth.currentUser;
-    if (user == null) throw Exception(tr('notSignedIn'));
-
-    final ref = _firestore.collection('bookings').doc(bookingId);
-    final doc = await ref.get();
-    if (!doc.exists) throw Exception(tr('bookingNotFound'));
-
-    final data = doc.data()!;
-    if (data['userId'] != user.uid && data['user_email'] != user.email) {
-      throw Exception(tr('notAllowed'));
-    }
-    return (user: user, ref: ref, data: data);
-  }
-
-  /// Best effort: keeps the car's current odometer in step with bookings.
-  static Future<void> _updateCarOdometer(String? carId, int km) async {
-    if (carId == null || carId.isEmpty) return;
-    try {
-      await _firestore.collection('cars').doc(carId).update({
-        'current_odometer': km,
-      });
-    } catch (e) {
-      // Best effort (a notification): never fail the main action.
-      debugPrint('Best-effort write failed: $e');
-    }
-  }
-
   static Future<void> cancelBooking(String bookingId) async {
-    final (:user, :ref, :data) = await _loadOwnedBooking(bookingId);
+    final (:user, :ref, :data) = await loadOwnedBooking(bookingId);
 
     final status = (data['status'] ?? '').toString().toLowerCase();
     if (status != 'pending' && status != 'confirmed') {
@@ -290,8 +254,8 @@ class BookingService {
       'cancelledAt': FieldValue.serverTimestamp(),
     });
 
-    try {
-      await _notifyUser(
+    await bestEffort(
+      InboxRepository.instance.notifyUser(
         userId: user.uid,
         title: 'Booking cancelled',
         body:
@@ -301,132 +265,6 @@ class BookingService {
         i18n: notificationI18n('nBookingCancelled', 'nBookingCancelledBody', {
           'car': '${data['carName'] ?? data['car_name'] ?? ''}',
         }),
-      );
-    } catch (e) {
-      // Best effort (a notification): never fail the main action.
-      debugPrint('Best-effort write failed: $e');
-    }
-  }
-
-  /// Tells the customer a chauffeur was assigned to their booking.
-  static Future<void> notifyChauffeurAssigned({
-    required String userId,
-    required String bookingId,
-    required String chauffeurName,
-  }) => _notifyUser(
-    userId: userId,
-    title: 'Chauffeur assigned',
-    body: '$chauffeurName will drive your trip. Track from My Bookings.',
-    type: 'chauffeur_assigned',
-    bookingId: bookingId,
-    i18n: notificationI18n('nChauffeurAssigned', 'nChauffeurAssignedBody', {
-      'name': chauffeurName,
-    }),
-  );
-
-  /// Tells the customer their trip moved to [tripStatus].
-  static Future<void> notifyTripStatusChanged({
-    required String userId,
-    required String bookingId,
-    required String tripStatus,
-  }) => _notifyUser(
-    userId: userId,
-    title: 'Trip update',
-    body: 'Your trip is now ${tripStatus.replaceAll('_', ' ')}.',
-    type: 'trip_$tripStatus',
-    bookingId: bookingId,
-    i18n: notificationI18n('nTripUpdate', 'nTripUpdateBody', {
-      'tripStatus': tripStatus,
-    }),
-  );
-
-  static Future<void> updateLiveLocation({
-    required String bookingId,
-    required double lat,
-    required double lng,
-  }) async {
-    final bookingRef = _firestore.collection('bookings').doc(bookingId);
-
-    final outside =
-        _calculateDistance(
-          lat,
-          lng,
-          GeoLocation.cairoLat,
-          GeoLocation.cairoLng,
-        ) >
-        GeoLocation.geofenceRadiusKm;
-    // Alert only when the car crosses out of the zone, not on every update
-    // while it stays outside; `outsideGeofence` remembers the last state.
-    final wasOutside =
-        (await bookingRef.get()).data()?['outsideGeofence'] == true;
-
-    await bookingRef.update({
-      'liveLocation': {
-        'lat': lat,
-        'lng': lng,
-        'updatedAt': FieldValue.serverTimestamp(),
-      },
-      'outsideGeofence': outside,
-    });
-
-    if (outside && !wasOutside) {
-      await _notifyAdmins(
-        title: 'Geofence Breach!',
-        body: 'Booking $bookingId has moved outside the 100km safe zone.',
-        type: 'geofence_breach',
-        bookingId: bookingId,
-      );
-    }
-  }
-
-  static double _calculateDistance(
-    double lat1,
-    double lon1,
-    double lat2,
-    double lon2,
-  ) {
-    const p = math.pi / 180;
-    final a =
-        0.5 -
-        math.cos((lat2 - lat1) * p) / 2 +
-        math.cos(lat1 * p) *
-            math.cos(lat2 * p) *
-            (1 - math.cos((lon2 - lon1) * p)) /
-            2;
-    return 12742 * math.asin(math.sqrt(a)); // 2 * Earth radius (km)
-  }
-
-  static Future<void> toggleImmobilization({
-    required String bookingId,
-    required bool immobilized,
-  }) async {
-    await _requireAdmin();
-    await _firestore.collection('bookings').doc(bookingId).update({
-      'security': {
-        'isImmobilized': immobilized,
-        'immobilizedAt': immobilized ? FieldValue.serverTimestamp() : null,
-        'lastCommandBy': _auth.currentUser?.uid,
-      },
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-
-    final doc = await _firestore.collection('bookings').doc(bookingId).get();
-    final userId = doc.data()?['userId']?.toString() ?? '';
-    // The lock is already saved: a failed notification must not report the
-    // command as failed (bookings entered by an admin may have no userId).
-    if (userId.isEmpty) return;
-    await _bestEffort(
-      _notifyUser(
-        userId: userId,
-        title: immobilized ? 'Vehicle Immobilized' : 'Vehicle Restored',
-        body: immobilized
-            ? 'Your vehicle has been remotely locked for security reasons. Contact support.'
-            : 'Your vehicle access has been restored.',
-        type: 'security_alert',
-        bookingId: bookingId,
-        i18n: immobilized
-            ? notificationI18n('nImmobilized', 'nImmobilizedBody')
-            : notificationI18n('nRestored', 'nRestoredBody'),
       ),
     );
   }
@@ -452,264 +290,6 @@ class BookingService {
     if (kDebugMode) debugPrint('Sending rental agreement copy to the user');
   }
 
-  /// Runs a side write (e.g. a notification) without letting its failure
-  /// fail the main action, for example if rules block the write.
-  static Future<void> _bestEffort(Future<void> write) async {
-    try {
-      await write;
-    } catch (e) {
-      // Best effort (a notification): never fail the main action.
-      debugPrint('Best-effort write failed: $e');
-    }
-  }
-
-  static Future<void> _notifyUser({
-    required String userId,
-    required String title,
-    required String body,
-    required String type,
-    String? bookingId,
-    Map<String, Object>? i18n,
-  }) async {
-    await _firestore
-        .collection('users')
-        .doc(userId)
-        .collection('notifications')
-        .add({
-          'title': title,
-          'body': body,
-          'i18n': ?i18n,
-          'type': type,
-          'bookingId': ?bookingId,
-          'read': false,
-          'createdAt': FieldValue.serverTimestamp(),
-        });
-  }
-
-  static Future<void> _notifyAdmins({
-    required String title,
-    required String body,
-    required String type,
-    String? bookingId,
-  }) async {
-    // Users cannot write into other users' docs; use a shared alerts collection.
-    await _firestore.collection('admin_alerts').add({
-      'title': title,
-      'body': body,
-      'type': type,
-      'bookingId': ?bookingId,
-      'read': false,
-      'createdAt': FieldValue.serverTimestamp(),
-    });
-  }
-
-  static Stream<QuerySnapshot> userBookingsStream() {
-    final user = _auth.currentUser;
-    if (user == null) {
-      return const Stream.empty();
-    }
-    return _firestore
-        .collection('bookings')
-        .where('userId', isEqualTo: user.uid)
-        .snapshots();
-  }
-
-  static Stream<QuerySnapshot> userBookingsStreamByEmail() {
-    final email = _auth.currentUser?.email;
-    if (email == null) return const Stream.empty();
-    return _firestore
-        .collection('bookings')
-        .where('user_email', isEqualTo: email)
-        .snapshots();
-  }
-
-  static Future<void> recordStartKm({
-    required String bookingId,
-    required int km,
-    required String photoUrl,
-    required String photoPublicId,
-  }) async {
-    final (:user, :ref, :data) = await _loadOwnedBooking(bookingId);
-
-    final status = (data['status'] ?? '').toString().toLowerCase();
-    if (status == 'cancelled' || status == 'completed') {
-      throw Exception(tr('cannotRecordKm'));
-    }
-
-    final existing = data['odometer'];
-    if (existing is Map && existing['startKm'] != null) {
-      throw Exception(tr('pickupKmAlready'));
-    }
-
-    final carId = data['car_id']?.toString() ?? data['carId']?.toString();
-
-    await ref.update({
-      'odometer': {
-        'startKm': km,
-        'startPhotoUrl': photoUrl,
-        'startPhotoPublicId': photoPublicId,
-        'startCapturedAt': FieldValue.serverTimestamp(),
-        'startCapturedBy': user.uid,
-      },
-      'tripStatus': 'in_progress',
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-
-    await _updateCarOdometer(carId, km);
-
-    try {
-      await _notifyAdmins(
-        title: tr('pickupKmRecorded'),
-        body:
-            '${data['carName'] ?? data['car_name'] ?? 'Car'} pickup at $km km',
-        type: 'odometer_start',
-        bookingId: bookingId,
-      );
-    } catch (e) {
-      // Best effort (a notification): never fail the main action.
-      debugPrint('Best-effort write failed: $e');
-    }
-  }
-
-  /// Records the return km and closes the rental through payments_server
-  /// (/api/end-trip). The server computes the extra-km bill
-  /// (the app's KmBillingService formula), completes the booking, writes the
-  /// extra-km payment record and sends the notifications in one
-  /// transaction. Throws [ServerException] with a message to show.
-  static Future<void> recordEndKmAndFinalize({
-    required String bookingId,
-    required int km,
-    required String photoUrl,
-    required String photoPublicId,
-  }) async {
-    await PaymentsServerClient.post('/api/end-trip', {
-      'bookingId': bookingId,
-      'endKm': km,
-      'photoUrl': photoUrl,
-      'photoPublicId': photoPublicId,
-    });
-  }
-
-  static Future<void> recordConditionVideo({
-    required String bookingId,
-    required String videoUrl,
-    required String videoPublicId,
-    required bool isPickup,
-  }) async {
-    final user = _auth.currentUser;
-    if (user == null) throw Exception(tr('notSignedIn'));
-
-    final ref = _firestore.collection('bookings').doc(bookingId);
-    final field = isPickup ? 'pickupVideo' : 'returnVideo';
-
-    await ref.update({
-      field: {
-        'url': videoUrl,
-        'publicId': videoPublicId,
-        'capturedAt': FieldValue.serverTimestamp(),
-        'capturedBy': user.uid,
-      },
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-
-    try {
-      await _notifyAdmins(
-        title: isPickup ? 'Pickup video uploaded' : 'Return video uploaded',
-        body: 'A condition video for booking $bookingId has been uploaded.',
-        type: isPickup ? 'video_pickup' : 'video_return',
-        bookingId: bookingId,
-      );
-    } catch (e) {
-      // Best effort (a notification): never fail the main action.
-      debugPrint('Best-effort write failed: $e');
-    }
-  }
-
   // Condition videos are deleted 3 days after the return date by the
   // `cleanupExpiredConditionVideos` scheduled Cloud Function (functions/).
-
-  static Future<void> _requireAdmin() async {
-    final user = _auth.currentUser;
-    if (user == null) throw Exception(tr('notSignedIn'));
-
-    final userDoc = await _firestore.collection('users').doc(user.uid).get();
-    if (userDoc.data()?['role'] != 'admin') {
-      throw Exception(tr('adminRequired'));
-    }
-  }
-
-  /// Admin marks extra km charge as paid or pending.
-  static Future<void> setExtraKmPaymentStatus({
-    required String bookingId,
-    required bool paid,
-  }) async {
-    await _requireAdmin();
-
-    final ref = _firestore.collection('bookings').doc(bookingId);
-    final doc = await ref.get();
-    if (!doc.exists) throw Exception(tr('bookingNotFound'));
-
-    final data = doc.data()!;
-    final status = paid ? 'paid' : 'pending';
-    final user = _auth.currentUser!;
-
-    await ref.update({
-      'extraKmPaymentStatus': status,
-      if (paid) ...{
-        'extraKmPaidAt': FieldValue.serverTimestamp(),
-        'extraKmApprovedBy': user.uid,
-      },
-      if (!paid) ...{
-        'extraKmPaidAt': FieldValue.delete(),
-        'extraKmApprovedBy': FieldValue.delete(),
-      },
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-
-    final payments = await _firestore
-        .collection('payments')
-        .where('booking_id', isEqualTo: bookingId)
-        .get();
-
-    await Future.wait([
-      for (final payment in payments.docs)
-        if ((payment.data()['method'] ?? '').toString() == 'extra_km')
-          payment.reference.update({
-            'status': status,
-            if (paid) 'paid_at': FieldValue.serverTimestamp(),
-            if (!paid) 'paid_at': FieldValue.delete(),
-          }),
-    ]);
-
-    final userId = data['userId']?.toString();
-    if (userId != null && userId.isNotEmpty) {
-      try {
-        final km = data['kmAllowance'];
-        final charge = km is Map
-            ? (km['extraKmChargeEgp'] as num?)?.toDouble() ?? 0
-            : 0.0;
-        await _notifyUser(
-          userId: userId,
-          title: paid
-              ? 'Extra km payment confirmed'
-              : 'Extra km payment pending',
-          body: paid
-              ? 'Your extra km charge of EGP ${charge.toStringAsFixed(0)} is marked as paid.'
-              : 'Your extra km charge of EGP ${charge.toStringAsFixed(0)} is pending payment.',
-          type: paid ? 'extra_km_paid' : 'extra_km_pending',
-          bookingId: bookingId,
-          i18n: paid
-              ? notificationI18n('nExtraKmPaid', 'nExtraKmPaidBody', {
-                  'amount': charge.toStringAsFixed(0),
-                })
-              : notificationI18n('nExtraKmPending', 'nExtraKmPendingBody', {
-                  'amount': charge.toStringAsFixed(0),
-                }),
-        );
-      } catch (e) {
-        // Best effort (a notification): never fail the main action.
-        debugPrint('Best-effort write failed: $e');
-      }
-    }
-  }
 }

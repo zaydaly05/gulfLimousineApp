@@ -1,14 +1,16 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../motion/motion.dart';
-import '../widgets/skeleton_list.dart';
-import '../services/booking_service.dart';
-import '../utils/booking_fields.dart';
+import '../data/auth_repository.dart';
+import '../data/booking_repository.dart';
 import '../l10n/locale_service.dart';
+import '../motion/motion.dart';
+import '../utils/booking_fields.dart';
 import '../utils/live_refresh.dart';
 import '../utils/safe_insets.dart';
 import '../widgets/booking_card.dart';
+import '../widgets/skeleton_list.dart';
 
 class MyBookingsScreen extends StatefulWidget {
   const MyBookingsScreen({super.key});
@@ -21,7 +23,9 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
   // Streams are created once (late = on first use), not in build():
   // a rebuild (e.g. language change) would otherwise reopen the
   // Firestore listener and flash the loading spinner.
-  final _bookingsStream = BookingService.userBookingsStream();
+  final _bookingsStream = _forCurrentUser(
+    (user) => BookingRepository.instance.watchForUser(user.uid),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -127,7 +131,11 @@ class _BookingsFallbackByEmailState extends State<_BookingsFallbackByEmail> {
   // Streams are created once (late = on first use), not in build():
   // a rebuild (e.g. language change) would otherwise reopen the
   // Firestore listener and flash the loading spinner.
-  final _bookingsStream = BookingService.userBookingsStreamByEmail();
+  final _bookingsStream = _forCurrentUser(
+    (user) => user.email == null
+        ? const Stream.empty()
+        : BookingRepository.instance.watchForEmail(user.email!),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -161,4 +169,12 @@ class _BookingsFallbackByEmailState extends State<_BookingsFallbackByEmail> {
       },
     );
   }
+}
+
+/// [open]s a bookings stream for the signed-in user; empty when signed out.
+Stream<QuerySnapshot> _forCurrentUser(
+  Stream<QuerySnapshot> Function(User user) open,
+) {
+  final user = AuthRepository.instance.currentUser;
+  return user == null ? const Stream.empty() : open(user);
 }

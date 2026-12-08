@@ -18,6 +18,7 @@ import '../widgets/app_feedback.dart';
 import '../data/car_repository.dart';
 import '../data/chauffeur_repository.dart';
 import '../widgets/edit_booking_panels.dart';
+import '../services/trip_service.dart';
 
 class EditBookingScreen extends StatefulWidget {
   final String bookingId;
@@ -219,13 +220,13 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
           if (chauffeurId != null &&
               chauffeurId!.isNotEmpty &&
               chauffeurId != previousChauffeur) {
-            await BookingService.notifyChauffeurAssigned(
+            await TripService.notifyChauffeurAssigned(
               userId: userId,
               bookingId: widget.bookingId,
               chauffeurName: chauffeurName,
             );
           } else if (tripStatus != previousTrip) {
-            await BookingService.notifyTripStatusChanged(
+            await TripService.notifyTripStatusChanged(
               userId: userId,
               bookingId: widget.bookingId,
               tripStatus: tripStatus,
@@ -572,7 +573,7 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
   Future<void> _toggleImmobilization(bool value) async {
     setState(() => _togglingSecurity = true);
     try {
-      await BookingService.toggleImmobilization(
+      await TripService.toggleImmobilization(
         bookingId: widget.bookingId,
         immobilized: value,
       );
