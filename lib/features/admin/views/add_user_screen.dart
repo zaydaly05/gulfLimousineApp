@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/widgets/app_feedback.dart';
-import '../../../data/auth_repository.dart';
-import '../../profile/services/user_profile_service.dart';
+import '../view_models/add_user_view_model.dart';
 
+/// Admin: creates an account for someone else.
 class AddUserScreen extends StatefulWidget {
   const AddUserScreen({super.key});
 
@@ -20,11 +20,11 @@ class _AddUserScreenState extends State<AddUserScreen> {
   final email = TextEditingController();
   final phone = TextEditingController();
 
-  String role = "user";
-  bool _isLoading = false;
+  final _vm = AddUserViewModel();
 
   @override
   void dispose() {
+    _vm.dispose();
     name.dispose();
     email.dispose();
     phone.dispose();
@@ -33,36 +33,14 @@ class _AddUserScreenState extends State<AddUserScreen> {
 
   Future<void> _createUser() async {
     if (!_formKey.currentState!.validate()) return;
-
     try {
-      setState(() => _isLoading = true);
-
-      // The admin stays signed in; the new user gets a set-password email.
-      final uid = await AuthRepository.instance.createAccountFor(
-        email.text.trim(),
-      );
-
-      // Written by the signed-in admin: the rules only let admins assign a
-      // role, so a new account can't make itself an admin.
-      await UserProfileService.adminCreateUser(
-        uid: uid,
-        name: name.text.trim(),
-        email: email.text.trim(),
-        phone: phone.text.trim(),
-        role: role,
-      );
-
+      await _vm.create(name: name.text, email: email.text, phone: phone.text);
       if (!mounted) return;
-
       final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
-
       messenger.showSuccess(tr('userCreatedALinkTo'));
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showError(e);
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) ScaffoldMessenger.of(context).showError(e);
     }
   }
 
@@ -71,60 +49,65 @@ class _AddUserScreenState extends State<AddUserScreen> {
     return Scaffold(
       backgroundColor: Colors.black,
       appBar: AppBar(backgroundColor: Colors.black, title: Text(tr('addUser'))),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            children: cascadeIn([
-              _input(tr('fullName'), name),
-              _input(tr('email'), email, type: TextInputType.emailAddress),
-              _input(tr('phoneNumber'), phone, type: TextInputType.phone),
+      body: ListenableBuilder(
+        listenable: _vm,
+        builder: (context, _) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              children: cascadeIn([
+                _input(tr('fullName'), name),
+                _input(tr('email'), email, type: TextInputType.emailAddress),
+                _input(tr('phoneNumber'), phone, type: TextInputType.phone),
 
-              const SizedBox(height: 10),
+                const SizedBox(height: 10),
 
-              Text(tr('userRole'), style: TextStyle(color: Colors.white)),
-              const SizedBox(height: 5),
+                Text(tr('userRole'), style: TextStyle(color: Colors.white)),
+                const SizedBox(height: 5),
 
-              DropdownButtonFormField<String>(
-                initialValue: role,
-                dropdownColor: Colors.grey.shade900,
-                items: ["user", "admin"]
-                    .map(
-                      (e) =>
-                          DropdownMenuItem(value: e, child: Text(roleLabel(e))),
-                    )
-                    .toList(),
-                onChanged: (val) => setState(() => role = val!),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.grey.shade800,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                ),
-              ),
-
-              const SizedBox(height: 20),
-
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
-                  padding: const EdgeInsets.all(14),
-                ),
-                onPressed: _isLoading ? null : _createUser,
-                child: _isLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.black,
+                DropdownButtonFormField<String>(
+                  initialValue: _vm.role,
+                  dropdownColor: Colors.grey.shade900,
+                  items: AddUserViewModel.roles
+                      .map(
+                        (e) => DropdownMenuItem(
+                          value: e,
+                          child: Text(roleLabel(e)),
                         ),
                       )
-                    : Text(tr('createUser')),
-              ),
-            ]),
+                      .toList(),
+                  onChanged: (val) => _vm.role = val!,
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.grey.shade800,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    padding: const EdgeInsets.all(14),
+                  ),
+                  onPressed: _vm.isBusy ? null : _createUser,
+                  child: _vm.isBusy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.black,
+                          ),
+                        )
+                      : Text(tr('createUser')),
+                ),
+              ]),
+            ),
           ),
         ),
       ),
