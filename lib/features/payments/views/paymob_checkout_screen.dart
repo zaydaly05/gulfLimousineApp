@@ -1,17 +1,12 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../../../core/errors/friendly_error.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/page_transitions.dart';
-import '../../../core/services/payments_server_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/safe_insets.dart';
-import '../../../data/booking_repository.dart';
-import '../services/paymob_service.dart';
+import '../view_models/paymob_checkout_view_model.dart';
 import 'payment_success_screen.dart';
 
 /// Opens Paymob's hosted checkout for a booking and waits for the result.
@@ -38,93 +33,44 @@ class PaymobCheckoutScreen extends StatefulWidget {
 }
 
 class _PaymobCheckoutScreenState extends State<PaymobCheckoutScreen> {
-  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>? _bookingSub;
-  String _paymentStatus = 'unpaid';
-  bool _opening = false;
-  bool _testMode = false;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _bookingSub = BookingRepository.instance
-        .watchOne(widget.bookingId)
-        .listen(
-          _onBooking,
-          onError: (Object e) {
-            if (mounted) {
-              setState(
-                () =>
-                    _error = '${tr('couldNotLoadBooking')} ${friendlyError(e)}',
-              );
-            }
-          },
-        );
-    unawaited(_openCheckout());
-  }
+  late final _vm = PaymobCheckoutViewModel(
+    widget.bookingId,
+    method: widget.method,
+  )..addListener(_onChange);
+  bool _left = false;
 
   @override
   void dispose() {
-    unawaited(_bookingSub?.cancel());
+    _vm.dispose();
     super.dispose();
   }
 
-  void _onBooking(DocumentSnapshot<Map<String, dynamic>> snapshot) {
-    if (!mounted) return;
-    final status = (snapshot.data()?['payment_status'] ?? 'unpaid').toString();
-    if (status == 'paid') {
-      unawaited(
-        Navigator.pushReplacement(
-          context,
-          fadeThroughRoute(
-            (_) => PaymentSuccessScreen(
-              message: tr('thankYouForChoosingGulf'),
-              celebrate: true,
-            ),
+  void _onChange() {
+    if (!_vm.isPaid || _left || !mounted) return;
+    _left = true;
+    unawaited(
+      Navigator.pushReplacement(
+        context,
+        fadeThroughRoute(
+          (_) => PaymentSuccessScreen(
+            message: tr('thankYouForChoosingGulf'),
+            celebrate: true,
           ),
         ),
-      );
-      return;
-    }
-    setState(() => _paymentStatus = status);
-  }
-
-  Future<void> _openCheckout() async {
-    if (_opening) return;
-    setState(() {
-      _opening = true;
-      _error = null;
-    });
-    try {
-      final checkout = await PaymobService.startCheckout(
-        widget.bookingId,
-        method: widget.method,
-      );
-      if (!mounted) return;
-      setState(() => _testMode = checkout.testMode);
-      final opened = await launchUrl(
-        checkout.url,
-        mode: LaunchMode.inAppBrowserView,
-      );
-      if (!opened && mounted) {
-        setState(() => _error = tr('couldNotOpenPaymentPage'));
-      }
-    } on ServerException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (e) {
-      if (mounted) {
-        setState(
-          () => _error = '${tr('paymentNotStarted')} ${friendlyError(e)}',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _opening = false);
-    }
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final failed = _paymentStatus == 'failed';
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) => _page(context, failed: _vm.isFailed),
+    );
+  }
+
+  Widget _page(BuildContext context, {required bool failed}) {
+    final error = _vm.error;
     return Scaffold(
       appBar: AppBar(title: Text(tr('onlinePayment'))),
       body: SafeArea(
@@ -158,11 +104,11 @@ class _PaymobCheckoutScreenState extends State<PaymobCheckoutScreen> {
               textAlign: TextAlign.center,
               style: TextStyle(color: Colors.grey.shade700),
             ),
-            if (!failed && _error == null) ...[
+            if (!failed && error == null) ...[
               const SizedBox(height: 24),
               const Center(child: CircularProgressIndicator()),
             ],
-            if (_testMode) ...[
+            if (_vm.testMode) ...[
               const SizedBox(height: 24),
               Card(
                 color: Colors.amber.shade50,
@@ -172,17 +118,17 @@ class _PaymobCheckoutScreenState extends State<PaymobCheckoutScreen> {
                 ),
               ),
             ],
-            if (_error != null) ...[
+            if (error != null) ...[
               const SizedBox(height: 24),
               Text(
-                _error!,
+                error,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: Colors.red),
               ),
             ],
             const SizedBox(height: 32),
             ElevatedButton.icon(
-              onPressed: _opening ? null : _openCheckout,
+              onPressed: _vm.isBusy ? null : _vm.open,
               icon: const Icon(Icons.open_in_new),
               label: Text(failed ? tr('tryAgain') : tr('openPaymentPage')),
             ),

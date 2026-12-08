@@ -7,13 +7,13 @@ import '../../../core/l10n/content_labels.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/motion/page_transitions.dart';
-import '../../../core/services/app_config_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/expandable_address_row.dart';
 import '../../bookings/services/booking_service.dart';
 import '../../bookings/views/rental_agreement_screen.dart';
 import '../utils/payment_validation.dart';
+import '../view_models/checkout_view_model.dart';
 import '../widgets/payment_method_tile.dart';
 import 'card_payment.dart';
 import 'instapay_screen.dart';
@@ -31,31 +31,22 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
-  bool _isProcessing = false;
-  String? _signatureUrl;
-
-  /// Null until loaded; decides whether online (Paymob) payment is offered.
-  AppConfig? _config;
+  late final _vm = CheckoutViewModel(widget.rental);
 
   @override
-  void initState() {
-    super.initState();
-    unawaited(_loadConfig());
-  }
-
-  Future<void> _loadConfig() async {
-    final config = await AppConfigService.instance.load();
-    if (mounted) setState(() => _config = config);
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
   }
 
   bool _ensureSigned() {
-    if (_signatureUrl != null) return true;
+    if (_vm.isSigned) return true;
     ScaffoldMessenger.of(context).showInfo(tr('pleaseSignTheRentalAgreement'));
     return false;
   }
 
   Future<void> _payWithMethod(String method, Widget screen) async {
-    if (_isProcessing || !_ensureSigned()) return;
+    if (_vm.isBusy || !_ensureSigned()) return;
     final result = await Navigator.push<dynamic>(
       context,
       MaterialPageRoute(builder: (_) => screen),
@@ -77,16 +68,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
   /// created first (unpaid); Paymob's signed callback to payments_server
   /// marks it paid, and [PaymobCheckoutScreen] waits for that.
   Future<void> _payOnline(String method) async {
-    if (_isProcessing || !_ensureSigned()) return;
-    setState(() => _isProcessing = true);
+    if (_vm.isBusy || !_ensureSigned()) return;
     try {
-      final bookingId = await BookingService.completeRental(
-        rental: widget.rental,
-        paymentMethod: 'paymob',
-        paymobMethod: method,
-        signatureUrl: _signatureUrl!,
-      );
-      if (!mounted) return;
+      final bookingId = await _vm.book('paymob', paymobMethod: method);
+      if (bookingId == null || !mounted) return;
       await Navigator.pushAndRemoveUntil(
         context,
         fadeThroughRoute(
@@ -101,8 +86,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showError(e);
-    } finally {
-      if (mounted) setState(() => _isProcessing = false);
     }
   }
 
@@ -112,18 +95,14 @@ class _PaymentScreenState extends State<PaymentScreen> {
     String? payerPhone,
   }) async {
     // Guards against a double tap creating two bookings.
-    if (_isProcessing || !_ensureSigned()) return;
-
-    setState(() => _isProcessing = true);
+    if (_vm.isBusy || !_ensureSigned()) return;
     try {
-      await BookingService.completeRental(
-        rental: widget.rental,
-        paymentMethod: method,
-        signatureUrl: _signatureUrl!,
-        paymentReference: reference,
+      final bookingId = await _vm.book(
+        method,
+        reference: reference,
         payerPhone: payerPhone,
       );
-      if (!mounted) return;
+      if (bookingId == null || !mounted) return;
       // Card and cash are confirmed now and celebrate; a transfer is
       // still pending review, so it gets the calm screen.
       final (title, message, celebrate) = switch (method) {
@@ -146,8 +125,6 @@ class _PaymentScreenState extends State<PaymentScreen> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showError(e);
-    } finally {
-      if (mounted) setState(() => _isProcessing = false);
     }
   }
 
@@ -156,150 +133,165 @@ class _PaymentScreenState extends State<PaymentScreen> {
     final rental = widget.rental;
     final dateFmt = DateFormat('dd MMM yyyy');
 
-    return Scaffold(
-      appBar: AppBar(title: Text(tr('checkout'))),
-      body: _isProcessing
-          ? const Center(child: CircularProgressIndicator())
-          : SingleChildScrollView(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                20,
-                20,
-                20 + MediaQuery.viewPaddingOf(context).bottom,
-              ),
-              child: EntranceCascade(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    tr('bookingSummary'),
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  _SummaryCard(
-                    children: [
-                      _summaryRow(tr('carFallback'), rental.carName),
-                      if (rental.brand.isNotEmpty)
-                        _summaryRow(tr('brand'), rental.brand),
-                      _summaryRow(
-                        tr('pickup'),
-                        dateFmt.format(rental.pickupDate),
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) => Scaffold(
+        appBar: AppBar(title: Text(tr('checkout'))),
+        body: _vm.isBusy
+            ? const Center(child: CircularProgressIndicator())
+            : SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  20,
+                  20,
+                  20 + MediaQuery.viewPaddingOf(context).bottom,
+                ),
+                child: EntranceCascade(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      tr('bookingSummary'),
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.bold,
                       ),
-                      _summaryRow(
-                        tr('returnDate'),
-                        dateFmt.format(rental.returnDate),
-                      ),
-                      if (rental.pickupLocation != null)
-                        ExpandableAddressRow(
-                          label: tr('pickupLocation2'),
-                          address: rental.pickupLocation!.address,
-                          icon: Icons.place,
-                        ),
-                      if (rental.dropoffLocation != null)
-                        ExpandableAddressRow(
-                          label: tr('dropOffLocation'),
-                          address: rental.dropoffLocation!.address,
-                          icon: Icons.flag,
-                          iconColor: Colors.blue,
-                        ),
-                      _summaryRow(
-                        tr('duration'),
-                        tr('daysCount', args: {'n': '${rental.days}'}),
-                      ),
-                      _summaryRow(tr('carsLabel'), '${rental.quantity}'),
-                      if (rental.colorPreferences.isNotEmpty)
-                        _summaryRow(
-                          tr('coloursPreferredFirst'),
-                          rental.colorPreferences.map(colourLabel).join(' › '),
-                        ),
-                      _summaryRow(
-                        tr('rate'),
-                        tr(
-                              'egpPerDay',
-                              args: {
-                                'amount': rental.pricePerDay.toStringAsFixed(0),
-                              },
-                            ) +
-                            (rental.quantity > 1 ? ' ${tr('perCar')}' : ''),
-                      ),
-                      const Divider(height: 24),
-                      _summaryRow(
-                        tr('total'),
-                        egp(rental.totalAmount),
-                        bold: true,
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 24),
-                  Text(
-                    tr('legalAgreement'),
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 12),
-                  Card(
-                    color: _signatureUrl != null
-                        ? Colors.green.shade50
-                        : Colors.blue.shade50,
-                    child: ListTile(
-                      leading: Icon(
-                        _signatureUrl != null
-                            ? Icons.verified
-                            : Icons.assignment_late,
-                        color: _signatureUrl != null
-                            ? Colors.green
-                            : Colors.blue,
-                      ),
-                      title: Text(
-                        _signatureUrl != null
-                            ? tr('agreementSignedTitle')
-                            : tr('signAgreement'),
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          color: _signatureUrl != null
-                              ? Colors.green.shade900
-                              : Colors.blue.shade900,
-                        ),
-                      ),
-                      subtitle: Text(
-                        _signatureUrl != null
-                            ? tr('copySentEmail')
-                            : tr('mandatoryBeforeBooking'),
-                      ),
-                      trailing: _signatureUrl != null
-                          ? const Icon(Icons.check_circle, color: Colors.green)
-                          : const Icon(Icons.chevron_right),
-                      onTap: () async {
-                        final sig = await Navigator.push<String>(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                RentalAgreementScreen(rentalDetails: rental),
-                          ),
-                        );
-                        if (sig != null && mounted) {
-                          setState(() => _signatureUrl = sig);
-                        }
-                      },
                     ),
-                  ),
-                  const SizedBox(height: 28),
-                  Text(
-                    tr('paymentMethod'),
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 12),
-                  Opacity(
-                    opacity: _signatureUrl != null ? 1.0 : 0.5,
-                    child: _paymentMethods(rental),
-                  ),
-                ],
+                    const SizedBox(height: 16),
+                    _SummaryCard(
+                      children: [
+                        _summaryRow(tr('carFallback'), rental.carName),
+                        if (rental.brand.isNotEmpty)
+                          _summaryRow(tr('brand'), rental.brand),
+                        _summaryRow(
+                          tr('pickup'),
+                          dateFmt.format(rental.pickupDate),
+                        ),
+                        _summaryRow(
+                          tr('returnDate'),
+                          dateFmt.format(rental.returnDate),
+                        ),
+                        if (rental.pickupLocation != null)
+                          ExpandableAddressRow(
+                            label: tr('pickupLocation2'),
+                            address: rental.pickupLocation!.address,
+                            icon: Icons.place,
+                          ),
+                        if (rental.dropoffLocation != null)
+                          ExpandableAddressRow(
+                            label: tr('dropOffLocation'),
+                            address: rental.dropoffLocation!.address,
+                            icon: Icons.flag,
+                            iconColor: Colors.blue,
+                          ),
+                        _summaryRow(
+                          tr('duration'),
+                          tr('daysCount', args: {'n': '${rental.days}'}),
+                        ),
+                        _summaryRow(tr('carsLabel'), '${rental.quantity}'),
+                        if (rental.colorPreferences.isNotEmpty)
+                          _summaryRow(
+                            tr('coloursPreferredFirst'),
+                            rental.colorPreferences
+                                .map(colourLabel)
+                                .join(' › '),
+                          ),
+                        _summaryRow(
+                          tr('rate'),
+                          tr(
+                                'egpPerDay',
+                                args: {
+                                  'amount': rental.pricePerDay.toStringAsFixed(
+                                    0,
+                                  ),
+                                },
+                              ) +
+                              (rental.quantity > 1 ? ' ${tr('perCar')}' : ''),
+                        ),
+                        const Divider(height: 24),
+                        _summaryRow(
+                          tr('total'),
+                          egp(rental.totalAmount),
+                          bold: true,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    Text(
+                      tr('legalAgreement'),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Card(
+                      color: _vm.isSigned
+                          ? Colors.green.shade50
+                          : Colors.blue.shade50,
+                      child: ListTile(
+                        leading: Icon(
+                          _vm.isSigned ? Icons.verified : Icons.assignment_late,
+                          color: _vm.isSigned ? Colors.green : Colors.blue,
+                        ),
+                        title: Text(
+                          _vm.isSigned
+                              ? tr('agreementSignedTitle')
+                              : tr('signAgreement'),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: _vm.isSigned
+                                ? Colors.green.shade900
+                                : Colors.blue.shade900,
+                          ),
+                        ),
+                        subtitle: Text(
+                          _vm.isSigned
+                              ? tr('copySentEmail')
+                              : tr('mandatoryBeforeBooking'),
+                        ),
+                        trailing: _vm.isSigned
+                            ? const Icon(
+                                Icons.check_circle,
+                                color: Colors.green,
+                              )
+                            : const Icon(Icons.chevron_right),
+                        onTap: () async {
+                          final sig = await Navigator.push<String>(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  RentalAgreementScreen(rentalDetails: rental),
+                            ),
+                          );
+                          if (sig != null && mounted) {
+                            _vm.signature = sig;
+                          }
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    Text(
+                      tr('paymentMethod'),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Opacity(
+                      opacity: _vm.isSigned ? 1.0 : 0.5,
+                      child: _paymentMethods(rental),
+                    ),
+                  ],
+                ),
               ),
-            ),
+      ),
     );
   }
 
   /// The payment methods the admin has switched on.
   Widget _paymentMethods(RentalDetails rental) {
-    final config = _config;
+    final config = _vm.config;
     if (config == null) {
       return const Padding(
         padding: EdgeInsets.all(16),
