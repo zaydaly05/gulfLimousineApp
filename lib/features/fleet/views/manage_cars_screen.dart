@@ -1,45 +1,123 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
-import '../../../core/services/cloudinary_service.dart';
+import '../../../core/mvvm/view_model_builder.dart';
 import '../../../core/utils/live_refresh.dart';
+import '../../../core/utils/navigation.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/language_picker.dart';
-import '../../../core/widgets/network_photo.dart';
 import '../../../core/widgets/skeleton_list.dart';
-import '../../../data/car_repository.dart';
-import '../../../data/models/fleet.dart';
+import '../models/car.dart';
+import '../view_models/manage_cars_view_model.dart';
+import '../widgets/admin_car_card.dart';
 import 'add_car_screen.dart';
-import 'edit_car_screen.dart';
 
-class ManageCarsScreen extends StatefulWidget {
+/// Admin: the fleet, with photo upload, edit and delete.
+class ManageCarsScreen extends StatelessWidget {
   const ManageCarsScreen({super.key});
 
   @override
-  State<ManageCarsScreen> createState() => _ManageCarsScreenState();
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        title: Text(context.t('manageCars')),
+        backgroundColor: Colors.black,
+        actions: const [
+          LanguageToggleButton(dark: true, showText: false),
+          SizedBox(width: 4),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton(
+        tooltip: context.t('addCar'),
+        backgroundColor: Colors.orange,
+        child: const Icon(Icons.add, color: Colors.black),
+        onPressed: () => openPage(context, const AddCarScreen()),
+      ),
+      body: ViewModelBuilder<ManageCarsViewModel>(
+        create: ManageCarsViewModel.new,
+        builder: (context, vm) => Stack(
+          children: [
+            RefreshIndicator(
+              onRefresh: liveDataRefresh,
+              child: _CarList(vm: vm),
+            ),
+            if (vm.isBusy)
+              Container(
+                color: Colors.black.withValues(alpha: 0.6),
+                child: const Center(
+                  child: CircularProgressIndicator(color: Colors.orange),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-class _ManageCarsScreenState extends State<ManageCarsScreen> {
-  final CloudinaryService cloudinary = CloudinaryService();
-  // Created once, not in build(): rebuilding it on every setState would
-  // reopen the Firestore listener and flash the loading spinner.
-  final _carsStream = CarRepository.instance.watchAll();
-  bool isUploading = false;
+class _CarList extends StatelessWidget {
+  const _CarList({required this.vm});
 
-  /// Delete car confirmation + delete image from Cloudinary
-  Future<void> deleteCar(
-    BuildContext context,
-    String id,
-    String? publicId,
-  ) async {
+  final ManageCarsViewModel vm;
+
+  @override
+  Widget build(BuildContext context) {
+    if (vm.error != null) return ErrorView(error: vm.error, dark: true);
+    if (vm.isLoading) return const SkeletonList(itemHeight: 96, dark: true);
+    final cars = vm.cars;
+    if (cars.isEmpty) {
+      return EmptyState(
+        icon: Icons.directions_car_outlined,
+        message: context.t('noCars'),
+        dark: true,
+      );
+    }
+    return ListCascade(
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        // Bottom room so the + button never covers the last car.
+        padding: const EdgeInsets.fromLTRB(
+          16,
+          16,
+          16,
+          88,
+        ).withSafeBottom(context),
+        itemCount: cars.length,
+        itemBuilder: (context, index) {
+          final car = cars[index];
+          return FadeSlideIn(
+            key: ValueKey(car.id),
+            index: index,
+            child: AdminCarCard(
+              car: car,
+              onUploadImage: () => _uploadImage(context, car.id),
+              onDelete: () => _confirmDelete(context, car),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _uploadImage(BuildContext context, String carId) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final changesSaved = context.t('changesSaved');
+    try {
+      if (await vm.uploadImage(carId)) messenger.showInfo(changesSaved);
+    } catch (e) {
+      messenger.showError(e, title: tr('uploadFailed'));
+    }
+  }
+
+  void _confirmDelete(BuildContext context, Car car) {
     unawaited(
-      showDialog(
+      showDialog<void>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           backgroundColor: Colors.grey.shade900,
@@ -63,259 +141,19 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
               ),
               onPressed: () async {
                 final messenger = ScaffoldMessenger.of(context);
-                try {
-                  // Remove the car first so it never points at a deleted image.
-                  await CarRepository.instance.delete(id);
-                } catch (e) {
-                  messenger.showError(e);
-                  if (dialogContext.mounted) Navigator.pop(dialogContext);
-                  return;
-                }
                 if (dialogContext.mounted) Navigator.pop(dialogContext);
-
-                if (publicId != null && publicId.isNotEmpty) {
-                  try {
-                    await cloudinary.deleteAsset(publicId);
-                  } catch (e) {
-                    // The car is gone; only the stored file is left behind.
-                    debugPrint('Car image delete failed: $e');
+                try {
+                  final imageKept = await vm.deleteCar(car);
+                  if (imageKept) {
                     messenger.showInfo(tr('carDeletedButItsImage'));
                   }
+                } catch (e) {
+                  messenger.showError(e);
                 }
               },
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  /// Pick image and upload to Cloudinary
-  Future<void> pickAndUploadCarImage(String carId) async {
-    try {
-      setState(() => isUploading = true);
-
-      final imageData = await cloudinary.uploadImage();
-
-      if (imageData != null) {
-        await CarRepository.instance.update(carId, {
-          'image_url': imageData['secure_url'],
-          'public_id': imageData['public_id'],
-        });
-
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showInfo(context.t('changesSaved'));
-      }
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showError(e, title: tr('uploadFailed'));
-    } finally {
-      if (mounted) setState(() => isUploading = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: Colors.black,
-      appBar: AppBar(
-        title: Text(context.t('manageCars')),
-        backgroundColor: Colors.black,
-        actions: const [
-          LanguageToggleButton(dark: true, showText: false),
-          SizedBox(width: 4),
-        ],
-      ),
-      floatingActionButton: FloatingActionButton(
-        tooltip: context.t('addCar'),
-        backgroundColor: Colors.orange,
-        child: const Icon(Icons.add, color: Colors.black),
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(builder: (_) => const AddCarScreen()),
-          );
-        },
-      ),
-      body: Stack(
-        children: [
-          RefreshIndicator(
-            onRefresh: liveDataRefresh,
-            child: StreamBuilder<QuerySnapshot>(
-              stream: _carsStream,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return ErrorView(error: snapshot.error, dark: true);
-                }
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const SkeletonList(itemHeight: 96, dark: true);
-                }
-
-                if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-                  return EmptyState(
-                    icon: Icons.directions_car_outlined,
-                    message: context.t('noCars'),
-                    dark: true,
-                  );
-                }
-
-                return ListCascade(
-                  child: ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    // Bottom room so the + button never covers the last car.
-                    padding: EdgeInsets.fromLTRB(
-                      16,
-                      16,
-                      16,
-                      88,
-                    ).withSafeBottom(context),
-                    itemCount: snapshot.data!.docs.length,
-                    itemBuilder: (context, index) {
-                      final doc = snapshot.data!.docs[index];
-                      final car = doc.data() as Map<String, dynamic>;
-
-                      return FadeSlideIn(
-                        key: ValueKey(doc.id),
-                        index: index,
-                        child: Card(
-                          color: Colors.grey.shade900,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          margin: const EdgeInsets.only(bottom: 16),
-                          child: Padding(
-                            padding: const EdgeInsets.all(12),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                SizedBox(
-                                  width: 60,
-                                  height: 60,
-                                  child:
-                                      car['image_url'] != null &&
-                                          car['image_url'].toString().isNotEmpty
-                                      ? ClipRRect(
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          child: NetworkPhoto(
-                                            url: car['image_url'].toString(),
-                                            width: 60,
-                                            fallback: const Icon(
-                                              Icons.broken_image,
-                                              color: Colors.red,
-                                            ),
-                                          ),
-                                        )
-                                      : const Icon(
-                                          Icons.directions_car,
-                                          color: Colors.orange,
-                                          size: 40,
-                                        ),
-                                ),
-                                const SizedBox(width: 12),
-                                // The name gets the card's full width; the
-                                // actions sit beside the brand and price below it.
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        car['name'] ?? tr('noName'),
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                            child: Text(
-                                              [
-                                                    car['brand'] ?? '',
-                                                    tr(
-                                                      'egpPerDay',
-                                                      args: {
-                                                        'amount':
-                                                            '${car['price_per_day'] ?? ''}',
-                                                      },
-                                                    ),
-                                                    Fleet.summary(car),
-                                                  ]
-                                                  .where((l) => l.isNotEmpty)
-                                                  .join('\n'),
-                                              style: TextStyle(
-                                                color: Colors.grey.shade400,
-                                                height: 1.4,
-                                              ),
-                                            ),
-                                          ),
-                                          IconButton(
-                                            icon: const Icon(
-                                              Icons.image,
-                                              color: Colors.orange,
-                                            ),
-                                            tooltip: tr('uploadImage'),
-                                            onPressed: () =>
-                                                pickAndUploadCarImage(doc.id),
-                                          ),
-                                          IconButton(
-                                            tooltip: context.t('edit'),
-                                            icon: const Icon(
-                                              Icons.edit,
-                                              color: Colors.blue,
-                                            ),
-                                            onPressed: () {
-                                              Navigator.push(
-                                                context,
-                                                MaterialPageRoute(
-                                                  builder: (_) => EditCarScreen(
-                                                    carId: doc.id,
-                                                    carData: car,
-                                                  ),
-                                                ),
-                                              );
-                                            },
-                                          ),
-                                          IconButton(
-                                            tooltip: context.t('delete'),
-                                            icon: const Icon(
-                                              Icons.delete,
-                                              color: Colors.red,
-                                            ),
-                                            onPressed: () => deleteCar(
-                                              context,
-                                              doc.id,
-                                              car['public_id'],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-                );
-              },
-            ),
-          ),
-
-          if (isUploading)
-            Container(
-              color: Colors.black.withValues(alpha: 0.6),
-              child: const Center(
-                child: CircularProgressIndicator(color: Colors.orange),
-              ),
-            ),
-        ],
       ),
     );
   }
