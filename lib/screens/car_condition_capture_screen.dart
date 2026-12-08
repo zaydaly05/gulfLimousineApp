@@ -5,11 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
-import '../services/booking_service.dart';
 import '../services/cloudinary_service.dart';
 import '../utils/safe_insets.dart';
 import '../l10n/locale_service.dart';
 import '../utils/friendly_error.dart';
+import '../services/rental_inspection_service.dart';
 
 enum ConditionCaptureMode { pickup, returnMode }
 
@@ -132,7 +132,7 @@ class _CarConditionCaptureScreenState extends State<CarConditionCaptureScreen> {
         throw Exception(tr('failedUploadVideo'));
       }
 
-      await BookingService.recordConditionVideo(
+      await RentalInspectionService.recordConditionVideo(
         bookingId: widget.bookingId,
         videoUrl: upload['secure_url']?.toString() ?? '',
         videoPublicId: upload['public_id']?.toString() ?? '',

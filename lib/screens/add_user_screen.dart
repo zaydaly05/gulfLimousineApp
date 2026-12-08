@@ -1,13 +1,9 @@
-import 'dart:math';
-
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
-import 'package:firebase_core/firebase_core.dart';
 
-import '../firebase_options.dart';
 import '../services/user_profile_service.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/auth_repository.dart';
 
 class AddUserScreen extends StatefulWidget {
   const AddUserScreen({super.key});
@@ -26,13 +22,6 @@ class _AddUserScreenState extends State<AddUserScreen> {
   String role = "user";
   bool _isLoading = false;
 
-  static String _randomPassword() {
-    const chars =
-        'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#%*-_';
-    final random = Random.secure();
-    return List.generate(32, (_) => chars[random.nextInt(chars.length)]).join();
-  }
-
   @override
   void dispose() {
     name.dispose();
@@ -44,28 +33,13 @@ class _AddUserScreenState extends State<AddUserScreen> {
   Future<void> _createUser() async {
     if (!_formKey.currentState!.validate()) return;
 
-    FirebaseApp? secondaryApp;
-
     try {
       setState(() => _isLoading = true);
 
-      // Use a secondary Auth instance so the admin stays signed in.
-      secondaryApp = await Firebase.initializeApp(
-        name: 'SecondaryAuth_${DateTime.now().millisecondsSinceEpoch}',
-        options: DefaultFirebaseOptions.currentPlatform,
+      // The admin stays signed in; the new user gets a set-password email.
+      final uid = await AuthRepository.instance.createAccountFor(
+        email.text.trim(),
       );
-      final secondaryAuth = FirebaseAuth.instanceFor(app: secondaryApp);
-
-      // Random throwaway password that nobody ever sees; the new user sets
-      // their own through the reset email sent below.
-      final UserCredential credential = await secondaryAuth
-          .createUserWithEmailAndPassword(
-            email: email.text.trim(),
-            password: _randomPassword(),
-          );
-
-      final uid = credential.user!.uid;
-      await secondaryAuth.sendPasswordResetEmail(email: email.text.trim());
 
       // Written by the signed-in admin: the rules only let admins assign a
       // role, so a new account can't make itself an admin.
@@ -83,17 +57,10 @@ class _AddUserScreenState extends State<AddUserScreen> {
       Navigator.pop(context);
 
       messenger.showSuccess(tr('userCreatedALinkTo'));
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showError(e);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showError(e);
     } finally {
-      if (secondaryApp != null) {
-        await FirebaseAuth.instanceFor(app: secondaryApp).signOut();
-        await secondaryApp.delete();
-      }
       if (mounted) setState(() => _isLoading = false);
     }
   }
