@@ -2,7 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../services/traffic_violation_service.dart';
-import '../widgets/admin_charts.dart';
+import '../utils/booking_fields.dart';
+import '../widgets/status_colors.dart';
 import '../widgets/traffic_violations_admin_panel.dart';
 
 import '../l10n/locale_service.dart';
