@@ -23,7 +23,6 @@ analyzer:
   exclude:
     - build/**
     - "**/node_modules/**"
-    - lib/dataconnect_generated/**
     - android/**
     - ios/**
     - web/**
