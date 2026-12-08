@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../profile/services/user_profile_service.dart';
-import '../../../core/utils/safe_insets.dart';
 import '../../../core/l10n/locale_service.dart';
-import '../../../core/widgets/app_feedback.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/utils/safe_insets.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../profile/services/user_profile_service.dart';
 
 class EditUserScreen extends StatefulWidget {
   final String userId;

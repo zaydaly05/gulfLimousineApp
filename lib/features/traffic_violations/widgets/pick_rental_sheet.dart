@@ -1,11 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../../data/booking_repository.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../../../data/booking_repository.dart';
+import '../../bookings/utils/booking_fields.dart';
 import '../../complimentary/services/complimentary_rental_service.dart';
 import '../services/traffic_violation_service.dart';
-import '../../bookings/utils/booking_fields.dart';
 
 /// A rental the admin picked to attach a ticket to.
 class PickedRental {

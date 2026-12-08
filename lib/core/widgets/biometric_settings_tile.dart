@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../services/biometric_service.dart';
 import '../l10n/locale_service.dart';
+import '../services/biometric_service.dart';
 import 'app_feedback.dart';
 
 class BiometricSettingsTile extends StatefulWidget {

@@ -2,24 +2,24 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/dark_form_fields.dart';
+import '../../../data/car_repository.dart';
+import '../../../data/chauffeur_repository.dart';
 import '../../../data/models/geo_location.dart';
-import '../widgets/extra_km_admin_panel.dart';
-import '../../traffic_violations/widgets/traffic_violations_admin_panel.dart';
 import '../../traffic_violations/services/traffic_violation_service.dart';
+import '../../traffic_violations/widgets/traffic_violations_admin_panel.dart';
+import '../../trips/services/trip_service.dart';
 import '../../trips/views/map_location_picker.dart';
 import '../../trips/views/update_trip_location_screen.dart';
 import '../services/booking_service.dart';
-import '../utils/rental_dates.dart';
 import '../utils/booking_fields.dart';
+import '../utils/rental_dates.dart';
 import '../widgets/condition_video_chips.dart';
-import '../../../core/widgets/dark_form_fields.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/widgets/app_feedback.dart';
-import '../../../data/car_repository.dart';
-import '../../../data/chauffeur_repository.dart';
 import '../widgets/edit_booking_panels.dart';
-import '../../trips/services/trip_service.dart';
-import '../../../core/motion/motion.dart';
+import '../widgets/extra_km_admin_panel.dart';
 
 class EditBookingScreen extends StatefulWidget {
   final String bookingId;

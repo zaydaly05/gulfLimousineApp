@@ -2,18 +2,18 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
-import '../services/traffic_violation_filter.dart';
-import '../services/traffic_violation_service.dart';
-import '../../bookings/utils/booking_fields.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/utils/live_refresh.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/language_picker.dart';
+import '../../../core/widgets/skeleton_list.dart';
+import '../../bookings/utils/booking_fields.dart';
+import '../services/traffic_violation_filter.dart';
+import '../services/traffic_violation_service.dart';
 import '../widgets/pick_rental_sheet.dart';
+import '../widgets/traffic_violations_admin_panel.dart';
 import '../widgets/violation_card.dart';
 import '../widgets/violations_header.dart';
-import '../widgets/traffic_violations_admin_panel.dart';
-import '../../../core/motion/motion.dart';
-import '../../../core/widgets/skeleton_list.dart';
 
 class TrafficViolationsScreen extends StatefulWidget {
   const TrafficViolationsScreen({super.key});

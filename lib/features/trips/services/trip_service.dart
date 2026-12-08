@@ -3,10 +3,10 @@ import 'dart:math' as math;
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../../../data/inbox_repository.dart';
-import '../../../core/l10n/notification_text.dart';
-import '../../../data/models/geo_location.dart';
 import '../../../core/errors/best_effort.dart';
+import '../../../core/l10n/notification_text.dart';
+import '../../../data/inbox_repository.dart';
+import '../../../data/models/geo_location.dart';
 import '../../bookings/services/booking_access.dart';
 
 /// A trip in progress: chauffeur and status notifications, live GPS

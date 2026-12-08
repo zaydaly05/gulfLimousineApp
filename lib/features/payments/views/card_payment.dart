@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/theme/app_theme.dart';
-import '../../../core/utils/safe_insets.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/safe_insets.dart';
 
 class CardPaymentScreen extends StatefulWidget {
   final double amount;

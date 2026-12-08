@@ -2,9 +2,9 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../data/payment_repository.dart';
 import '../../../../core/l10n/locale_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../data/payment_repository.dart';
 import '../../../bookings/utils/booking_fields.dart';
 import 'chart_parts.dart';
 

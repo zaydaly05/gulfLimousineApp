@@ -4,9 +4,9 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/l10n/locale_service.dart';
-import '../../bookings/utils/booking_fields.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../data/booking_repository.dart';
+import '../../bookings/utils/booking_fields.dart';
 
 /// Month labels for the charts' x axes ("Jan", "Feb", ...).
 final _monthFormat = DateFormat('MMM');

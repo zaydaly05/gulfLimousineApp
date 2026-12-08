@@ -5,13 +5,13 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/page_transitions.dart';
+import '../../../core/services/notification_service.dart';
 import '../../admin/views/admin_dashboard_screen.dart';
 import '../../home/views/dashboard_screen.dart';
 import '../views/complete_profile_screen.dart';
 import '../views/login_screen.dart';
-import '../../../core/services/notification_service.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/motion/page_transitions.dart';
 
 class AuthNavigation {
   static Future<Widget> homeForCurrentUser() async {

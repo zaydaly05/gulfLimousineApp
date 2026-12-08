@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
-import '../../profile/services/user_profile_service.dart';
 import '../../../core/widgets/app_feedback.dart';
-import '../widgets/auth_scaffold.dart';
 import '../../../data/auth_repository.dart';
+import '../../profile/services/user_profile_service.dart';
+import '../widgets/auth_scaffold.dart';
 
 /// Create an account with name, email and password.
 class SignUpScreen extends StatefulWidget {

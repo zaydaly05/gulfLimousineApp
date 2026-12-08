@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/locale_service.dart';
-import '../../../../core/utils/navigation.dart';
 import '../../../../core/motion/motion.dart';
+import '../../../../core/utils/navigation.dart';
 
 /// A row in a [DashboardSummaryPanel].
 class DashboardSummaryItem {

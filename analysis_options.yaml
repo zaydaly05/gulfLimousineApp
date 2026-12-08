@@ -48,6 +48,8 @@ linter:
     close_sinks: true
     empty_catches: true
     use_build_context_synchronously: true
+    # Imports in one predictable order: dart:, package:, then relative.
+    directives_ordering: true
 
 # Additional information about this file can be found at
 # https://dart.dev/guides/language/analysis-options

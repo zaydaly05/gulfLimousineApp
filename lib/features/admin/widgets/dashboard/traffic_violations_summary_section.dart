@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/locale_service.dart';
-import '../../../traffic_violations/views/traffic_violations_screen.dart';
 import '../../../traffic_violations/services/traffic_violation_service.dart';
+import '../../../traffic_violations/views/traffic_violations_screen.dart';
 import 'dashboard_summary_panel.dart';
 
 /// Unpaid traffic tickets: how many, how much, and the first few.

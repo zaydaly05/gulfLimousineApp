@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/services/app_config_service.dart';
-import '../utils/payment_validation.dart';
-import '../../../core/utils/safe_insets.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/widgets/app_feedback.dart';
 import '../../../core/errors/friendly_error.dart';
-import '../../../data/payment_repository.dart';
+import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/services/app_config_service.dart';
+import '../../../core/utils/safe_insets.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../data/payment_repository.dart';
+import '../utils/payment_validation.dart';
 
 /// Admin: switch each payment method on or off and set where manual
 /// transfers go. Saved to `config/payments`; checkout hides switched-off

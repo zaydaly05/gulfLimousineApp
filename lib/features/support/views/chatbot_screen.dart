@@ -3,15 +3,15 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/language_picker.dart';
+import '../../../data/auth_repository.dart';
 import '../models/chat_message.dart';
 import '../services/chatbot_service.dart';
 import '../services/gemini_chat_service.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/widgets/language_picker.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/app_feedback.dart';
-import '../../../data/auth_repository.dart';
-import '../../../core/motion/motion.dart';
 
 class ChatbotScreen extends StatefulWidget {
   final String? userName;
