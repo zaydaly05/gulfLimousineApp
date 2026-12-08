@@ -14,6 +14,7 @@ import '../widgets/empty_state.dart';
 import '../models/fleet.dart';
 import '../utils/safe_insets.dart';
 import '../widgets/app_feedback.dart';
+import '../data/car_repository.dart';
 
 class ManageCarsScreen extends StatefulWidget {
   const ManageCarsScreen({super.key});
@@ -26,7 +27,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
   final CloudinaryService cloudinary = CloudinaryService();
   // Created once, not in build(): rebuilding it on every setState would
   // reopen the Firestore listener and flash the loading spinner.
-  final _carsStream = FirebaseFirestore.instance.collection('cars').snapshots();
+  final _carsStream = CarRepository.instance.watchAll();
   bool isUploading = false;
 
   /// Delete car confirmation + delete image from Cloudinary
@@ -62,10 +63,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                 final messenger = ScaffoldMessenger.of(context);
                 try {
                   // Remove the car first so it never points at a deleted image.
-                  await FirebaseFirestore.instance
-                      .collection('cars')
-                      .doc(id)
-                      .delete();
+                  await CarRepository.instance.delete(id);
                 } catch (e) {
                   messenger.showError(e);
                   if (dialogContext.mounted) Navigator.pop(dialogContext);
@@ -98,7 +96,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
       final imageData = await cloudinary.uploadImage();
 
       if (imageData != null) {
-        await FirebaseFirestore.instance.collection('cars').doc(carId).update({
+        await CarRepository.instance.update(carId, {
           'image_url': imageData['secure_url'],
           'public_id': imageData['public_id'],
         });

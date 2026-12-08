@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/locale_service.dart';
@@ -9,6 +8,8 @@ import '../utils/live_refresh.dart';
 import '../theme/app_theme.dart';
 import '../widgets/empty_state.dart';
 import '../l10n/notification_text.dart';
+import '../data/auth_repository.dart';
+import '../data/user_repository.dart';
 
 class NotificationsInboxScreen extends StatefulWidget {
   const NotificationsInboxScreen({super.key});
@@ -22,17 +23,15 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
   // Streams are created once (late = on first use), not in build():
   // a rebuild (e.g. language change) would otherwise reopen the
   // Firestore listener and flash the loading spinner.
-  final _uid = FirebaseAuth.instance.currentUser?.uid;
-  late final _inbox = FirebaseFirestore.instance
-      .collection('users')
-      .doc(_uid)
-      .collection('notifications');
-  late final _notificationsStream = _inbox
-      .orderBy('createdAt', descending: true)
-      .limit(50)
-      .snapshots();
+  final _uid = AuthRepository.instance.currentUid;
+  late final _notificationsStream = UserRepository.instance.watchNotifications(
+    _uid!,
+    limit: _pageSize,
+  );
   // Unordered fallback, used only if the ordered query fails.
-  late final _unorderedNotificationsStream = _inbox.limit(50).snapshots();
+  late final _unorderedNotificationsStream = UserRepository.instance
+      .watchNotificationsUnordered(_uid!, limit: _pageSize);
+  static const _pageSize = 50;
 
   @override
   Widget build(BuildContext context) {

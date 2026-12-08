@@ -11,6 +11,8 @@ import '../utils/live_refresh.dart';
 import '../widgets/status_pill.dart';
 import '../l10n/content_labels.dart';
 import '../widgets/app_feedback.dart';
+import '../data/booking_repository.dart';
+import '../services/complimentary_rental_service.dart';
 
 class TrafficViolationsScreen extends StatefulWidget {
   const TrafficViolationsScreen({super.key});
@@ -427,13 +429,9 @@ class _PickRentalSheetState extends State<_PickRentalSheet> {
   late Stream<QuerySnapshot> _rentalsStream = _rentalsFor(sourceType);
 
   static Stream<QuerySnapshot> _rentalsFor(String sourceType) =>
-      FirebaseFirestore.instance
-          .collection(
-            sourceType == TrafficViolationService.sourceGift
-                ? 'complimentary_rentals'
-                : 'bookings',
-          )
-          .snapshots();
+      sourceType == TrafficViolationService.sourceGift
+      ? ComplimentaryRentalService.collection.snapshots()
+      : BookingRepository.instance.watchAll();
 
   @override
   Widget build(BuildContext context) {
