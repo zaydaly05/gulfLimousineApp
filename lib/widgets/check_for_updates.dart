@@ -110,7 +110,11 @@ mixin _UpdateCheck<T extends StatefulWidget> on State<T> {
       case UpdateOutcome.cancelled:
         return;
       case UpdateOutcome.upToDate:
-        messenger.showSuccess(context.t('upToDate', args: {'version': label}));
+        messenger.showSuccess(
+          label.isEmpty
+              ? context.t('upToDatePlain')
+              : context.t('upToDate', args: {'version': label}),
+        );
       case UpdateOutcome.started:
         messenger.showInfo(context.t('updateDownloading'));
       case UpdateOutcome.notTester:

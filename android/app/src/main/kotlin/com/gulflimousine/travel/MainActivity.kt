@@ -90,7 +90,10 @@ class MainActivity : FlutterFragmentActivity() {
     private fun outcomeFor(e: Exception): String {
         val status = (e as? FirebaseAppDistributionException)?.errorCode
         return when (status) {
-            Status.AUTHENTICATION_CANCELED, Status.INSTALLATION_CANCELED -> "cancelled"
+            Status.AUTHENTICATION_CANCELED,
+            Status.INSTALLATION_CANCELED,
+            // The tester left the sign-in page before finishing.
+            Status.HOST_ACTIVITY_INTERRUPTED -> "cancelled"
             Status.AUTHENTICATION_FAILURE -> "notTester"
             Status.NETWORK_FAILURE, Status.DOWNLOAD_FAILURE -> "network"
             Status.UPDATE_NOT_AVAILABLE -> "upToDate"
