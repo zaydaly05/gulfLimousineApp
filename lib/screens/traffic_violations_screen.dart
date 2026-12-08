@@ -2,7 +2,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../services/traffic_violation_service.dart';
-import '../widgets/admin_charts.dart';
+import '../utils/booking_fields.dart';
+import '../widgets/status_colors.dart';
 import '../widgets/traffic_violations_admin_panel.dart';
 
 import '../l10n/locale_service.dart';
@@ -11,6 +12,8 @@ import '../utils/live_refresh.dart';
 import '../widgets/status_pill.dart';
 import '../l10n/content_labels.dart';
 import '../widgets/app_feedback.dart';
+import '../data/booking_repository.dart';
+import '../services/complimentary_rental_service.dart';
 
 class TrafficViolationsScreen extends StatefulWidget {
   const TrafficViolationsScreen({super.key});
@@ -427,13 +430,9 @@ class _PickRentalSheetState extends State<_PickRentalSheet> {
   late Stream<QuerySnapshot> _rentalsStream = _rentalsFor(sourceType);
 
   static Stream<QuerySnapshot> _rentalsFor(String sourceType) =>
-      FirebaseFirestore.instance
-          .collection(
-            sourceType == TrafficViolationService.sourceGift
-                ? 'complimentary_rentals'
-                : 'bookings',
-          )
-          .snapshots();
+      sourceType == TrafficViolationService.sourceGift
+      ? ComplimentaryRentalService.collection.snapshots()
+      : BookingRepository.instance.watchAll();
 
   @override
   Widget build(BuildContext context) {

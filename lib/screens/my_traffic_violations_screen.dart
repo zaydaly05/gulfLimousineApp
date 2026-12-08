@@ -15,13 +15,14 @@ import '../theme/app_theme.dart';
 import '../l10n/content_labels.dart';
 import '../widgets/app_feedback.dart';
 import '../motion/page_transitions.dart';
+import '../data/auth_repository.dart';
 
 class MyTrafficViolationsScreen extends StatelessWidget {
   const MyTrafficViolationsScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final user = FirebaseAuth.instance.currentUser;
+    final user = AuthRepository.instance.currentUser;
     if (user == null) {
       return Scaffold(body: Center(child: Text(context.t('signInTickets'))));
     }

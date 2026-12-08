@@ -12,6 +12,7 @@ import 'payment_success_screen.dart';
 import '../l10n/locale_service.dart';
 import '../utils/friendly_error.dart';
 import '../motion/page_transitions.dart';
+import '../data/booking_repository.dart';
 
 /// Opens Paymob's hosted checkout for a booking and waits for the result.
 ///
@@ -46,10 +47,8 @@ class _PaymobCheckoutScreenState extends State<PaymobCheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    _bookingSub = FirebaseFirestore.instance
-        .collection('bookings')
-        .doc(widget.bookingId)
-        .snapshots()
+    _bookingSub = BookingRepository.instance
+        .watchOne(widget.bookingId)
         .listen(
           _onBooking,
           onError: (Object e) {

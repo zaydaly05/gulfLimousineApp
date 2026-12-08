@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../services/cloudinary_service.dart';
 import '../utils/image_decode.dart';
@@ -7,6 +6,7 @@ import '../models/fleet.dart';
 import '../widgets/fleet_colors_editor.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/car_repository.dart';
 
 class EditCarScreen extends StatefulWidget {
   final String carId;
@@ -108,18 +108,15 @@ class _EditCarScreenState extends State<EditCarScreen> {
     try {
       setState(() => isLoading = true);
 
-      await FirebaseFirestore.instance
-          .collection('cars')
-          .doc(widget.carId)
-          .update({
-            'name': nameController.text.trim(),
-            'name_ar': nameArController.text.trim(),
-            'brand': brandController.text.trim(),
-            'price_per_day': price,
-            'colors': [for (final c in _colors) c.toMap()],
-            'image_url': imageUrl,
-            'public_id': publicId,
-          });
+      await CarRepository.instance.update(widget.carId, {
+        'name': nameController.text.trim(),
+        'name_ar': nameArController.text.trim(),
+        'brand': brandController.text.trim(),
+        'price_per_day': price,
+        'colors': [for (final c in _colors) c.toMap()],
+        'image_url': imageUrl,
+        'public_id': publicId,
+      });
 
       await _deleteReplacedImage();
       if (mounted) Navigator.pop(context);

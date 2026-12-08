@@ -4,12 +4,13 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
 import '../models/geo_location.dart';
-import '../services/booking_service.dart';
 import 'map_location_picker.dart';
 import '../widgets/app_map.dart';
 import '../theme/app_theme.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/booking_repository.dart';
+import '../services/trip_service.dart';
 
 class UpdateTripLocationScreen extends StatelessWidget {
   final String bookingId;
@@ -22,7 +23,7 @@ class UpdateTripLocationScreen extends StatelessWidget {
   });
 
   Future<void> _setLocation(BuildContext context, LatLng point) async {
-    await BookingService.updateLiveLocation(
+    await TripService.updateLiveLocation(
       bookingId: bookingId,
       lat: point.latitude,
       lng: point.longitude,
@@ -53,7 +54,7 @@ class UpdateTripLocationScreen extends StatelessWidget {
       lng = 31.22;
     }
 
-    await BookingService.updateLiveLocation(
+    await TripService.updateLiveLocation(
       bookingId: bookingId,
       lat: lat,
       lng: lng,
@@ -79,10 +80,7 @@ class UpdateTripLocationScreen extends StatelessWidget {
         children: [
           Expanded(
             child: StreamBuilder<DocumentSnapshot>(
-              stream: FirebaseFirestore.instance
-                  .collection('bookings')
-                  .doc(bookingId)
-                  .snapshots(),
+              stream: BookingRepository.instance.watchOne(bookingId),
               builder: (context, snapshot) {
                 final data =
                     snapshot.data?.data() as Map<String, dynamic>? ??

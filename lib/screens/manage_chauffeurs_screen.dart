@@ -6,6 +6,7 @@ import '../widgets/language_picker.dart';
 import '../utils/live_refresh.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/app_feedback.dart';
+import '../data/chauffeur_repository.dart';
 
 class ManageChauffeursScreen extends StatefulWidget {
   const ManageChauffeursScreen({super.key});
@@ -18,9 +19,7 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
   // Streams are created once (late = on first use), not in build():
   // a rebuild (e.g. language change) would otherwise reopen the
   // Firestore listener and flash the loading spinner.
-  final _chauffeursStream = FirebaseFirestore.instance
-      .collection('chauffeurs')
-      .snapshots();
+  final _chauffeursStream = ChauffeurRepository.instance.watchAll();
 
   Future<void> _delete(BuildContext context, String id) async {
     final ok = await showDialog<bool>(
@@ -52,10 +51,7 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
     );
     if (ok != true) return;
     try {
-      await FirebaseFirestore.instance
-          .collection('chauffeurs')
-          .doc(id)
-          .delete();
+      await ChauffeurRepository.instance.delete(id);
     } catch (e) {
       if (context.mounted) ScaffoldMessenger.of(context).showError(e);
     }
@@ -138,14 +134,12 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
                         try {
                           if (id == null) {
                             payload['createdAt'] = FieldValue.serverTimestamp();
-                            await FirebaseFirestore.instance
-                                .collection('chauffeurs')
-                                .add(payload);
+                            await ChauffeurRepository.instance.add(payload);
                           } else {
-                            await FirebaseFirestore.instance
-                                .collection('chauffeurs')
-                                .doc(id)
-                                .update(payload);
+                            await ChauffeurRepository.instance.update(
+                              id,
+                              payload,
+                            );
                           }
                           if (dialogContext.mounted) {
                             Navigator.pop(dialogContext);

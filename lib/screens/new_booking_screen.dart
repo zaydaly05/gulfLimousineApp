@@ -8,6 +8,7 @@ import '../services/booking_service.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
 import '../utils/friendly_error.dart';
+import '../data/car_repository.dart';
 
 class NewBookingScreen extends StatefulWidget {
   const NewBookingScreen({super.key});
@@ -20,7 +21,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
   final _formKey = GlobalKey<FormState>();
   // Created once, not in build(): rebuilding it on every setState would
   // reopen the Firestore listener and flash the loading spinner.
-  final _carsStream = FirebaseFirestore.instance.collection('cars').snapshots();
+  final _carsStream = CarRepository.instance.watchAll();
 
   final name = TextEditingController();
   final email = TextEditingController();
