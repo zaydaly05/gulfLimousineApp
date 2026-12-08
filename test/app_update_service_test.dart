@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gulflimousine_travel/services/app_update_service.dart';
@@ -58,4 +60,27 @@ void main() {
     answer((_) async => throw PlatformException(code: 'boom'));
     expect(await service.currentVersion(), isNull);
   });
+
+  test('check sends the translated failure text to Android', () async {
+    Object? sent;
+    answer((call) async {
+      sent = call.arguments;
+      return 'started';
+    });
+    await service.checkAndUpdate(failedMessage: 'Update failed');
+    expect(sent, {'failedMessage': 'Update failed'});
+  });
+
+  test(
+    'a check that never answers gives failed after the time limit',
+    () async {
+      final never = Completer<Object?>();
+      answer((_) => never.future);
+      final quick = AppUpdateService(
+        supported: true,
+        timeLimit: const Duration(milliseconds: 20),
+      );
+      expect(await quick.checkAndUpdate(), UpdateOutcome.failed);
+    },
+  );
 }

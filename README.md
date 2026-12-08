@@ -87,6 +87,13 @@ debug key, which Google Play rejects.
 
 ### 3. Build the app bundle
 
+> **Before any store upload:** the app currently includes the Firebase App
+> Distribution SDK for the in-app "Check for updates" button (see
+> `docs/in-app-updates.md`). It adds the `REQUEST_INSTALL_PACKAGES` permission,
+> which Google Play restricts, and store apps must not update themselves.
+> Remove `firebase-appdistribution` from `android/app/build.gradle.kts` (or
+> move it into a tester-only flavor) and hide the button first.
+
 Google Play takes an Android App Bundle (`.aab`), not an APK:
 
 ```bash

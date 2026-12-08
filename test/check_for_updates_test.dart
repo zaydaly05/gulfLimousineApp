@@ -11,9 +11,11 @@ class _FakeService extends AppUpdateService {
   // Created on first use, inside the test's fake-async zone.
   late final Completer<UpdateOutcome> result = Completer<UpdateOutcome>();
   int calls = 0;
+  String? lastFailedMessage;
 
   @override
-  Future<UpdateOutcome> checkAndUpdate() {
+  Future<UpdateOutcome> checkAndUpdate({String? failedMessage}) {
+    lastFailedMessage = failedMessage;
     calls++;
     return result.future;
   }
@@ -126,6 +128,10 @@ void main() {
     expect(
       find.text("You're on the latest version (1.0.6 · 108)"),
       findsOneWidget,
+    );
+    expect(
+      service.lastFailedMessage,
+      "The update couldn't be installed. Try again",
     );
   });
 }
