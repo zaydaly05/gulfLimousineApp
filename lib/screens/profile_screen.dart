@@ -1,26 +1,24 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/foundation.dart';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:cached_network_image/cached_network_image.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-import '../services/account_deletion_service.dart';
-import '../services/cloudinary_service.dart';
-import '../services/auth_navigation.dart';
-import '../widgets/biometric_settings_tile.dart';
-import '../widgets/check_for_updates.dart';
-import '../widgets/language_picker.dart';
+import '../data/auth_repository.dart';
+import '../data/user_repository.dart';
 import '../l10n/locale_service.dart';
+import '../services/auth_navigation.dart';
+import '../services/cloudinary_service.dart';
 import '../services/user_profile_service.dart';
 import '../utils/image_decode.dart';
 import '../utils/safe_insets.dart';
 import '../widgets/app_feedback.dart';
-import '../data/auth_repository.dart';
-import '../data/user_repository.dart';
+import '../widgets/biometric_settings_tile.dart';
+import '../widgets/language_picker.dart';
+import '../widgets/profile/account_security_card.dart';
+import '../widgets/profile/profile_fields.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -130,6 +128,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) setState(() => _profileImage = bytes);
   }
 
+  /// Uploads a newly picked image, if any, and records its URL and
+  /// Cloudinary id in [updates]. Returns the URL, or null when nothing
+  /// was picked or the upload returned nothing.
+  Future<String?> _uploadInto(
+    Map<String, dynamic> updates,
+    Uint8List? bytes, {
+    required String filename,
+    required String urlField,
+    required String idField,
+  }) async {
+    if (bytes == null) return null;
+    final uploaded = await _cloudinary.uploadBytes(bytes, filename: filename);
+    if (uploaded == null) return null;
+    updates[urlField] = uploaded['secure_url'];
+    updates[idField] = uploaded['public_id'];
+    return uploaded['secure_url'] as String?;
+  }
+
   Future<void> _saveProfile() async {
     final user = _auth.currentUser;
     if (user == null) return;
@@ -143,40 +159,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
         'national_id': nationalIdController.text.trim(),
       };
 
-      if (_profileImage != null) {
-        final bytes = _profileImage!;
-        final uploaded = await _cloudinary.uploadBytes(
-          bytes,
-          filename: 'profile_${user.uid}.jpg',
-        );
-        if (uploaded != null) {
-          updates['profile_image_url'] = uploaded['secure_url'];
-          updates['profile_public_id'] = uploaded['public_id'];
-          _profileImageUrl = uploaded['secure_url'] as String?;
-        }
-      }
-
-      if (_nationalIdImage != null) {
-        final uploaded = await _cloudinary.uploadBytes(
-          _nationalIdImage!,
-          filename: 'national_id_${user.uid}.jpg',
-        );
-        if (uploaded != null) {
-          updates['national_id_url'] = uploaded['secure_url'];
-          updates['national_id_public_id'] = uploaded['public_id'];
-        }
-      }
-
-      if (_licenseIdImage != null) {
-        final uploaded = await _cloudinary.uploadBytes(
-          _licenseIdImage!,
-          filename: 'license_id_${user.uid}.jpg',
-        );
-        if (uploaded != null) {
-          updates['license_id_url'] = uploaded['secure_url'];
-          updates['license_id_public_id'] = uploaded['public_id'];
-        }
-      }
+      final profileUrl = await _uploadInto(
+        updates,
+        _profileImage,
+        filename: 'profile_${user.uid}.jpg',
+        urlField: 'profile_image_url',
+        idField: 'profile_public_id',
+      );
+      if (profileUrl != null) _profileImageUrl = profileUrl;
+      await _uploadInto(
+        updates,
+        _nationalIdImage,
+        filename: 'national_id_${user.uid}.jpg',
+        urlField: 'national_id_url',
+        idField: 'national_id_public_id',
+      );
+      await _uploadInto(
+        updates,
+        _licenseIdImage,
+        filename: 'license_id_${user.uid}.jpg',
+        urlField: 'license_id_url',
+        idField: 'license_id_public_id',
+      );
 
       await UserProfileService.update(user.uid, updates);
       final biometricOk = await _biometricKey.currentState?.commit() ?? true;
@@ -261,94 +265,46 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
               ),
               const SizedBox(height: 20),
-              _input(context.t('fullName'), nameController),
-              _input(
+              ProfileTextField(context.t('fullName'), nameController),
+              ProfileTextField(
                 context.t('email'),
                 emailController,
                 enabled: false,
                 ltr: true,
               ),
-              _input(context.t('phone'), phoneController, ltr: true),
-              _input(tr('nationalId'), nationalIdController, ltr: true),
-
-              const SizedBox(height: 24),
-              _sectionHeader(Icons.security, tr('securityPrivacy')),
-              const SizedBox(height: 12),
-              Card(
-                elevation: 0,
-                color: Colors.grey.shade100,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  children: [
-                    BiometricSettingsTile(
-                      key: _biometricKey,
-                      commitImmediately: false,
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(
-                        Icons.lock_reset,
-                        color: Colors.orange,
-                      ),
-                      title: Text(tr('changePassword')),
-                      subtitle: Text(tr('sendResetLinkToYour')),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: _sendPasswordReset,
-                    ),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(
-                        Icons.privacy_tip_outlined,
-                        color: Colors.orange,
-                      ),
-                      title: Text(tr('privacyPolicy')),
-                      subtitle: Text(tr('whatWeCollectAndWhy')),
-                      trailing: const Icon(Icons.open_in_new),
-                      onTap: _openPrivacyPolicy,
-                    ),
-                    const Divider(height: 1),
-                    const CheckForUpdatesTile(),
-                    const Divider(height: 1),
-                    ListTile(
-                      leading: const Icon(
-                        Icons.delete_forever_outlined,
-                        color: Colors.red,
-                      ),
-                      title: Text(
-                        tr('deleteAccount'),
-                        style: TextStyle(color: Colors.red),
-                      ),
-                      subtitle: Text(tr('permanentlyRemoveYourProfileAnd')),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: _deleting ? null : _confirmDeleteAccount,
-                    ),
-                  ],
-                ),
+              ProfileTextField(context.t('phone'), phoneController, ltr: true),
+              ProfileTextField(
+                tr('nationalId'),
+                nationalIdController,
+                ltr: true,
               ),
 
               const SizedBox(height: 24),
-              _sectionHeader(
+              ProfileSectionHeader(Icons.security, tr('securityPrivacy')),
+              const SizedBox(height: 12),
+              AccountSecurityCard(biometricKey: _biometricKey),
+
+              const SizedBox(height: 24),
+              ProfileSectionHeader(
                 Icons.document_scanner,
                 tr('verificationDocuments'),
               ),
               const SizedBox(height: 12),
-              _imagePreviewTile(
-                tr('nationalIdPhoto'),
-                _nationalIdImage,
-                _nationalIdImageUrl,
-                () => _pickImageForField(true),
+              DocumentPhotoTile(
+                label: tr('nationalIdPhoto'),
+                localFile: _nationalIdImage,
+                remoteUrl: _nationalIdImageUrl,
+                onTap: () => _pickImageForField(true),
               ),
               const SizedBox(height: 14),
-              _imagePreviewTile(
-                tr('driverLicensePhoto'),
-                _licenseIdImage,
-                _licenseIdImageUrl,
-                () => _pickImageForField(false),
+              DocumentPhotoTile(
+                label: tr('driverLicensePhoto'),
+                localFile: _licenseIdImage,
+                remoteUrl: _licenseIdImageUrl,
+                onTap: () => _pickImageForField(false),
               ),
               const SizedBox(height: 24),
-              _sectionHeader(Icons.language, tr('regionalSettings')),
+              ProfileSectionHeader(Icons.language, tr('regionalSettings')),
               const SizedBox(height: 12),
               const LanguagePicker(),
               const SizedBox(height: 32),
@@ -391,197 +347,5 @@ class _ProfileScreenState extends State<ProfileScreen> {
         _licenseIdImage = bytes;
       }
     });
-  }
-
-  static final _privacyPolicyUrl = Uri.parse(
-    'https://gulf-limousine-travel-1d4c7.web.app/privacy.html',
-  );
-
-  void _openPrivacyPolicy() {
-    unawaited(
-      launchUrl(
-        _privacyPolicyUrl,
-        mode: LaunchMode.externalApplication,
-      ).catchError((Object e) {
-        debugPrint('Could not open privacy policy: $e');
-        return false;
-      }),
-    );
-  }
-
-  bool _deleting = false;
-
-  Future<void> _confirmDeleteAccount() async {
-    final passwordController = TextEditingController();
-    final needsPassword = AccountDeletionService.usesPassword;
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(tr('deleteYourAccount')),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(tr('thisPermanentlyDeletesYourProfile')),
-              if (needsPassword) ...[
-                const SizedBox(height: 16),
-                TextField(
-                  controller: passwordController,
-                  obscureText: true,
-                  autofocus: true,
-                  decoration: InputDecoration(
-                    labelText: tr('enterYourPasswordToConfirm'),
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(tr('cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: Text(tr('delete')),
-          ),
-        ],
-      ),
-    );
-    final password = passwordController.text;
-    passwordController.dispose();
-    if (confirmed != true || !mounted) return;
-
-    final messenger = ScaffoldMessenger.of(context);
-    setState(() => _deleting = true);
-    try {
-      await AccountDeletionService.reauthenticate(password: password);
-      await AccountDeletionService.deleteAccount();
-      messenger.showInfo(tr('yourAccountHasBeenDeleted'));
-      if (!mounted) return;
-      await AuthNavigation.signOut(context);
-    } on AccountDeletionException catch (e) {
-      messenger.showError(e);
-    } finally {
-      if (mounted) setState(() => _deleting = false);
-    }
-  }
-
-  Future<void> _sendPasswordReset() async {
-    final email = _auth.currentUser?.email;
-    if (email == null) return;
-
-    try {
-      await _auth.sendPasswordReset(email);
-      if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSuccess(tr('passwordResetEmailSentTo', args: {'email': email}));
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showError(e);
-    }
-  }
-
-  Widget _sectionHeader(IconData icon, String title) {
-    return Row(
-      children: [
-        Icon(icon, size: 20, color: Colors.orange),
-        const SizedBox(width: 8),
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.bold,
-            letterSpacing: 0.5,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _imagePreviewTile(
-    String label,
-    Uint8List? localFile,
-    String? remoteUrl,
-    VoidCallback onTap,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        Semantics(
-          button: true,
-          label: label,
-          child: GestureDetector(
-            onTap: onTap,
-            child: Container(
-              height: 120,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: Colors.grey.shade200,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: Colors.grey.shade400),
-              ),
-              child: localFile != null
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Image.memory(
-                        localFile,
-                        fit: BoxFit.cover,
-                        excludeFromSemantics: true,
-                      ),
-                    )
-                  : (remoteUrl != null && remoteUrl.isNotEmpty)
-                  ? ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      // Inside a labelled button; no separate image node.
-                      child: ExcludeSemantics(
-                        child: CachedNetworkImage(
-                          imageUrl: remoteUrl,
-                          memCacheWidth: screenDecodeWidth(context),
-                          fit: BoxFit.cover,
-                          placeholder: (context, url) =>
-                              const Center(child: CircularProgressIndicator()),
-                          // Without this a failed load spins forever.
-                          errorWidget: (context, url, error) => const Center(
-                            child: Icon(Icons.broken_image, color: Colors.grey),
-                          ),
-                        ),
-                      ),
-                    )
-                  : const Center(
-                      child: Icon(Icons.add_a_photo, color: Colors.grey),
-                    ),
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _input(
-    String label,
-    TextEditingController controller, {
-    bool enabled = true,
-    bool ltr = false,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 14),
-      child: TextField(
-        controller: controller,
-        enabled: enabled,
-        // Emails, phone and ID numbers read left to right in Arabic too.
-        textDirection: ltr ? TextDirection.ltr : null,
-        decoration: InputDecoration(
-          labelText: label,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-        ),
-      ),
-    );
   }
 }
