@@ -10,6 +10,7 @@ import '../utils/safe_insets.dart';
 import '../l10n/locale_service.dart';
 import '../utils/friendly_error.dart';
 import '../services/rental_inspection_service.dart';
+import '../motion/motion.dart';
 
 enum ConditionCaptureMode { pickup, returnMode }
 
@@ -156,7 +157,7 @@ class _CarConditionCaptureScreenState extends State<CarConditionCaptureScreen> {
       appBar: AppBar(title: Text(_title)),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(16).withSafeBottom(context),
-        child: Column(
+        child: EntranceCascade(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(

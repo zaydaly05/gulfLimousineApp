@@ -8,6 +8,7 @@ import '../widgets/fleet_colors_editor.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
 import '../data/car_repository.dart';
+import '../motion/motion.dart';
 
 class AddCarScreen extends StatefulWidget {
   const AddCarScreen({super.key});
@@ -140,7 +141,7 @@ class _AddCarScreenState extends State<AddCarScreen> {
         child: Form(
           key: _formKey,
           child: ListView(
-            children: [
+            children: cascadeIn([
               /// 🖼 IMAGE UPLOAD
               Semantics(
                 button: true,
@@ -241,7 +242,7 @@ class _AddCarScreenState extends State<AddCarScreen> {
                       )
                     : Text(tr('addCar')),
               ),
-            ],
+            ]),
           ),
         ),
       ),

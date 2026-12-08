@@ -249,7 +249,7 @@ class _BookingPageState extends State<BookingPage> {
         padding: EdgeInsets.only(
           bottom: MediaQuery.paddingOf(context).bottom + 20,
         ),
-        child: Column(
+        child: EntranceCascade(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             CarPhoto(imageUrl: widget.car['imageUrl']?.toString(), height: 200),

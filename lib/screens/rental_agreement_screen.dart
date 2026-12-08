@@ -4,6 +4,7 @@ import '../services/booking_service.dart';
 import '../utils/safe_insets.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../motion/motion.dart';
 
 class RentalAgreementScreen extends StatefulWidget {
   final String? bookingId;
@@ -70,7 +71,7 @@ class _RentalAgreementScreenState extends State<RentalAgreementScreen> {
       ),
       body: SingleChildScrollView(
         padding: EdgeInsets.all(20).withSafeBottom(context),
-        child: Column(
+        child: EntranceCascade(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(

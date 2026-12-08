@@ -176,4 +176,23 @@ void main() {
       expect(column.crossAxisAlignment, CrossAxisAlignment.stretch);
     });
   });
+
+  testWidgets('cascadeIn wraps each child for any list, e.g. a ListView', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        SizedBox(
+          height: 300,
+          child: ListView(children: cascadeIn(const [Text('A'), Text('B')])),
+        ),
+      ),
+    );
+    final items = tester
+        .widgetList<FadeSlideIn>(find.byType(FadeSlideIn))
+        .toList();
+    expect(items.map((f) => f.index), [0, 1]);
+    await tester.pumpAndSettle();
+    expect(find.text('B'), findsOneWidget);
+  });
 }

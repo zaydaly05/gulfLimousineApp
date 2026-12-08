@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../l10n/locale_service.dart';
 import '../services/link_launcher.dart';
 import '../theme/app_theme.dart';
+import '../motion/motion.dart';
 
 class ContactScreen extends StatelessWidget {
   const ContactScreen({super.key});
@@ -90,7 +91,7 @@ class ContactScreen extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 30),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
+                children: cascadeIn([
                   // Welcome Message
                   Text(
                     context.t('weLoveHear'),
@@ -274,7 +275,7 @@ class ContactScreen extends StatelessWidget {
                   ),
 
                   const SizedBox(height: 60),
-                ],
+                ]),
               ),
             ),
           ),

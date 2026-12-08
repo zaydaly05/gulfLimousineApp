@@ -11,6 +11,7 @@ import '../theme/app_theme.dart';
 import '../utils/payment_validation.dart';
 import '../utils/safe_insets.dart';
 import '../l10n/locale_service.dart';
+import '../motion/motion.dart';
 
 /// Pay by InstaPay transfer to the business's InstaPay address.
 ///
@@ -99,7 +100,7 @@ class _InstaPayScreenState extends State<InstaPayScreen> {
         padding: EdgeInsets.all(24).withSafeBottom(context),
         child: Form(
           key: _formKey,
-          child: Column(
+          child: EntranceCascade(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
