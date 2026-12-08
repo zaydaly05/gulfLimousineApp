@@ -103,6 +103,11 @@ jobs:
           fi
           flutter build apk --release --build-number=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT)) "${defines[@]}"
 
+      - name: Check update screens have a theme
+        run: >-
+          python3 tool/check_update_activity_themes.py
+          build/app/intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml
+
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
