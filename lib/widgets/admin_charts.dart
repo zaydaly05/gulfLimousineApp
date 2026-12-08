@@ -3,6 +3,9 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
+import '../data/booking_repository.dart';
+import '../data/car_repository.dart';
+import '../data/payment_repository.dart';
 import '../utils/booking_fields.dart';
 import '../theme/app_theme.dart';
 import '../l10n/locale_service.dart';
@@ -18,9 +21,7 @@ String _monthlySummary(Map<String, String> monthly) =>
     monthly.entries.map((e) => '${e.key}: ${e.value}').join(', ');
 
 class AdminAnalyticsSection extends StatelessWidget {
-  final FirebaseFirestore firestore;
-
-  const AdminAnalyticsSection({super.key, required this.firestore});
+  const AdminAnalyticsSection({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +33,7 @@ class AdminAnalyticsSection extends StatelessWidget {
           style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
-        RepaintBoundary(child: RevenueTrendChart(firestore: firestore)),
+        RepaintBoundary(child: const RevenueTrendChart()),
         const SizedBox(height: 16),
         // Side-by-side cards share one height. Safe with IntrinsicHeight
         // because each chart sits in a fixed-height box.
@@ -41,21 +42,17 @@ class AdminAnalyticsSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Expanded(
-                child: RepaintBoundary(
-                  child: BookingStatusChart(firestore: firestore),
-                ),
+                child: RepaintBoundary(child: const BookingStatusChart()),
               ),
               const SizedBox(width: 12),
               Expanded(
-                child: RepaintBoundary(
-                  child: FleetAvailabilityChart(firestore: firestore),
-                ),
+                child: RepaintBoundary(child: const FleetAvailabilityChart()),
               ),
             ],
           ),
         ),
         const SizedBox(height: 16),
-        RepaintBoundary(child: MonthlyBookingsChart(firestore: firestore)),
+        RepaintBoundary(child: const MonthlyBookingsChart()),
       ],
     );
   }
@@ -127,15 +124,12 @@ class _ChartCard extends StatelessWidget {
 }
 
 class RevenueTrendChart extends StatelessWidget {
-  final FirebaseFirestore firestore;
-
-  const RevenueTrendChart({super.key, required this.firestore});
+  const RevenueTrendChart({super.key});
 
   @override
   Widget build(BuildContext context) {
     return _CollectionStream(
-      firestore: firestore,
-      collection: 'payments',
+      open: PaymentRepository.instance.watchAll,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return _ChartCard(
@@ -271,9 +265,7 @@ class RevenueTrendChart extends StatelessWidget {
 }
 
 class BookingStatusChart extends StatelessWidget {
-  final FirebaseFirestore firestore;
-
-  const BookingStatusChart({super.key, required this.firestore});
+  const BookingStatusChart({super.key});
 
   static const _colors = [
     AppTheme.accent,
@@ -287,8 +279,7 @@ class BookingStatusChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return _CollectionStream(
-      firestore: firestore,
-      collection: 'bookings',
+      open: BookingRepository.instance.watchAll,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return _ChartCard(
@@ -370,15 +361,12 @@ class BookingStatusChart extends StatelessWidget {
 }
 
 class FleetAvailabilityChart extends StatelessWidget {
-  final FirebaseFirestore firestore;
-
-  const FleetAvailabilityChart({super.key, required this.firestore});
+  const FleetAvailabilityChart({super.key});
 
   @override
   Widget build(BuildContext context) {
     return _CollectionStream(
-      firestore: firestore,
-      collection: 'cars',
+      open: CarRepository.instance.watchAll,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return _ChartCard(
@@ -453,15 +441,12 @@ class FleetAvailabilityChart extends StatelessWidget {
 }
 
 class MonthlyBookingsChart extends StatelessWidget {
-  final FirebaseFirestore firestore;
-
-  const MonthlyBookingsChart({super.key, required this.firestore});
+  const MonthlyBookingsChart({super.key});
 
   @override
   Widget build(BuildContext context) {
     return _CollectionStream(
-      firestore: firestore,
-      collection: 'bookings',
+      open: BookingRepository.instance.watchAll,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return _ChartCard(
@@ -645,14 +630,10 @@ class _EmptyChart extends StatelessWidget {
 /// rebuild: a new stream in build() resets the StreamBuilder to "waiting"
 /// and flashes the spinner (e.g. on a language switch).
 class _CollectionStream extends StatefulWidget {
-  const _CollectionStream({
-    required this.firestore,
-    required this.collection,
-    required this.builder,
-  });
+  const _CollectionStream({required this.open, required this.builder});
 
-  final FirebaseFirestore firestore;
-  final String collection;
+  /// Opens the live query, e.g. `CarRepository.instance.watchAll`.
+  final Stream<QuerySnapshot> Function() open;
   final AsyncWidgetBuilder<QuerySnapshot> builder;
 
   @override
@@ -660,19 +641,7 @@ class _CollectionStream extends StatefulWidget {
 }
 
 class _CollectionStreamState extends State<_CollectionStream> {
-  late Stream<QuerySnapshot> _stream = _open();
-
-  Stream<QuerySnapshot> _open() =>
-      widget.firestore.collection(widget.collection).snapshots();
-
-  @override
-  void didUpdateWidget(_CollectionStream oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.firestore != widget.firestore ||
-        oldWidget.collection != widget.collection) {
-      _stream = _open();
-    }
-  }
+  late final Stream<QuerySnapshot> _stream = widget.open();
 
   @override
   Widget build(BuildContext context) =>

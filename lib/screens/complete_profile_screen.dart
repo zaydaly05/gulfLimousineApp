@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
 import '../services/cloudinary_service.dart';
 import '../services/auth_navigation.dart';
@@ -10,6 +9,7 @@ import '../services/user_profile_service.dart';
 import '../utils/safe_insets.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/auth_repository.dart';
 
 class CompleteProfileScreen extends StatefulWidget {
   const CompleteProfileScreen({super.key});
@@ -65,7 +65,7 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
 
     setState(() => _isLoading = true);
     try {
-      final user = FirebaseAuth.instance.currentUser;
+      final user = AuthRepository.instance.currentUser;
       if (user == null) throw Exception(tr('notSignedIn'));
 
       // Upload images to Cloudinary

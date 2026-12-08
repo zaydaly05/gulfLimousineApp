@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -20,6 +19,8 @@ import '../services/user_profile_service.dart';
 import '../utils/image_decode.dart';
 import '../utils/safe_insets.dart';
 import '../widgets/app_feedback.dart';
+import '../data/auth_repository.dart';
+import '../data/user_repository.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -47,8 +48,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final ImagePicker _picker = ImagePicker();
   final _cloudinary = CloudinaryService();
 
-  final _auth = FirebaseAuth.instance;
-  final _firestore = FirebaseFirestore.instance;
+  final _auth = AuthRepository.instance;
 
   bool _isLoading = true;
   bool _saving = false;
@@ -78,7 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     final DocumentSnapshot<Map<String, dynamic>> doc;
     try {
-      doc = await _firestore.collection('users').doc(user.uid).get();
+      doc = await UserRepository.instance.getProfile(user.uid);
     } catch (e) {
       debugPrint('Could not load profile: $e');
       if (mounted) setState(() => _isLoading = false);
@@ -476,7 +476,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (email == null) return;
 
     try {
-      await _auth.sendPasswordResetEmail(email: email);
+      await _auth.sendPasswordReset(email);
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSuccess(tr('passwordResetEmailSentTo', args: {'email': email}));

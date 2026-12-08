@@ -11,6 +11,7 @@ import '../widgets/empty_state.dart';
 import '../utils/safe_insets.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/status_pill.dart';
+import '../data/payment_repository.dart';
 
 class ViewPaymentsScreen extends StatefulWidget {
   const ViewPaymentsScreen({super.key});
@@ -23,10 +24,7 @@ class _ViewPaymentsScreenState extends State<ViewPaymentsScreen> {
   // Streams are created once (late = on first use), not in build():
   // a rebuild (e.g. language change) would otherwise reopen the
   // Firestore listener and flash the loading spinner.
-  final _paymentsStream = FirebaseFirestore.instance
-      .collection('payments')
-      .orderBy('payment_date', descending: true)
-      .snapshots();
+  final _paymentsStream = PaymentRepository.instance.watchNewestFirst();
 
   @override
   Widget build(BuildContext context) {

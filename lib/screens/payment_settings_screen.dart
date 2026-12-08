@@ -9,6 +9,7 @@ import '../utils/safe_insets.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
 import '../utils/friendly_error.dart';
+import '../data/payment_repository.dart';
 
 /// Admin: switch each payment method on or off and set where manual
 /// transfers go. Saved to `config/payments`; checkout hides switched-off
@@ -34,7 +35,7 @@ class _PaymentSettingsScreenState extends State<PaymentSettingsScreen> {
     'cash': ('cashPickup', 'cashCollectedHint', Icons.money),
   };
 
-  final _doc = FirebaseFirestore.instance.collection('config').doc('payments');
+  final _doc = PaymentRepository.instance.settings;
   final _formKey = GlobalKey<FormState>();
   final _instapay = TextEditingController();
   final _wallet = TextEditingController();

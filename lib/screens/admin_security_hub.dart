@@ -13,6 +13,7 @@ import '../models/geo_location.dart';
 import '../widgets/app_map.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/booking_repository.dart';
 
 class AdminSecurityHub extends StatefulWidget {
   const AdminSecurityHub({super.key});
@@ -23,10 +24,7 @@ class AdminSecurityHub extends StatefulWidget {
 
 class _AdminSecurityHubState extends State<AdminSecurityHub> {
   final MapController _mapController = MapController();
-  final _activeTripsStream = FirebaseFirestore.instance
-      .collection('bookings')
-      .where('tripStatus', isEqualTo: 'in_progress')
-      .snapshots();
+  final _activeTripsStream = BookingRepository.instance.watchActiveTrips();
 
   @override
   void dispose() {
