@@ -460,7 +460,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       await AccountDeletionService.deleteAccount();
       messenger.showInfo(tr('yourAccountHasBeenDeleted'));
       if (!mounted) return;
-      await AuthNavigation.signOut(context, autoPromptBiometrics: false);
+      await AuthNavigation.signOut(context);
     } on AccountDeletionException catch (e) {
       messenger.showError(e);
     } finally {
