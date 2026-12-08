@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../l10n/locale_service.dart';
+import '../motion/motion.dart';
 import '../services/notification_service.dart';
 import '../utils/live_refresh.dart';
 import '../widgets/admin_charts/admin_analytics_section.dart';
@@ -62,8 +63,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             16,
             24 + MediaQuery.viewPaddingOf(context).bottom,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: EntranceCascade(
             children: [
               Text(
                 context.t('dashboardOverview'),

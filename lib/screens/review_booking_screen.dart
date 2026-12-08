@@ -4,6 +4,7 @@ import '../services/review_service.dart';
 import '../theme/app_theme.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../motion/motion.dart';
 
 class ReviewBookingScreen extends StatefulWidget {
   final String bookingId;
@@ -67,7 +68,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+          children: cascadeIn([
             Text(
               car,
               style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
@@ -112,7 +113,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
                     : Text(tr('submitReview')),
               ),
             ),
-          ],
+          ]),
         ),
       ),
     );
