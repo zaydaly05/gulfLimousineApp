@@ -13,6 +13,7 @@ import '../services/account_deletion_service.dart';
 import '../services/cloudinary_service.dart';
 import '../services/auth_navigation.dart';
 import '../widgets/biometric_settings_tile.dart';
+import '../widgets/check_for_updates.dart';
 import '../widgets/language_picker.dart';
 import '../l10n/locale_service.dart';
 import '../services/user_profile_service.dart';
@@ -307,6 +308,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       trailing: const Icon(Icons.open_in_new),
                       onTap: _openPrivacyPolicy,
                     ),
+                    const Divider(height: 1),
+                    const CheckForUpdatesTile(),
                     const Divider(height: 1),
                     ListTile(
                       leading: const Icon(

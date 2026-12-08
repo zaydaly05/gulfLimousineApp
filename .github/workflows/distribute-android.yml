@@ -1,29 +1,34 @@
 # Builds the Android app and sends it to testers through Firebase App
-# Distribution. Testers get an email with a link to install it.
+# Distribution. Testers get an email, and the app's "Check for updates"
+# button (Profile screen / admin app bar) installs the new build.
 #
-# Run it from Actions > "Send Android build to testers" > Run workflow, and
-# enter the testers' emails (comma-separated). The repo is public, so
-# emails are never written into this file; they are masked in the logs.
+# Runs on every push to main, sending to the Firebase tester group(s) in the
+# repo variable FIREBASE_TESTER_GROUPS. It can also be run by hand from
+# Actions > "Send Android build to testers" with extra tester emails. The repo
+# is public, so emails are never written into this file; they are masked in
+# the logs. Each build's number is 100 + the run number, so it always goes up.
 #
-# Setup (once):
-#   1. Google Cloud console > IAM, project gulf-limousine-travel-1d4c7:
-#      give the service account behind FIREBASE_DEPLOY_SERVICE_ACCOUNT the
-#      role "Firebase App Distribution Admin" (it already deploys rules).
-#   2. Optional, recommended: sign with the real upload key, so Google
-#      sign-in works for testers (Firebase knows that key's SHA-1, not the
-#      CI machine's debug key). Add these Actions secrets:
+# Setup (once) -- step by step in docs/in-app-updates.md:
+#   1. FIREBASE_DEPLOY_SERVICE_ACCOUNT secret: a service-account JSON with the
+#      role "Firebase App Distribution Admin" on gulf-limousine-travel-1d4c7.
+#   2. Signing key (required): every build must be signed with the same key,
+#      or Android refuses to install it over the app testers already have.
 #        ANDROID_KEYSTORE_BASE64  base64 of the .jks/.keystore file
 #        ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD
-#      Without them the build is signed with a throwaway debug key.
-#   3. Optional: GEMINI_API_KEY secret, for the in-app assistant.
+#   3. Repo variable FIREBASE_TESTER_GROUPS, e.g. "testers" (group aliases
+#      from Firebase console > App Distribution > Testers & Groups).
+#   4. Optional: GEMINI_API_KEY secret, for the in-app assistant.
 name: Send Android build to testers
 
 on:
+  push:
+    branches: [main]
+    paths-ignore: ['docs/**', '**/*.md']
   workflow_dispatch:
     inputs:
       testers:
-        description: Tester emails, comma-separated
-        required: true
+        description: Extra tester emails, comma-separated (optional)
+        required: false
         type: string
       release_notes:
         description: What to test in this build
@@ -67,7 +72,7 @@ jobs:
           cache: true
       - run: flutter pub get
 
-      - name: Release signing key (if provided)
+      - name: Release signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
@@ -75,8 +80,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "::warning::No ANDROID_KEYSTORE_BASE64 secret: the build is debug-signed, so Google sign-in may not work for testers."
-            exit 0
+            echo "::error::Secret ANDROID_KEYSTORE_BASE64 is not set. Builds must use the same signing key every time, or they won't install over the testers' app (see docs/in-app-updates.md)."
+            exit 1
           fi
           keystore="$RUNNER_TEMP/upload.keystore"
           printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$keystore"
@@ -95,7 +100,7 @@ jobs:
           if [ -n "$GEMINI_API_KEY" ]; then
             defines+=("--dart-define=GEMINI_API_KEY=$GEMINI_API_KEY")
           fi
-          flutter build apk --release "${defines[@]}"
+          flutter build apk --release --build-number=$((100 + GITHUB_RUN_NUMBER)) "${defines[@]}"
 
       - uses: actions/setup-node@v4
         with:
@@ -111,8 +116,24 @@ jobs:
         env:
           SERVICE_ACCOUNT: ${{ secrets.FIREBASE_DEPLOY_SERVICE_ACCOUNT }}
           TESTERS: ${{ inputs.testers }}
+          TESTER_GROUPS: ${{ vars.FIREBASE_TESTER_GROUPS }}
           RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
+          recipients=()
+          [ -n "$TESTER_GROUPS" ] && recipients+=(--groups "$TESTER_GROUPS")
+          [ -n "$TESTERS" ] && recipients+=(--testers "$TESTERS")
+          if [ ${#recipients[@]} -eq 0 ]; then
+            echo "::error::No recipients: set the repo variable FIREBASE_TESTER_GROUPS (see docs/in-app-updates.md) or enter tester emails."
+            exit 1
+          fi
+          notes="$RELEASE_NOTES"
+          if [ -z "$notes" ]; then
+            # On a merge, the PR title is the first line of the commit body.
+            notes="$(git log -1 --pretty=%s)"
+            case "$notes" in
+              "Merge pull request"*) notes="$(git log -1 --pretty=%b | head -n 1)" ;;
+            esac
+          fi
           if [ -z "$SERVICE_ACCOUNT" ]; then
             echo "::error::Secret FIREBASE_DEPLOY_SERVICE_ACCOUNT is not set (see the setup notes at the top of this workflow)."
             exit 1
@@ -125,6 +146,6 @@ jobs:
             firestore_tests/node_modules/.bin/firebase appdistribution:distribute \
               build/app/outputs/flutter-apk/app-release.apk \
               --app 1:671779610901:android:fedb3bca0326c8ce83491c \
-              --testers "$TESTERS" \
-              --release-notes "$RELEASE_NOTES ($(git rev-parse --short HEAD))" \
+              "${recipients[@]}" \
+              --release-notes "$notes ($(git rev-parse --short HEAD))" \
               --project gulf-limousine-travel-1d4c7

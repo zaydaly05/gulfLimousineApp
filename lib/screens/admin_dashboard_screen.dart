@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../widgets/check_for_updates.dart';
+
 // ADMIN PAGES
 import 'manage_cars_screen.dart';
 import 'manage_users.dart';
@@ -78,6 +80,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           ),
         ),
         actions: const [
+          CheckForUpdatesButton(),
           LanguageToggleButton(dark: true, showText: false),
           SizedBox(width: 4),
         ],
