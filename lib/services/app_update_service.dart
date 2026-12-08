@@ -1,0 +1,58 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+
+/// What happened when the user asked to update.
+enum UpdateOutcome { started, upToDate, notTester, network, cancelled, failed }
+
+/// The installed app's version, e.g. `1.0.6 · 108`.
+class AppVersion {
+  const AppVersion(this.name, this.code);
+  final String name;
+  final int code;
+  String get label => '$name · $code';
+}
+
+/// Talks to the Android side, which uses Firebase App Distribution to find,
+/// download and install the newest build sent to invited testers.
+class AppUpdateService {
+  AppUpdateService({MethodChannel? channel, bool? supported})
+    : _channel = channel ?? const MethodChannel('gulf/app_update'),
+      _supported = supported;
+
+  @visibleForTesting
+  static AppUpdateService instance = AppUpdateService();
+
+  final MethodChannel _channel;
+  final bool? _supported;
+
+  /// Only Android builds are sent to testers, so only Android can update.
+  bool get isSupported =>
+      _supported ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+
+  Future<UpdateOutcome> checkAndUpdate() async {
+    try {
+      final answer = await _channel.invokeMethod<String>('check');
+      return UpdateOutcome.values.firstWhere(
+        (o) => o.name == answer,
+        orElse: () => UpdateOutcome.failed,
+      );
+    } catch (e) {
+      debugPrint('Update check failed: $e');
+      return UpdateOutcome.failed;
+    }
+  }
+
+  Future<AppVersion?> currentVersion() async {
+    try {
+      final info = await _channel.invokeMapMethod<String, Object?>(
+        'currentVersion',
+      );
+      final name = info?['name'];
+      final code = info?['code'];
+      if (name is! String || code is! int) return null;
+      return AppVersion(name, code);
+    } catch (_) {
+      return null;
+    }
+  }
+}
