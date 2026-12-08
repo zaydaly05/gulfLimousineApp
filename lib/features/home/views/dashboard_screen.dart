@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
@@ -11,8 +10,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/image_decode.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/language_picker.dart';
-import '../../../data/auth_repository.dart';
-import '../../../data/user_repository.dart';
 import '../../auth/services/auth_navigation.dart';
 import '../../auth/views/complete_profile_screen.dart';
 import '../../bookings/views/my_bookings_screen.dart';
@@ -23,6 +20,7 @@ import '../../profile/views/profile_screen.dart';
 import '../../support/views/chatbot_screen.dart';
 import '../../support/views/contact_screen.dart';
 import '../../traffic_violations/views/my_traffic_violations_screen.dart';
+import '../view_models/home_view_model.dart';
 import '../widgets/customer_dashboard_sections.dart';
 import '../widgets/user_charts.dart';
 
@@ -34,10 +32,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
-  final _auth = AuthRepository.instance;
-
-  String _userName = tr('guest');
-  String? _profileImageUrl;
+  final _vm = HomeViewModel();
 
   @override
   void initState() {
@@ -46,37 +41,22 @@ class _DashboardScreenState extends State<DashboardScreen> {
     unawaited(NotificationService.instance.initialize());
   }
 
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
+
   Future<void> _loadUserData() async {
-    final user = _auth.currentUser;
-    if (user == null) return;
-    final DocumentSnapshot<Map<String, dynamic>> doc;
-    try {
-      doc = await UserRepository.instance.getProfile(user.uid);
-    } catch (e) {
-      debugPrint('Could not load profile: $e');
-      return;
-    }
-    if (!mounted) return;
-
-    final data = doc.data();
-    if (data != null) {
-      final role = data['role']?.toString() ?? 'user';
-      final completed = data['profile_completed'] == true;
-
-      if (role != 'admin' && !completed) {
-        Navigator.pushAndRemoveUntil(
-          context,
-          fadeThroughRoute((_) => const CompleteProfileScreen()),
-          (route) => false,
-        );
-        return;
-      }
-    }
-
-    setState(() {
-      _userName = data?['name'] ?? user.displayName ?? context.t('guest');
-      _profileImageUrl = data?['profile_image_url'] as String?;
-    });
+    final mustCompleteProfile = await _vm.load();
+    if (!mustCompleteProfile || !mounted) return;
+    unawaited(
+      Navigator.pushAndRemoveUntil(
+        context,
+        fadeThroughRoute((_) => const CompleteProfileScreen()),
+        (route) => false,
+      ),
+    );
   }
 
   Future<void> _openProfile() async {
@@ -90,7 +70,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<void> _openChatbot() async {
     await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => ChatbotScreen(userName: _userName)),
+      MaterialPageRoute(builder: (_) => ChatbotScreen(userName: _vm.name)),
     );
   }
 
@@ -118,9 +98,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final user = _auth.currentUser;
-    final email = user?.email ?? '';
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) => _page(context),
+    );
+  }
 
+  Widget _page(BuildContext context) {
+    final email = _vm.email;
     return Scaffold(
       appBar: AppBar(
         title: Text(context.t('appName')),
@@ -167,7 +152,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              WelcomeBanner(name: _userName, email: email),
+              WelcomeBanner(name: _vm.name, email: email),
               const SizedBox(height: 24),
               Text(
                 context.t('overview'),
@@ -178,7 +163,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 12),
               UserStatsSection(
-                userId: user?.uid,
+                userId: _vm.uid,
                 email: email,
                 onCarsTap: () => Navigator.push(
                   context,
@@ -190,7 +175,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               // Brings its own top gap, so a hidden banner leaves none.
-              UserTrafficTicketsBanner(userId: user?.uid, email: email),
+              UserTrafficTicketsBanner(userId: _vm.uid, email: email),
               const SizedBox(height: 24),
               Text(
                 context.t('bookings'),
@@ -200,7 +185,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              if (user != null) UserAnalyticsSection(userId: user.uid),
+              if (_vm.uid case final uid?) UserAnalyticsSection(userId: uid),
               const SizedBox(height: 24),
               Text(
                 context.t('recentActivity'),
@@ -210,7 +195,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              RecentBookingsSection(userId: user?.uid, email: email),
+              RecentBookingsSection(userId: _vm.uid, email: email),
             ],
           ),
         ),
@@ -236,7 +221,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             child: UserAccountsDrawerHeader(
               margin: EdgeInsets.zero,
               accountName: Text(
-                _userName,
+                _vm.name,
                 style: const TextStyle(
                   fontWeight: FontWeight.bold,
                   fontSize: 18,
@@ -244,7 +229,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               accountEmail: Text(
-                _auth.currentUser?.email ?? '',
+                _vm.email,
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.7),
                   fontSize: 14,
@@ -257,15 +242,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 child: CircleAvatar(
                   backgroundColor: const Color(0xFF333333),
-                  backgroundImage:
-                      _profileImageUrl != null && _profileImageUrl!.isNotEmpty
+                  backgroundImage: _vm.photoUrl != null
                       ? ResizeImage(
-                          CachedNetworkImageProvider(_profileImageUrl!),
+                          CachedNetworkImageProvider(_vm.photoUrl!),
                           // Drawer header avatar is 72 px across.
                           width: decodeWidth(context, 72),
                         )
                       : null,
-                  child: _profileImageUrl == null || _profileImageUrl!.isEmpty
+                  child: _vm.photoUrl == null
                       ? const Icon(Icons.person, color: Colors.white, size: 36)
                       : null,
                 ),
