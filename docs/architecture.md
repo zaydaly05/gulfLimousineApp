@@ -81,6 +81,10 @@ file named after the screen:
 | `my_bookings_screen.dart` | `widgets/booking_card.dart` |
 | `edit_booking_screen.dart` | `widgets/edit_booking_panels.dart` |
 | `complimentary_rentals_screen.dart` | `widgets/gift_totals_header.dart`, `screens/add_complimentary_rental_screen.dart` |
+| `traffic_violations_screen.dart` | `widgets/traffic_violations/`; filter rules in `services/traffic_violation_filter.dart` |
+| `booking_page.dart` | `widgets/booking/` (fleet picker, form rows, price summary) |
+| `profile_screen.dart` | `widgets/profile/` (security card, form fields) |
+| `login_screen.dart` | `widgets/login/`; sign-in logic in `services/login_service.dart` |
 
 Open another page with `openPage(context, const SomeScreen())`
 (`utils/navigation.dart`).

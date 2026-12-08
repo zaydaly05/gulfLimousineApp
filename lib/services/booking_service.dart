@@ -89,6 +89,14 @@ class FleetAvailability {
   /// Colours with a name (cars saved before colours have one unnamed).
   bool get hasColors => colors.any((c) => c.name.isNotEmpty);
 
+  /// Free cars of colour [name]; 0 for a colour not in the fleet.
+  int freeOf(String name) {
+    for (final c in colors) {
+      if (c.name == name) return c.available;
+    }
+    return 0;
+  }
+
   factory FleetAvailability.fromJson(Map<String, dynamic> json) {
     final list = json['colors'] is List ? json['colors'] as List : const [];
     return FleetAvailability(
