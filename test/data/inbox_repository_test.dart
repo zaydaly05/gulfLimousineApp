@@ -32,9 +32,8 @@ void main() {
   });
 
   test('notifyUser leaves out bookingId and i18n when not given', () async {
-    await InboxRepository(
-      db,
-    ).notifyUser(userId: 'u1', title: 't', body: 'b', type: 'x');
+    await InboxRepository(db)
+        .notifyUser(userId: 'u1', title: 't', body: 'b', type: 'x');
     final note = (await db.collection('users/u1/notifications').get())
         .docs
         .single
