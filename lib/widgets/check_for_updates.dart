@@ -99,7 +99,9 @@ mixin _UpdateCheck<T extends StatefulWidget> on State<T> {
     if (busy) return;
     setState(() => busy = true);
     unawaited(Haptics.selection());
-    final outcome = await service.checkAndUpdate();
+    final outcome = await service.checkAndUpdate(
+      failedMessage: context.t('updateInstallFailed'),
+    );
     if (!mounted) return;
     setState(() => busy = false);
     final messenger = ScaffoldMessenger.of(context);

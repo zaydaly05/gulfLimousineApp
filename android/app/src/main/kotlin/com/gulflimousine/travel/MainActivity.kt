@@ -2,6 +2,7 @@ package com.gulflimousine.travel
 
 import android.content.pm.PackageManager
 import android.os.Build
+import android.widget.Toast
 import com.google.firebase.appdistribution.FirebaseAppDistribution
 import com.google.firebase.appdistribution.FirebaseAppDistributionException
 import com.google.firebase.appdistribution.FirebaseAppDistributionException.Status
@@ -16,7 +17,9 @@ class MainActivity : FlutterFragmentActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "currentVersion" -> result.success(currentVersion())
-                    "check" -> checkForUpdate { outcome -> result.success(outcome) }
+                    "check" -> checkForUpdate(call.argument<String>("failedMessage")) { outcome ->
+                        result.success(outcome)
+                    }
                     else -> result.notImplemented()
                 }
             }
@@ -40,10 +43,12 @@ class MainActivity : FlutterFragmentActivity() {
 
     /**
      * Signs the tester in if needed, then looks for a newer build. If there is
-     * one, starts the download and Android's install prompt and answers
-     * "started" straight away. [reply] is called exactly once.
+     * one, starts the download and answers "started" once it is under way, so
+     * early failures still reach Dart. A failure after that (download, or the
+     * install itself) shows [failedMessage] as a toast, since Dart has already
+     * had its answer. [reply] is called exactly once.
      */
-    private fun checkForUpdate(reply: (String) -> Unit) {
+    private fun checkForUpdate(failedMessage: String?, reply: (String) -> Unit) {
         var replied = false
         val answer = { outcome: String ->
             if (!replied) {
@@ -65,8 +70,18 @@ class MainActivity : FlutterFragmentActivity() {
                 if (release == null) {
                     answer("upToDate")
                 } else {
-                    distribution.updateApp().addOnFailureListener(onError)
-                    answer("started")
+                    distribution.updateApp()
+                        .addOnProgressListener { answer("started") }
+                        .addOnFailureListener { e ->
+                            val outcome = outcomeFor(e)
+                            if (!replied) {
+                                answer(outcome)
+                            } else if (outcome != "cancelled" && failedMessage != null) {
+                                runOnUiThread {
+                                    Toast.makeText(this, failedMessage, Toast.LENGTH_LONG).show()
+                                }
+                            }
+                        }
                 }
             }
             .addOnFailureListener(onError)
