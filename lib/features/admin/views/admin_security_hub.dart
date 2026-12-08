@@ -1,20 +1,20 @@
 import 'dart:async';
 
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:latlong2/latlong.dart';
 
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/mvvm/view_model_builder.dart';
 import '../../../core/services/whatsapp_service.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/app_map.dart';
-import '../../../data/booking_repository.dart';
 import '../../../data/models/geo_location.dart';
 import '../../bookings/views/edit_booking_screen.dart';
-import '../../trips/services/trip_service.dart';
+import '../models/active_trip.dart';
+import '../view_models/security_hub_view_model.dart';
 
+/// Admin: live map of trips on the road, with the engine kill-switch.
 class AdminSecurityHub extends StatefulWidget {
   const AdminSecurityHub({super.key});
 
@@ -24,21 +24,11 @@ class AdminSecurityHub extends StatefulWidget {
 
 class _AdminSecurityHubState extends State<AdminSecurityHub> {
   final MapController _mapController = MapController();
-  final _activeTripsStream = BookingRepository.instance.watchActiveTrips();
 
   @override
   void dispose() {
     _mapController.dispose();
     super.dispose();
-  }
-
-  /// Firestore may hold coordinates as int or double; LatLng needs doubles.
-  static LatLng? _toLatLng(dynamic location) {
-    if (location is! Map) return null;
-    final lat = location['lat'];
-    final lng = location['lng'];
-    if (lat is! num || lng is! num) return null;
-    return LatLng(lat.toDouble(), lng.toDouble());
   }
 
   @override
@@ -49,30 +39,21 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: _activeTripsStream,
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return ErrorView(error: snapshot.error);
-          }
-          if (snapshot.connectionState == ConnectionState.waiting) {
+      body: ViewModelBuilder<SecurityHubViewModel>(
+        create: SecurityHubViewModel.new,
+        builder: (context, vm) {
+          if (vm.error != null) return ErrorView(error: vm.error);
+          if (vm.isLoading) {
             return const Center(child: CircularProgressIndicator());
           }
 
-          final docs = snapshot.data?.docs ?? [];
           final markers = <Marker>[];
-
-          for (var doc in docs) {
-            final data = doc.data() as Map<String, dynamic>;
-            final pos = _toLatLng(data['liveLocation']);
-            final security = data['security'];
-            final carName =
-                (data['carName'] ?? data['car_name'] ?? tr('carFallback'))
-                    .toString();
+          for (final trip in vm.trips) {
+            final pos = trip.position;
+            final carName = trip.carName;
 
             if (pos != null) {
-              final isImmobilized =
-                  security is Map && security['isImmobilized'] == true;
+              final isImmobilized = trip.isImmobilized;
 
               markers.add(
                 Marker(
@@ -86,7 +67,7 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
                     value: isImmobilized ? tr('nImmobilized') : tr('active'),
                     child: GestureDetector(
                       behavior: HitTestBehavior.opaque,
-                      onTap: () => _showBookingDetails(doc.id, data),
+                      onTap: () => _showBookingDetails(vm, trip),
                       child: Column(
                         children: [
                           Container(
@@ -174,7 +155,7 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
                   child: Text(
                     tr(
                       'monitoringActiveTripsSafeZone',
-                      args: {'length': '${docs.length}'},
+                      args: {'length': '${vm.trips.length}'},
                     ),
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontWeight: FontWeight.bold),
@@ -188,18 +169,14 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
     );
   }
 
-  void _showBookingDetails(String id, Map<String, dynamic> data) {
+  void _showBookingDetails(SecurityHubViewModel vm, ActiveTrip trip) {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
-    final customerName =
-        (data['customerName'] ?? data['userName'] ?? tr('customer')).toString();
     unawaited(
       showModalBottomSheet(
         context: context,
         builder: (sheetContext) {
-          final security = data['security'];
-          final isImmobilized =
-              security is Map && security['isImmobilized'] == true;
+          final isImmobilized = trip.isImmobilized;
 
           return Container(
             padding: const EdgeInsets.all(20).withSafeBottom(sheetContext),
@@ -207,19 +184,20 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  (data['carName'] ?? data['car_name'] ?? tr('carFallback'))
-                      .toString(),
+                  trip.carName,
                   style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                Text(tr('customer2', args: {'customerName': customerName})),
+                Text(
+                  tr('customer2', args: {'customerName': trip.customerName}),
+                ),
                 const SizedBox(height: 20),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
-                    if ((data['phone'] ?? '').toString().isNotEmpty)
+                    if (trip.phone.isNotEmpty)
                       IconButton(
                         tooltip: tr('whatsappCustomer'),
                         icon: const Icon(
@@ -227,9 +205,9 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
                           color: Color(0xFF25D366),
                         ),
                         onPressed: () => WhatsAppService.messageCustomer(
-                          phone: data['phone'].toString(),
-                          customerName: customerName,
-                          bookingId: id,
+                          phone: trip.phone,
+                          customerName: trip.customerName,
+                          bookingId: trip.id,
                         ),
                       ),
                     ElevatedButton.icon(
@@ -238,8 +216,8 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
                         navigator.push(
                           MaterialPageRoute(
                             builder: (_) => EditBookingScreen(
-                              bookingId: id,
-                              bookingData: data,
+                              bookingId: trip.id,
+                              bookingData: trip.data,
                             ),
                           ),
                         );
@@ -256,10 +234,7 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
                       ),
                       onPressed: () async {
                         try {
-                          await TripService.toggleImmobilization(
-                            bookingId: id,
-                            immobilized: !isImmobilized,
-                          );
+                          await vm.toggleEngine(trip);
                         } catch (e) {
                           messenger.showError(e);
                         }
