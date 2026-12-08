@@ -11,6 +11,7 @@ import '../widgets/language_picker.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_feedback.dart';
 import '../data/auth_repository.dart';
+import '../motion/motion.dart';
 
 class ChatbotScreen extends StatefulWidget {
   final String? userName;
@@ -213,13 +214,24 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                   itemCount: messages.length + (_isTyping ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (_isTyping && index == messages.length) {
-                      return const _TypingBubble();
+                      return const FadeSlideIn(
+                        key: ValueKey('typing'),
+                        child: _TypingBubble(),
+                      );
                     }
 
-                    final message = messages[index];
-                    return _MessageBubble(
-                      message: message,
+                    final bubble = _MessageBubble(
+                      message: messages[index],
                       onSuggestionTap: _sendMessage,
+                    );
+                    // Only the newest message glides in; older ones are
+                    // already on screen (and would replay when scrolled
+                    // back into view).
+                    if (index != messages.length - 1) return bubble;
+                    return FadeSlideIn(
+                      key: ValueKey('message-$index'),
+                      duration: MotionTokens.medium,
+                      child: bubble,
                     );
                   },
                 );
