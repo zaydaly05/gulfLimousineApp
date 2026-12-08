@@ -41,22 +41,6 @@ class TrafficViolationService {
     return collection.where('user_email', isEqualTo: email).snapshots();
   }
 
-  static bool belongsToUser(
-    Map<String, dynamic> data, {
-    required String? userId,
-    required String? email,
-  }) {
-    if (userId != null &&
-        userId.isNotEmpty &&
-        (data['userId'] ?? '').toString() == userId) {
-      return true;
-    }
-    final stored = (data['user_email'] ?? '').toString().trim().toLowerCase();
-    return email != null &&
-        email.trim().isNotEmpty &&
-        stored == email.trim().toLowerCase();
-  }
-
   static Map<String, dynamic> customerFromRental(
     String sourceType,
     Map<String, dynamic> rental,

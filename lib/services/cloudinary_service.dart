@@ -37,20 +37,6 @@ class CloudinaryService {
     return uploadBytes(bytes, filename: image.name);
   }
 
-  /// Capture from camera and upload to Cloudinary.
-  Future<Map<String, dynamic>?> captureAndUpload() async {
-    final picker = ImagePicker();
-    final image = await picker.pickImage(
-      source: ImageSource.camera,
-      imageQuality: 85,
-    );
-
-    if (image == null) return null;
-
-    final bytes = await image.readAsBytes();
-    return uploadBytes(bytes, filename: image.name);
-  }
-
   /// Uploads [bytes] and returns `secure_url` and `public_id`.
   ///
   /// Throws when the upload fails or times out, so callers show an error.
