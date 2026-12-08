@@ -3,52 +3,101 @@
 This guide says where code lives and how the layers depend on each other,
 so a new feature has an obvious home.
 
-## Layers
+## Folders
 
 ```
 lib/
-  screens/   UI: one file per screen. Shows data, handles taps.
-  widgets/   UI building blocks shared by several screens.
-  motion/    Animation kit (durations, curves, transitions).
-  theme/     Colours and text styles.
-  l10n/      English/Arabic strings: context.t('key').
-
-  services/  Business rules: booking, payments, notifications, updates.
-  data/      Repositories: the only code that talks to Firestore/Auth.
-  models/    Plain data classes.
-  utils/     Small pure helpers (dates, validation, formatting).
-  config/    Keys and app constants.
+  main.dart
+  core/              Shared by every feature. Never imports a feature.
+    mvvm/            ViewModel, ViewModelBuilder, PagedListViewModel, LiveValueViewModel
+    widgets/         Shared UI: status pills, skeletons, errors, NetworkPhoto, LoadMore
+    services/        Platform services: notifications, biometrics, uploads, updates, launchers
+    errors/          friendlyError, UserFacingException, bestEffort
+    l10n/ motion/ theme/ utils/ config/
+  data/              Repositories (the only code that talks to Firestore) and plain models.
+                     Never imports a feature.
+  features/
+    <feature>/       auth, bookings, trips, payments, fleet, admin, home, profile,
+                     complimentary, traffic_violations, reviews, notifications, support
+      views/         Screens. Draw state, forward taps. No logic, no Firebase.
+      view_models/   Screen state and actions (MVVM). No widgets, no BuildContext.
+      widgets/       Pieces of this feature's screens.
+      models/        Typed views of this feature's documents (Booking, Payment).
+      services/      This feature's business rules.
+      utils/         Small pure helpers used by this feature.
 ```
 
-Dependencies point one way:
+Tests mirror the same folders under `test/`.
+
+## MVVM
+
+Each screen is a **view** plus, when it holds state, a **view model**:
 
 ```
-screens / widgets  ─▶  services  ─▶  data  ─▶  Firebase
-        └──────────────────────────▶  data
+View (widget)  ──reads state / calls actions──▶  ViewModel  ──▶  Repository / Service  ──▶  Firebase
+     ◀────────────── notifyListeners() ──────────────┘
 ```
 
-- **Screens and widgets never call Firebase directly.** No
+```dart
+// view_models/manage_bookings_view_model.dart
+class ManageBookingsViewModel extends PagedListViewModel<Booking> {
+  ManageBookingsViewModel({BookingRepository? repository, super.pageSize, ...})
+    : super((limit) => (repository ?? BookingRepository.instance)
+          .watchNewest(limit: limit)
+          .map((s) => [for (final d in s.docs) Booking(d.id, d.data())]));
+
+  Future<void> deleteBooking(String id) => _delete(id);
+}
+
+// views/manage_bookings.dart
+ViewModelBuilder<ManageBookingsViewModel>(
+  create: ManageBookingsViewModel.new,
+  builder: (context, vm) => vm.isLoading ? const SkeletonList(...) : ...,
+)
+```
+
+- **View models take their repositories as optional constructor
+  arguments**, so tests pass `BookingRepository(FakeFirebaseFirestore())`
+  (see `test/features/bookings/manage_bookings_view_model_test.dart`).
+- **Dialogs, navigation and snack bars stay in the view;** the view model
+  only does the work and throws on failure.
+- **Lists that grow** (bookings, payments) use `PagedListViewModel`: they
+  stream the newest 25, and `LoadMoreListener` widens the window as the
+  user scrolls. Never stream a whole growing collection to a screen.
+- **One live document** uses `LiveValueViewModel` (see
+  `TripLiveViewModel`).
+- **Typed models** (`Booking`, `Payment`) hold the field fallbacks for
+  older documents in one place; screens read `booking.pickupAddress`, not
+  `data['pickupLocation']['address']`.
+
+Screens converted so far: admin bookings, admin payments, track trip and
+update trip location. Convert others the same way when you next change
+them.
+
+## Dependency rules
+
+- **Views, view models and widgets never call Firebase directly.** No
   `FirebaseFirestore.instance`, `FirebaseAuth.instance` or `.collection(`
-  in `lib/screens` or `lib/widgets`. The test
-  `test/architecture/ui_data_boundary_test.dart` fails the build if one
-  appears.
-- **Repositories (`lib/data`) only read and write.** They hold no business
-  rules. One repository per collection, for example `CarRepository` or
-  `BookingRepository`. Collection names live in `Collections`.
+  outside `services/` folders and `lib/data`.
+- **`core` and `data` never import a feature.** A feature error that
+  should reach the user implements `UserFacingException` instead of core
+  knowing about it.
+- Both rules are checked by `test/architecture/ui_data_boundary_test.dart`.
+- **Repositories (`lib/data`) only read and write.** One per collection;
+  collection names live in `Collections`.
 - **Services hold the rules** that span collections or call outside
-  systems, such as pricing a booking, paying, or sending a notification.
-  Each service owns one area:
+  systems:
 
   | Service | Owns |
   |---|---|
-  | `BookingService` | creating, editing, cancelling bookings; manual payments; agreements |
-  | `TripService` | chauffeur/status notifications, live GPS and geofence, engine kill-switch |
-  | `RentalInspectionService` | odometer readings, condition videos, extra-km settlement |
-  | `booking_access.dart` | `loadOwnedBooking` / `requireAdmin` guards the services share |
+  | `bookings/services/booking_service.dart` | creating, editing, cancelling bookings; manual payments; agreements |
+  | `trips/services/trip_service.dart` | chauffeur/status notifications, live GPS and geofence, engine kill-switch |
+  | `trips/services/rental_inspection_service.dart` | odometer readings, condition videos, extra-km settlement |
+  | `bookings/services/booking_access.dart` | `loadOwnedBooking` / `requireAdmin` guards the services share |
 
 - **Notifications go through `InboxRepository`** (`notifyUser`,
   `notifyAdmins`). Wrap side writes that must not fail the main action in
-  `bestEffort(...)` (`utils/best_effort.dart`).
+  `bestEffort(...)` (`core/errors/best_effort.dart`).
 
 ## Repositories
 
@@ -61,7 +110,7 @@ class CarRepository extends FirestoreRepository {
 }
 ```
 
-- **Screens use `CarRepository.instance`.**
+- **App code uses `CarRepository.instance`** (view models take it as a default).
 - **Tests build `CarRepository(FakeFirebaseFirestore())`.** See
   `test/data/repositories_test.dart`.
 - **Stream fields are created once,** as `late final` fields, not in `build()`.
@@ -70,28 +119,27 @@ class CarRepository extends FirestoreRepository {
 
 ## Where screens' pieces live
 
-Big screens keep only layout; their sections are widgets in a folder or
-file named after the screen:
+Big screens keep only layout; their sections live in the feature's
+`widgets/` folder:
 
 | Screen | Sections |
 |---|---|
-| `admin_dashboard_screen.dart` | `widgets/admin_dashboard/` (stat grid, gift and ticket panels, recent bookings, drawer) |
-| admin analytics | `widgets/admin_charts/` (one file per chart, shared `chart_parts.dart`) |
-| `dashboard_screen.dart` (customer) | `widgets/customer_dashboard_sections.dart` |
-| `my_bookings_screen.dart` | `widgets/booking_card.dart` |
-| `edit_booking_screen.dart` | `widgets/edit_booking_panels.dart` |
-| `complimentary_rentals_screen.dart` | `widgets/gift_totals_header.dart`, `screens/add_complimentary_rental_screen.dart` |
-| `traffic_violations_screen.dart` | `widgets/traffic_violations/`; filter rules in `services/traffic_violation_filter.dart` |
-| `booking_page.dart` | `widgets/booking/` (fleet picker, form rows, price summary) |
-| `profile_screen.dart` | `widgets/profile/` (security card, form fields) |
-| `login_screen.dart` | `widgets/login/`; sign-in logic in `services/login_service.dart` |
+| `admin/views/admin_dashboard_screen.dart` | `admin/widgets/dashboard/` and `admin/widgets/charts/` |
+| `home/views/dashboard_screen.dart` (customer) | `home/widgets/customer_dashboard_sections.dart` |
+| `bookings/views/manage_bookings.dart` | `bookings/widgets/admin_booking_card.dart` |
+| `bookings/views/booking_page.dart` | `bookings/widgets/` (fleet picker, form rows, price summary) |
+| `bookings/views/edit_booking_screen.dart` | `bookings/widgets/edit_booking_panels.dart` |
+| `payments/views/view_payments.dart` | `payments/widgets/payment_card.dart` |
+| `traffic_violations/views/traffic_violations_screen.dart` | `traffic_violations/widgets/`; filter rules in its `services/` |
+| `profile/views/profile_screen.dart` | `profile/widgets/` |
+| `auth/views/login_screen.dart` | `auth/widgets/login_widgets.dart`; sign-in logic in `auth/services/login_service.dart` |
 
 Open another page with `openPage(context, const SomeScreen())`
-(`utils/navigation.dart`).
+(`core/utils/navigation.dart`).
 
 ## Motion
 
-Use the kit in `lib/motion` (`import '../motion/motion.dart';`), never raw
+Use the kit in `lib/core/motion` (`motion.dart`), never raw
 durations or curves. Everything in it respects the phone's reduce-motion
 setting.
 
@@ -110,26 +158,32 @@ screens, never block input while animating.
 
 ## Adding a feature
 
-1. **Data:** add a query or write method to the right repository. Add a new
-   repository only for a new collection, and add a test with
-   `FakeFirebaseFirestore`.
-2. **Rules:** if the feature has logic beyond "read this, show that", put it
-   in a service, so it can be tested without a widget.
-3. **UI:** a screen in `lib/screens`. Pieces reused elsewhere go in
-   `lib/widgets`. Keep screens small: if a file passes roughly 400 lines,
-   split its sections into private widgets or their own files.
-4. **Text:** every string goes in `lib/l10n/translations.dart`, in both
-   `en` and `ar`.
-5. **Checks before a PR:** `flutter analyze --fatal-infos`,
+1. **Folder:** `lib/features/<feature>/` with only the subfolders it needs.
+2. **Data:** add a query or write method to the right repository in
+   `lib/data`, with a test using `FakeFirebaseFirestore`. A new repository
+   only for a new collection. Lists that grow need a `limit`.
+3. **Rules:** logic beyond "read this, show that" goes in the feature's
+   `services/`, so it can be tested without a widget.
+4. **View model:** screen state and actions in `view_models/`, tested with
+   plain unit tests.
+5. **View:** `views/<name>_screen.dart` with `ViewModelBuilder`. Pieces in
+   `widgets/`. If a file passes roughly 400 lines, split it.
+6. **Shared?** Only move something to `lib/core` once a second feature
+   needs it.
+7. **Text:** every string goes in `lib/core/l10n/translations.dart`, in
+   both `en` and `ar`.
+8. **Checks before a PR:** `flutter analyze --fatal-infos`,
    `dart format --set-exit-if-changed lib test`, `flutter test`.
 
 ## Conventions
 
-- **Naming:** files use `snake_case`. Screens end in `_screen.dart`.
-  Repositories end in `_repository.dart`, services in `_service.dart`.
+- **Naming:** files use `snake_case`. Screens end in `_screen.dart`,
+  view models in `_view_model.dart`, repositories in `_repository.dart`,
+  services in `_service.dart`.
+- **Imports:** sorted (`directives_ordering`); relative inside `lib`.
 - **Errors:** show them with `ScaffoldMessenger.of(context).showError(e)`
-  (`widgets/app_feedback.dart`), which turns any error into a friendly
+  (`core/widgets/app_feedback.dart`), which turns any error into a friendly
   message.
-- **Async in widgets:** check `mounted` after every `await` before using
+- **Async in views:** check `mounted` after every `await` before using
   `context` or `setState`.
 - **Comments:** explain *why*, not *what*.
