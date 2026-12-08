@@ -62,30 +62,114 @@ class AuthNavigation {
     );
   }
 
-  /// Single sign-out path for every screen: stops per-user listeners,
-  /// ends the Firebase (and Google) session and returns to the login screen.
+  @visibleForTesting
+  static Future<void> Function() teardown = _defaultTeardown;
+  @visibleForTesting
+  static Future<void> Function() endSession = _defaultEndSession;
+  static const signingOutKey = ValueKey('signing-out');
+  static const teardownLimit = Duration(seconds: 4);
+
+  @visibleForTesting
+  static void resetForTesting() {
+    teardown = _defaultTeardown;
+    endSession = _defaultEndSession;
+  }
+
+  static Future<void> _defaultTeardown() async {
+    // Before Firebase sign-out: removing the token needs the user's auth.
+    // The two cleanups don't depend on each other, so they run together.
+    await Future.wait([
+      () async {
+        await NotificationService.instance.unregisterDevice();
+        await NotificationService.instance.stop();
+      }(),
+      () async {
+        try {
+          await GoogleSignIn.instance.signOut();
+        } catch (_) {
+          // Not signed in with Google, or plugin not initialized.
+        }
+      }(),
+    ]);
+  }
+
+  static Future<void> _defaultEndSession() => FirebaseAuth.instance.signOut();
+
+  static bool _signingOut = false;
+
+  /// Single sign-out path for every screen: shows "Signing out…" at once,
+  /// stops per-user listeners, ends the Firebase (and Google) session and
+  /// returns to the login screen. A second call while one is running is
+  /// ignored, and slow cleanup (e.g. a bad network) is cut off after
+  /// [teardownLimit] so sign-out never hangs.
   ///
-  /// [autoPromptBiometrics] false keeps the login screen from opening the
-  /// fingerprint prompt straight away (used by "Use password instead").
+  /// The login screen doesn't pop up the fingerprint prompt afterwards:
+  /// someone who just signed out shouldn't be asked to sign straight back
+  /// in. [autoPromptBiometrics] true would restore that.
   static Future<void> signOut(
     BuildContext context, {
-    bool autoPromptBiometrics = true,
+    bool autoPromptBiometrics = false,
   }) async {
-    final navigator = Navigator.of(context);
-    // Before Firebase sign-out: removing the token needs the user's auth.
-    await NotificationService.instance.unregisterDevice();
-    await NotificationService.instance.stop();
+    if (_signingOut) return;
+    _signingOut = true;
+    final navigator = Navigator.of(context, rootNavigator: true);
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        useRootNavigator: true,
+        builder: (_) => const _SigningOutDialog(),
+      ),
+    );
     try {
-      await GoogleSignIn.instance.signOut();
-    } catch (_) {
-      // Not signed in with Google, or plugin not initialized.
+      try {
+        await teardown().timeout(teardownLimit);
+      } catch (e) {
+        // Cleanup is best-effort; the session still ends below.
+        debugPrint('Sign-out cleanup incomplete: $e');
+      }
+      await endSession();
+    } catch (e) {
+      // The session didn't end: take the indicator down and say so.
+      navigator.pop();
+      rethrow;
+    } finally {
+      _signingOut = false;
     }
-    await FirebaseAuth.instance.signOut();
     navigator.pushAndRemoveUntil(
       fadeThroughRoute(
         (_) => LoginScreen(autoPromptBiometrics: autoPromptBiometrics),
       ),
       (route) => false,
+    );
+  }
+}
+
+class _SigningOutDialog extends StatelessWidget {
+  const _SigningOutDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      child: Dialog(
+        key: AuthNavigation.signingOutKey,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox(
+                width: 24,
+                height: 24,
+                child: CircularProgressIndicator(strokeWidth: 2.5),
+              ),
+              const SizedBox(width: 16),
+              Flexible(child: Text(context.t('signingOut'))),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
