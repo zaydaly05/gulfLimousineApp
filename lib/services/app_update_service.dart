@@ -15,19 +15,19 @@ class AppVersion {
 /// Talks to the Android side, which uses Firebase App Distribution to find,
 /// download and install the newest build sent to invited testers.
 class AppUpdateService {
-  AppUpdateService({MethodChannel? channel, bool? supported})
-    : _channel = channel ?? const MethodChannel('gulf/app_update'),
-      _supported = supported;
+  /// [supported] overrides the platform check (tests only).
+  AppUpdateService({MethodChannel? channel, this.supported})
+    : _channel = channel ?? const MethodChannel('gulf/app_update');
 
-  @visibleForTesting
+  /// The app-wide service; tests may replace it.
   static AppUpdateService instance = AppUpdateService();
 
   final MethodChannel _channel;
-  final bool? _supported;
+  final bool? supported;
 
   /// Only Android builds are sent to testers, so only Android can update.
   bool get isSupported =>
-      _supported ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
+      supported ?? (!kIsWeb && defaultTargetPlatform == TargetPlatform.android);
 
   Future<UpdateOutcome> checkAndUpdate() async {
     try {
