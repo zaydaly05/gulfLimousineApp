@@ -5,6 +5,8 @@ import '../../data/booking_repository.dart';
 import '../../l10n/locale_service.dart';
 import '../../utils/booking_fields.dart';
 import '../status_pill.dart';
+import '../../motion/motion.dart';
+import '../skeleton_list.dart';
 
 /// The five newest bookings, with their status.
 class RecentBookingsList extends StatefulWidget {
@@ -31,28 +33,39 @@ class _RecentBookingsListState extends State<RecentBookingsList> {
           stream: _recent,
           builder: (context, snapshot) {
             if (!snapshot.hasData) {
-              return const Center(child: CircularProgressIndicator());
+              return const SkeletonList(itemHeight: 64, embedded: true);
             }
-            return Column(
-              children: snapshot.data!.docs.map((doc) {
-                final data = doc.data() as Map<String, dynamic>;
-                final extraLabel = bookingHasExtraKmCharge(data)
-                    ? ' · ${extraKmPaymentStatusLabel(data)}'
-                    : '';
-                return _RecentBookingTile(
-                  name: resolveBookingName(data),
-                  car: resolveBookingCar(data),
-                  date: resolveBookingDateLabel(data),
-                  status:
-                      '${(data['status'] ?? 'pending').toString()}$extraLabel',
-                );
-              }).toList(),
+            final docs = snapshot.data!.docs;
+            return ListCascade(
+              child: Column(
+                children: [
+                  for (var i = 0; i < docs.length; i++)
+                    FadeSlideIn(
+                      key: ValueKey(docs[i].id),
+                      index: i,
+                      child: _tileFor(docs[i]),
+                    ),
+                ],
+              ),
             );
           },
         ),
       ],
     );
   }
+}
+
+Widget _tileFor(QueryDocumentSnapshot doc) {
+  final data = doc.data() as Map<String, dynamic>;
+  final extraLabel = bookingHasExtraKmCharge(data)
+      ? ' · ${extraKmPaymentStatusLabel(data)}'
+      : '';
+  return _RecentBookingTile(
+    name: resolveBookingName(data),
+    car: resolveBookingCar(data),
+    date: resolveBookingDateLabel(data),
+    status: '${(data['status'] ?? 'pending').toString()}$extraLabel',
+  );
 }
 
 class _RecentBookingTile extends StatelessWidget {
