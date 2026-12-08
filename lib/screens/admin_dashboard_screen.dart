@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../l10n/locale_service.dart';
 import '../services/notification_service.dart';
 import '../utils/live_refresh.dart';
-import '../widgets/admin_charts.dart';
+import '../widgets/admin_charts/admin_analytics_section.dart';
 import '../widgets/admin_dashboard/admin_drawer.dart';
 import '../widgets/admin_dashboard/bookings_overview_section.dart';
 import '../widgets/admin_dashboard/complimentary_summary_section.dart';
