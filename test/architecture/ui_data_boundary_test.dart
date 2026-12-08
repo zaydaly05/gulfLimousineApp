@@ -2,27 +2,43 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
-/// Screens and widgets show data; they don't fetch or store it. Every
-/// Firebase read and write goes through lib/data (repositories) or
-/// lib/services, so a feature's data rules live in one place and the UI can
-/// be tested with fakes. See docs/architecture.md.
+/// The layering rules from docs/architecture.md, checked on every run.
 void main() {
-  test('screens and widgets do not talk to Firebase directly', () {
-    final forbidden = RegExp(
-      r'FirebaseFirestore\.instance|FirebaseAuth\.instance|\.collection\(',
+  List<File> dartFiles(String dir) => [
+    for (final f in Directory(dir).listSync(recursive: true))
+      if (f is File && f.path.endsWith('.dart')) f,
+  ];
+
+  List<String> offending(Iterable<File> files, RegExp forbidden) => [
+    for (final file in files)
+      for (final (i, line) in file.readAsLinesSync().indexed)
+        if (forbidden.hasMatch(line)) '${file.path}:${i + 1}: ${line.trim()}',
+  ];
+
+  test('views, view models and widgets do not talk to Firebase directly', () {
+    // Every Firebase read and write goes through lib/data (repositories) or
+    // a service, so data rules live in one place and the UI can be tested
+    // with fakes.
+    final ui = [
+      ...dartFiles('lib/features'),
+      ...dartFiles('lib/core/widgets'),
+    ].where((f) => !f.path.contains('/services/'));
+    final offenders = offending(
+      ui,
+      RegExp(
+        r'FirebaseFirestore\.instance|FirebaseAuth\.instance|\.collection\(',
+      ),
     );
-    final offenders = <String>[];
-    for (final dir in ['lib/screens', 'lib/widgets']) {
-      for (final file in Directory(dir).listSync(recursive: true)) {
-        if (file is! File || !file.path.endsWith('.dart')) continue;
-        final lines = file.readAsLinesSync();
-        for (var i = 0; i < lines.length; i++) {
-          if (forbidden.hasMatch(lines[i])) {
-            offenders.add('${file.path}:${i + 1}: ${lines[i].trim()}');
-          }
-        }
-      }
-    }
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
+
+  test('core and data never import a feature', () {
+    // Features build on core and data, never the other way round, so a
+    // feature can change or be removed without touching shared code.
+    final offenders = offending([
+      ...dartFiles('lib/core'),
+      ...dartFiles('lib/data'),
+    ], RegExp(r'''^import .*features/'''));
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
 }
