@@ -16,4 +16,7 @@ class ReviewRepository extends FirestoreRepository {
   /// Fallback for when the ordered query fails.
   QueryStream watchUnordered() =>
       db.collection(Collections.reviews).snapshots();
+
+  Future<void> delete(String id) =>
+      db.collection(Collections.reviews).doc(id).delete();
 }
