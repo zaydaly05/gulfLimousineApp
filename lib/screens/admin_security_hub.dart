@@ -5,7 +5,6 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../services/booking_service.dart';
 import '../services/whatsapp_service.dart';
 import '../utils/safe_insets.dart';
 import 'edit_booking_screen.dart';
@@ -13,6 +12,8 @@ import '../models/geo_location.dart';
 import '../widgets/app_map.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/booking_repository.dart';
+import '../services/trip_service.dart';
 
 class AdminSecurityHub extends StatefulWidget {
   const AdminSecurityHub({super.key});
@@ -23,10 +24,7 @@ class AdminSecurityHub extends StatefulWidget {
 
 class _AdminSecurityHubState extends State<AdminSecurityHub> {
   final MapController _mapController = MapController();
-  final _activeTripsStream = FirebaseFirestore.instance
-      .collection('bookings')
-      .where('tripStatus', isEqualTo: 'in_progress')
-      .snapshots();
+  final _activeTripsStream = BookingRepository.instance.watchActiveTrips();
 
   @override
   void dispose() {
@@ -258,7 +256,7 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
                       ),
                       onPressed: () async {
                         try {
-                          await BookingService.toggleImmobilization(
+                          await TripService.toggleImmobilization(
                             bookingId: id,
                             immobilized: !isImmobilized,
                           );

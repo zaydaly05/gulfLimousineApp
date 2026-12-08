@@ -6,6 +6,7 @@ import '../widgets/language_picker.dart';
 import '../utils/live_refresh.dart';
 import '../widgets/empty_state.dart';
 import '../utils/safe_insets.dart';
+import '../data/review_repository.dart';
 
 class ManageReviewsScreen extends StatefulWidget {
   const ManageReviewsScreen({super.key});
@@ -18,14 +19,10 @@ class _ManageReviewsScreenState extends State<ManageReviewsScreen> {
   // Streams are created once (late = on first use), not in build():
   // a rebuild (e.g. language change) would otherwise reopen the
   // Firestore listener and flash the loading spinner.
-  final _reviewsStream = FirebaseFirestore.instance
-      .collection('reviews')
-      .orderBy('createdAt', descending: true)
-      .snapshots();
+  final _reviewsStream = ReviewRepository.instance.watchNewestFirst();
   // Unordered fallback, used only if the ordered query fails.
-  late final _unorderedReviewsStream = FirebaseFirestore.instance
-      .collection('reviews')
-      .snapshots();
+  late final _unorderedReviewsStream = ReviewRepository.instance
+      .watchUnordered();
 
   @override
   Widget build(BuildContext context) {

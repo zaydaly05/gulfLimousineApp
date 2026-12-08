@@ -4,13 +4,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../services/booking_service.dart';
 import '../services/cloudinary_service.dart';
 import '../services/km_billing_service.dart';
 import '../services/odometer_service.dart';
 import '../l10n/locale_service.dart';
 import '../utils/friendly_error.dart';
 import '../widgets/app_feedback.dart';
+import '../services/rental_inspection_service.dart';
 
 enum OdometerCaptureMode { start, end }
 
@@ -180,14 +180,14 @@ class _OdometerCaptureScreenState extends State<OdometerCaptureScreen> {
       }
 
       if (_isStart) {
-        await BookingService.recordStartKm(
+        await RentalInspectionService.recordStartKm(
           bookingId: widget.bookingId,
           km: km,
           photoUrl: photoUrl,
           photoPublicId: photoPublicId,
         );
       } else {
-        await BookingService.recordEndKmAndFinalize(
+        await RentalInspectionService.recordEndKmAndFinalize(
           bookingId: widget.bookingId,
           km: km,
           photoUrl: photoUrl,

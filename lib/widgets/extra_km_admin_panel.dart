@@ -1,12 +1,13 @@
 import 'package:flutter/material.dart';
 
-import '../services/booking_service.dart';
 import '../services/km_billing_service.dart';
-import 'admin_charts.dart';
+import '../utils/booking_fields.dart';
+import 'status_colors.dart';
 import 'status_pill.dart';
 import 'action_button_row.dart';
 import '../l10n/locale_service.dart';
 import 'app_feedback.dart';
+import '../services/rental_inspection_service.dart';
 
 class ExtraKmAdminPanel extends StatefulWidget {
   final String bookingId;
@@ -63,7 +64,7 @@ class _ExtraKmAdminPanelState extends State<ExtraKmAdminPanel> {
 
     setState(() => _loading = true);
     try {
-      await BookingService.setExtraKmPaymentStatus(
+      await RentalInspectionService.setExtraKmPaymentStatus(
         bookingId: widget.bookingId,
         paid: paid,
       );

@@ -13,6 +13,7 @@ import '../widgets/language_picker.dart';
 import '../utils/live_refresh.dart';
 import '../services/user_profile_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/user_repository.dart';
 
 class ManageUsersScreen extends StatefulWidget {
   const ManageUsersScreen({super.key});
@@ -25,9 +26,7 @@ class _ManageUsersScreenState extends State<ManageUsersScreen> {
   // Streams are created once (late = on first use), not in build():
   // a rebuild (e.g. language change) would otherwise reopen the
   // Firestore listener and flash the loading spinner.
-  final _usersStream = FirebaseFirestore.instance
-      .collection('users')
-      .snapshots();
+  final _usersStream = UserRepository.instance.watchAll();
 
   static String _resolveName(Map<String, dynamic> user) {
     final name = user['name']?.toString().trim();

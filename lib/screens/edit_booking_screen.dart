@@ -15,6 +15,10 @@ import '../widgets/condition_video_chips.dart';
 import '../widgets/dark_form_fields.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../data/car_repository.dart';
+import '../data/chauffeur_repository.dart';
+import '../widgets/edit_booking_panels.dart';
+import '../services/trip_service.dart';
 
 class EditBookingScreen extends StatefulWidget {
   final String bookingId;
@@ -35,11 +39,8 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
 
   // Created once, not in build(): rebuilding it on every setState would
   // reopen the Firestore listener and flash the loading spinner.
-  final _carsStream = FirebaseFirestore.instance.collection('cars').snapshots();
-  final _chauffeursStream = FirebaseFirestore.instance
-      .collection('chauffeurs')
-      .where('active', isEqualTo: true)
-      .snapshots();
+  final _carsStream = CarRepository.instance.watchAll();
+  final _chauffeursStream = ChauffeurRepository.instance.watchActive();
 
   late final TextEditingController nameController;
   late final TextEditingController emailController;
@@ -219,13 +220,13 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
           if (chauffeurId != null &&
               chauffeurId!.isNotEmpty &&
               chauffeurId != previousChauffeur) {
-            await BookingService.notifyChauffeurAssigned(
+            await TripService.notifyChauffeurAssigned(
               userId: userId,
               bookingId: widget.bookingId,
               chauffeurName: chauffeurName,
             );
           } else if (tripStatus != previousTrip) {
-            await BookingService.notifyTripStatusChanged(
+            await TripService.notifyTripStatusChanged(
               userId: userId,
               bookingId: widget.bookingId,
               tripStatus: tripStatus,
@@ -436,29 +437,35 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
               },
             ),
             const SizedBox(height: 16),
-            _locationButton(
-              tr('pickupLocation'),
-              pickupLocation == null
-                  ? null
-                  : addressLabel(pickupLocation!.address),
-              () => _pickLocation(isPickup: true),
+            PickerButton(
+              icon: Icons.place,
+              text: _labelled(
+                tr('pickupLocation'),
+                pickupLocation == null
+                    ? null
+                    : addressLabel(pickupLocation!.address),
+              ),
+              onTap: () => _pickLocation(isPickup: true),
             ),
-            _locationButton(
-              tr('dropoffLocation'),
-              dropoffLocation == null
-                  ? null
-                  : addressLabel(dropoffLocation!.address),
-              () => _pickLocation(isPickup: false),
+            PickerButton(
+              icon: Icons.place,
+              text: _labelled(
+                tr('dropoffLocation'),
+                dropoffLocation == null
+                    ? null
+                    : addressLabel(dropoffLocation!.address),
+              ),
+              onTap: () => _pickLocation(isPickup: false),
             ),
-            _dateButton(
-              tr('pickupDate'),
-              pickupDate,
-              () => _pickDate(isPickup: true),
+            PickerButton(
+              icon: Icons.calendar_today,
+              text: _labelled(tr('pickupDate'), _formatDate(pickupDate)),
+              onTap: () => _pickDate(isPickup: true),
             ),
-            _dateButton(
-              tr('returnDateLabel'),
-              returnDate,
-              () => _pickDate(isPickup: false),
+            PickerButton(
+              icon: Icons.calendar_today,
+              text: _labelled(tr('returnDateLabel'), _formatDate(returnDate)),
+              onTap: () => _pickDate(isPickup: false),
             ),
             if (_days > 0 && pricePerDay > 0) ...[
               const SizedBox(height: 8),
@@ -496,7 +503,12 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
               booking: widget.bookingData,
             ),
             const SizedBox(height: 12),
-            _paymentInfoSection(),
+            PaymentInfoPanel(
+              method: (widget.bookingData['payment_method'] ?? 'N/A')
+                  .toString(),
+              reference: (widget.bookingData['payment_reference'] ?? '')
+                  .toString(),
+            ),
             const SizedBox(height: 12),
             TrafficViolationsAdminPanel(
               sourceType: TrafficViolationService.sourceBooking,
@@ -504,7 +516,10 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
               rentalData: widget.bookingData,
             ),
             const SizedBox(height: 12),
-            _securityPanel(),
+            ImmobilizerPanel(
+              immobilized: _isImmobilized,
+              onChanged: _togglingSecurity ? null : _toggleImmobilization,
+            ),
             const SizedBox(height: 12),
             OutlinedButton.icon(
               onPressed: () {
@@ -558,7 +573,7 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
   Future<void> _toggleImmobilization(bool value) async {
     setState(() => _togglingSecurity = true);
     try {
-      await BookingService.toggleImmobilization(
+      await TripService.toggleImmobilization(
         bookingId: widget.bookingId,
         immobilized: value,
       );
@@ -571,172 +586,10 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
     }
   }
 
-  Widget _securityPanel() {
-    final isImmobilized = _isImmobilized;
+  static String? _formatDate(DateTime? date) =>
+      date == null ? null : DateFormat('dd MMM yyyy').format(date);
 
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: isImmobilized ? Colors.red.shade900 : Colors.grey.shade900,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: isImmobilized ? Colors.red : Colors.grey.shade700,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.security, color: Colors.orange, size: 20),
-              SizedBox(width: 8),
-              Text(
-                tr('securityAntiTheft'),
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.1,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isImmobilized
-                          ? tr('vehicleImmobilized')
-                          : tr('vehicleActive'),
-                      style: TextStyle(
-                        color: isImmobilized ? Colors.red : Colors.green,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 16,
-                      ),
-                    ),
-                    Text(
-                      tr('remoteEngineKillSwitchStatus'),
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-              Switch(
-                value: isImmobilized,
-                onChanged: _togglingSecurity ? null : _toggleImmobilization,
-                activeThumbColor: Colors.red,
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _paymentInfoSection() {
-    final data = widget.bookingData;
-    final method = (data['payment_method'] ?? 'N/A').toString();
-    final ref = (data['payment_reference'] ?? '').toString();
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade900,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade700),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(Icons.payment, color: Colors.orange, size: 20),
-              SizedBox(width: 8),
-              Text(
-                tr('paymentInformation'),
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.1,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _infoRow(tr('method'), paymentMethodLabel(method)),
-          if (ref.isNotEmpty) ...[
-            const SizedBox(height: 8),
-            _infoRow(tr('referenceTxn'), ref, color: Colors.orange),
-          ],
-        ],
-      ),
-    );
-  }
-
-  Widget _infoRow(String label, String value, {Color color = Colors.white70}) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 13)),
-        Text(
-          value,
-          style: TextStyle(color: color, fontWeight: FontWeight.bold),
-        ),
-      ],
-    );
-  }
-
-  Widget _dateButton(String label, DateTime? date, VoidCallback onTap) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
-          side: BorderSide(color: Colors.grey.shade700),
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-        ),
-        onPressed: onTap,
-        child: Row(
-          children: [
-            const Icon(Icons.calendar_today, size: 18, color: Colors.orange),
-            const SizedBox(width: 10),
-            Text(
-              date == null
-                  ? label
-                  : '$label: ${DateFormat('dd MMM yyyy').format(date)}',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _locationButton(String label, String? address, VoidCallback onTap) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: OutlinedButton(
-        style: OutlinedButton.styleFrom(
-          foregroundColor: Colors.white,
-          side: BorderSide(color: Colors.grey.shade700),
-          padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
-        ),
-        onPressed: onTap,
-        child: Row(
-          children: [
-            const Icon(Icons.place, size: 18, color: Colors.orange),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                address == null || address.isEmpty ? label : '$label: $address',
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  /// "Label" alone until a value is picked, then "Label: value".
+  static String _labelled(String label, String? value) =>
+      value == null || value.isEmpty ? label : '$label: $value';
 }

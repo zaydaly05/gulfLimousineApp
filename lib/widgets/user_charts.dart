@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../l10n/locale_service.dart';
 import '../utils/booking_fields.dart';
 import '../theme/app_theme.dart';
+import '../data/booking_repository.dart';
 
 /// Month labels for the charts' x axes ("Jan", "Feb", ...).
 final _monthFormat = DateFormat('MMM');
@@ -92,10 +93,8 @@ class UserBookingStatusChart extends StatefulWidget {
 
 class _UserBookingStatusChartState extends State<UserBookingStatusChart> {
   // Created once so dashboard rebuilds don't reopen the listener.
-  late final Stream<QuerySnapshot> _stream = FirebaseFirestore.instance
-      .collection('bookings')
-      .where('userId', isEqualTo: widget.userId)
-      .snapshots();
+  late final Stream<QuerySnapshot> _stream = BookingRepository.instance
+      .watchForUser(widget.userId);
 
   @override
   Widget build(BuildContext context) {
@@ -175,10 +174,8 @@ class UserMonthlyBookingsChart extends StatefulWidget {
 
 class _UserMonthlyBookingsChartState extends State<UserMonthlyBookingsChart> {
   // Created once so dashboard rebuilds don't reopen the listener.
-  late final Stream<QuerySnapshot> _stream = FirebaseFirestore.instance
-      .collection('bookings')
-      .where('userId', isEqualTo: widget.userId)
-      .snapshots();
+  late final Stream<QuerySnapshot> _stream = BookingRepository.instance
+      .watchForUser(widget.userId);
 
   @override
   Widget build(BuildContext context) {

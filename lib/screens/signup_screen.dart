@@ -1,12 +1,12 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../l10n/locale_service.dart';
 import '../services/user_profile_service.dart';
 import '../widgets/app_feedback.dart';
 import '../widgets/auth_scaffold.dart';
+import '../data/auth_repository.dart';
 
 /// Create an account with name, email and password.
 class SignUpScreen extends StatefulWidget {
@@ -41,11 +41,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
     try {
-      final credential = await FirebaseAuth.instance
-          .createUserWithEmailAndPassword(
-            email: _email.text.trim(),
-            password: _password.text,
-          );
+      final credential = await AuthRepository.instance.signUp(
+        _email.text.trim(),
+        _password.text,
+      );
       await UserProfileService.createEmailUser(
         uid: credential.user!.uid,
         name: _name.text.trim(),
