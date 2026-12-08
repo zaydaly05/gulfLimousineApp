@@ -16,6 +16,8 @@ import '../l10n/content_labels.dart';
 import '../widgets/app_feedback.dart';
 import '../motion/page_transitions.dart';
 import '../data/auth_repository.dart';
+import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 
 class MyTrafficViolationsScreen extends StatelessWidget {
   const MyTrafficViolationsScreen({super.key});
@@ -75,7 +77,7 @@ class _UserViolationsListState extends State<_UserViolationsList> {
 
             if (byId.connectionState == ConnectionState.waiting &&
                 docs.isEmpty) {
-              return const Center(child: CircularProgressIndicator());
+              return const SkeletonList(itemHeight: 140);
             }
 
             if (docs.isEmpty) {
@@ -98,114 +100,126 @@ class _UserViolationsListState extends State<_UserViolationsList> {
               );
             }
 
-            return ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                16,
-                16,
-                16,
-                24 + MediaQuery.viewPaddingOf(context).bottom,
-              ),
-              itemCount: docs.length,
-              itemBuilder: (context, index) {
-                final doc = docs[index];
-                final data = doc.data();
-                final status = (data['status'] ?? 'pending').toString();
-                final pending = status == 'pending';
-                final awaitingCash =
-                    pending && (data['payment_method'] ?? '') == 'cash';
-                final dateLabel = TrafficViolationService.violationDateLabel(
-                  data,
-                );
-                final amount = TrafficViolationService.amountOf(data);
+            return ListCascade(
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  24 + MediaQuery.viewPaddingOf(context).bottom,
+                ),
+                itemCount: docs.length,
+                itemBuilder: (context, index) {
+                  final doc = docs[index];
+                  final data = doc.data();
+                  final status = (data['status'] ?? 'pending').toString();
+                  final pending = status == 'pending';
+                  final awaitingCash =
+                      pending && (data['payment_method'] ?? '') == 'cash';
+                  final dateLabel = TrafficViolationService.violationDateLabel(
+                    data,
+                  );
+                  final amount = TrafficViolationService.amountOf(data);
 
-                return Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+                  return FadeSlideIn(
+                    key: ValueKey(doc.id),
+                    index: index,
+                    child: Card(
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(Icons.gavel, color: AppTheme.accent),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                data['car_name']?.toString() ??
-                                    context.t('cars'),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 16,
-                                ),
-                              ),
-                            ),
-                            Text(
-                              awaitingCash
-                                  ? tr('cashPending')
-                                  : pending
-                                  ? context.t('unpaid').toUpperCase()
-                                  : context
-                                        .t(status.toLowerCase())
-                                        .toUpperCase(),
-                              style: TextStyle(
-                                color: pending ? Colors.orange : Colors.green,
-                                fontWeight: FontWeight.bold,
-                                fontSize: 12,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          '${egp(amount)}'
-                          '${dateLabel.isEmpty ? '' : ' · $dateLabel'}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w600,
-                            color: AppTheme.accent,
-                          ),
-                        ),
-                        if ((data['ticketNumber'] ?? '').toString().isNotEmpty)
-                          Text('${tr('ticket')}: ${data['ticketNumber']}'),
-                        if (violationText(data).isNotEmpty)
-                          Text(violationText(data)),
-                        if ((data['location'] ?? '').toString().isNotEmpty)
-                          Text('${context.t('location')}: ${data['location']}'),
-                        if (awaitingCash) ...[
-                          const SizedBox(height: 8),
-                          Text(tr('cashPaymentSubmittedWaitingFor')),
-                        ],
-                        if (pending && !awaitingCash) ...[
-                          const SizedBox(height: 12),
-                          SizedBox(
-                            width: double.infinity,
-                            child: ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.accent,
-                              ),
-                              onPressed: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ViolationPaymentScreen(
-                                      violationId: doc.id,
-                                      data: data,
+                            Row(
+                              children: [
+                                const Icon(Icons.gavel, color: AppTheme.accent),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    data['car_name']?.toString() ??
+                                        context.t('cars'),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
                                     ),
                                   ),
-                                );
-                              },
-                              child: Text(
-                                context.t('payNow'),
-                                style: const TextStyle(color: Colors.white),
+                                ),
+                                Text(
+                                  awaitingCash
+                                      ? tr('cashPending')
+                                      : pending
+                                      ? context.t('unpaid').toUpperCase()
+                                      : context
+                                            .t(status.toLowerCase())
+                                            .toUpperCase(),
+                                  style: TextStyle(
+                                    color: pending
+                                        ? Colors.orange
+                                        : Colors.green,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '${egp(amount)}'
+                              '${dateLabel.isEmpty ? '' : ' · $dateLabel'}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w600,
+                                color: AppTheme.accent,
                               ),
                             ),
-                          ),
-                        ],
-                      ],
+                            if ((data['ticketNumber'] ?? '')
+                                .toString()
+                                .isNotEmpty)
+                              Text('${tr('ticket')}: ${data['ticketNumber']}'),
+                            if (violationText(data).isNotEmpty)
+                              Text(violationText(data)),
+                            if ((data['location'] ?? '').toString().isNotEmpty)
+                              Text(
+                                '${context.t('location')}: ${data['location']}',
+                              ),
+                            if (awaitingCash) ...[
+                              const SizedBox(height: 8),
+                              Text(tr('cashPaymentSubmittedWaitingFor')),
+                            ],
+                            if (pending && !awaitingCash) ...[
+                              const SizedBox(height: 12),
+                              SizedBox(
+                                width: double.infinity,
+                                child: ElevatedButton(
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: AppTheme.accent,
+                                  ),
+                                  onPressed: () {
+                                    Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (_) => ViolationPaymentScreen(
+                                          violationId: doc.id,
+                                          data: data,
+                                        ),
+                                      ),
+                                    );
+                                  },
+                                  child: Text(
+                                    context.t('payNow'),
+                                    style: const TextStyle(color: Colors.white),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             );
           },
         );

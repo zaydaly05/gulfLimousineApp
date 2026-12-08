@@ -19,6 +19,7 @@ import '../widgets/biometric_settings_tile.dart';
 import '../widgets/language_picker.dart';
 import '../widgets/profile/account_security_card.dart';
 import '../widgets/profile/profile_fields.dart';
+import '../motion/motion.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -238,7 +239,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.all(20).withSafeBottom(context),
-          child: Column(
+          child: EntranceCascade(
             children: [
               Semantics(
                 button: true,
