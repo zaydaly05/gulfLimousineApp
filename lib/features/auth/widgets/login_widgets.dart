@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
-import '../views/signup_screen.dart';
 import '../../../core/utils/navigation.dart';
+import '../views/signup_screen.dart';
 
 /// Orange-outlined field style used by the login form.
 InputDecoration loginFieldDecoration(

@@ -1,21 +1,21 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 
+import '../../../core/l10n/content_labels.dart';
+import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/live_refresh.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/language_picker.dart';
 import '../../../core/widgets/skeleton_list.dart';
+import '../../../data/car_repository.dart';
+import '../services/favorites_service.dart';
 import '../widgets/car_card.dart';
 import 'favorites_screen.dart';
-import '../services/favorites_service.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/widgets/language_picker.dart';
-import '../../../core/utils/live_refresh.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/widgets/empty_state.dart';
-import '../../../core/l10n/content_labels.dart';
-import '../../../core/widgets/app_feedback.dart';
-import '../../../data/car_repository.dart';
 
 class CarsScreen extends StatefulWidget {
   const CarsScreen({super.key});

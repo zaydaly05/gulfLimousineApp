@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../config/app_info.dart';
 import '../../data/models/geo_location.dart';
+import '../config/app_info.dart';
 import '../l10n/locale_service.dart';
 import '../services/link_launcher.dart';
 

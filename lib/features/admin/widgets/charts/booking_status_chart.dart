@@ -1,9 +1,9 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../data/booking_repository.dart';
 import '../../../../core/l10n/locale_service.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../data/booking_repository.dart';
 import 'chart_parts.dart';
 
 class BookingStatusChart extends StatelessWidget {

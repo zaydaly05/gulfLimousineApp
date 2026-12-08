@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/services/cloudinary_service.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/network_photo.dart';
+import '../../../data/car_repository.dart';
 import '../../../data/models/fleet.dart';
 import '../widgets/fleet_colors_editor.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/widgets/app_feedback.dart';
-import '../../../data/car_repository.dart';
-import '../../../core/motion/motion.dart';
-import '../../../core/widgets/network_photo.dart';
 
 class EditCarScreen extends StatefulWidget {
   final String carId;

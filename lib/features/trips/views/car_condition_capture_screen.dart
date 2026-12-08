@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../../core/errors/friendly_error.dart';
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/services/cloudinary_service.dart';
 import '../../../core/utils/safe_insets.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/errors/friendly_error.dart';
 import '../services/rental_inspection_service.dart';
-import '../../../core/motion/motion.dart';
 
 enum ConditionCaptureMode { pickup, returnMode }
 

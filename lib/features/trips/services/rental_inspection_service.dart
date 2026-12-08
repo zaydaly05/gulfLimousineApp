@@ -1,12 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../../../data/inbox_repository.dart';
+import '../../../core/errors/best_effort.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/l10n/notification_text.dart';
-import '../../../core/errors/best_effort.dart';
-import '../../bookings/services/booking_access.dart';
 import '../../../core/services/payments_server_client.dart';
+import '../../../data/inbox_repository.dart';
+import '../../bookings/services/booking_access.dart';
 
 /// The handover checks around a rental: pickup and return odometer
 /// readings, condition videos, and settling the extra-km charge.

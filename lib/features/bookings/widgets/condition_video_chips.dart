@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../trips/views/video_viewer_screen.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../../trips/views/video_viewer_screen.dart';
 
 /// "Pickup Video" / "Return Video" chips that open a booking's condition
 /// videos. Renders only the chips for videos the booking actually has.

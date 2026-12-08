@@ -2,13 +2,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../../data/models/geo_location.dart';
-import '../utils/booking_fields.dart';
-import '../../../core/services/payments_server_client.dart';
+import '../../../core/errors/best_effort.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/l10n/notification_text.dart';
+import '../../../core/services/payments_server_client.dart';
 import '../../../data/inbox_repository.dart';
-import '../../../core/errors/best_effort.dart';
+import '../../../data/models/geo_location.dart';
+import '../utils/booking_fields.dart';
 import 'booking_access.dart';
 
 class RentalDetails {

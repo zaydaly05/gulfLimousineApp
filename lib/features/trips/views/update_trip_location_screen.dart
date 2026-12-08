@@ -2,15 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../data/models/geo_location.dart';
-import 'map_location_picker.dart';
-import '../../../core/widgets/app_map.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/locale_service.dart';
-import '../../../core/widgets/app_feedback.dart';
 import '../../../core/mvvm/view_model_builder.dart';
-import '../view_models/trip_live_view_model.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_map.dart';
+import '../../../data/models/geo_location.dart';
 import '../services/trip_service.dart';
+import '../view_models/trip_live_view_model.dart';
+import 'map_location_picker.dart';
 
 class UpdateTripLocationScreen extends StatelessWidget {
   final String bookingId;

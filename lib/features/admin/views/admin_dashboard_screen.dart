@@ -6,14 +6,14 @@ import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/utils/live_refresh.dart';
+import '../../../core/widgets/check_for_updates.dart';
+import '../../../core/widgets/language_picker.dart';
 import '../widgets/charts/admin_analytics_section.dart';
 import '../widgets/dashboard/admin_drawer.dart';
 import '../widgets/dashboard/bookings_overview_section.dart';
 import '../widgets/dashboard/complimentary_summary_section.dart';
 import '../widgets/dashboard/recent_bookings_list.dart';
 import '../widgets/dashboard/traffic_violations_summary_section.dart';
-import '../../../core/widgets/check_for_updates.dart';
-import '../../../core/widgets/language_picker.dart';
 
 /// The admin home screen. Each section is its own widget (see
 /// lib/widgets/admin_dashboard/) and owns its Firestore listener.

@@ -4,14 +4,14 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../core/errors/friendly_error.dart';
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/services/cloudinary_service.dart';
+import '../../../core/widgets/app_feedback.dart';
 import '../services/km_billing_service.dart';
 import '../services/odometer_service.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/errors/friendly_error.dart';
-import '../../../core/widgets/app_feedback.dart';
 import '../services/rental_inspection_service.dart';
-import '../../../core/motion/motion.dart';
 
 enum OdometerCaptureMode { start, end }
 

@@ -4,10 +4,10 @@ import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../../../core/config/api_keys.dart';
+import '../../../core/errors/user_facing_exception.dart';
+import '../../../core/l10n/locale_service.dart';
 import '../../../core/services/biometric_service.dart';
 import '../../../core/services/notification_service.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/errors/user_facing_exception.dart';
 
 /// Deletes the signed-in customer's account, as App Store and Google Play
 /// require for apps with sign-up.

@@ -4,8 +4,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/widgets/app_feedback.dart';
-import '../widgets/auth_scaffold.dart';
 import '../../../data/auth_repository.dart';
+import '../widgets/auth_scaffold.dart';
 
 /// Sends a password reset link, then says where to look for it.
 class ForgotPasswordScreen extends StatefulWidget {

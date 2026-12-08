@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
-import '../../../core/services/cloudinary_service.dart';
-import '../../../core/l10n/locale_service.dart';
 import '../../../core/errors/friendly_error.dart';
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/services/cloudinary_service.dart';
 
 class VideoViewerScreen extends StatefulWidget {
   final String url;

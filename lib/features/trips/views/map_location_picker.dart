@@ -4,11 +4,11 @@ import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../data/models/geo_location.dart';
-import '../../../core/widgets/app_map.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_map.dart';
+import '../../../data/models/geo_location.dart';
 
 class MapLocationPicker extends StatefulWidget {
   final String title;

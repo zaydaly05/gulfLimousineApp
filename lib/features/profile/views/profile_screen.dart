@@ -6,20 +6,20 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../data/auth_repository.dart';
-import '../../../data/user_repository.dart';
 import '../../../core/l10n/locale_service.dart';
-import '../../auth/services/auth_navigation.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/services/cloudinary_service.dart';
-import '../services/user_profile_service.dart';
 import '../../../core/utils/image_decode.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/biometric_settings_tile.dart';
 import '../../../core/widgets/language_picker.dart';
+import '../../../data/auth_repository.dart';
+import '../../../data/user_repository.dart';
+import '../../auth/services/auth_navigation.dart';
+import '../services/user_profile_service.dart';
 import '../widgets/account_security_card.dart';
 import '../widgets/profile_fields.dart';
-import '../../../core/motion/motion.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});

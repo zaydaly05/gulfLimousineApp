@@ -2,13 +2,13 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../services/traffic_violation_service.dart';
-import '../../bookings/utils/booking_fields.dart';
+import '../../../core/l10n/content_labels.dart';
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/status_colors.dart';
 import '../../../core/widgets/status_pill.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/l10n/content_labels.dart';
-import '../../../core/widgets/app_feedback.dart';
+import '../../bookings/utils/booking_fields.dart';
+import '../services/traffic_violation_service.dart';
 
 class TrafficViolationsAdminPanel extends StatefulWidget {
   final String sourceType;

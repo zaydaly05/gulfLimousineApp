@@ -1,7 +1,7 @@
 import 'package:flutter/foundation.dart';
 
-import '../../core/l10n/locale_service.dart';
 import '../../core/l10n/content_labels.dart';
+import '../../core/l10n/locale_service.dart';
 
 /// How many cars of one model the company has in one colour.
 @immutable
