@@ -1,15 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
+import '../../../../core/l10n/locale_service.dart';
+import '../../../../core/utils/navigation.dart';
 import '../../../../data/booking_repository.dart';
 import '../../../../data/car_repository.dart';
 import '../../../../data/payment_repository.dart';
 import '../../../../data/user_repository.dart';
-import '../../../../core/l10n/locale_service.dart';
+import '../../../bookings/utils/booking_fields.dart';
 import '../../../bookings/views/edit_booking_screen.dart';
 import '../../../bookings/views/manage_bookings.dart';
-import '../../../bookings/utils/booking_fields.dart';
-import '../../../../core/utils/navigation.dart';
 import 'dashboard_card.dart';
 
 /// The stat grid (cars, bookings, users, revenue, extra-km) plus the list of

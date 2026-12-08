@@ -3,19 +3,19 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/l10n/locale_service.dart';
-import '../../../data/models/geo_location.dart';
-import '../../../core/motion/motion.dart';
-import '../services/booking_service.dart';
 import '../../../core/errors/friendly_error.dart';
-import '../utils/rental_dates.dart';
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../data/models/geo_location.dart';
+import '../../fleet/widgets/car_photo.dart';
+import '../../payments/views/payment_screen.dart';
+import '../../trips/views/map_location_picker.dart';
+import '../services/booking_service.dart';
+import '../utils/rental_dates.dart';
 import '../widgets/booking_form_rows.dart';
 import '../widgets/fleet_picker.dart';
 import '../widgets/price_summary.dart';
-import '../../fleet/widgets/car_photo.dart';
-import '../../trips/views/map_location_picker.dart';
-import '../../payments/views/payment_screen.dart';
 
 /// Booking form for one car: dates, places, how many and which colours.
 /// Opens full screen (the car card expands into it) with the car's photo

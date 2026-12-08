@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../theme/app_theme.dart';
 import '../l10n/locale_service.dart';
+import '../theme/app_theme.dart';
 
 /// Multi-line address text with optional expand/collapse when it overflows.
 class ExpandableAddressText extends StatefulWidget {

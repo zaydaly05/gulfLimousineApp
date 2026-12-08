@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/content_labels.dart';
 import '../../../core/l10n/locale_service.dart';
-import '../services/traffic_violation_service.dart';
 import '../../../core/widgets/status_colors.dart';
 import '../../../core/widgets/status_pill.dart';
+import '../services/traffic_violation_service.dart';
 
 /// One traffic ticket in the admin list, with mark-paid / waive / delete.
 class ViolationCard extends StatelessWidget {

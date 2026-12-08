@@ -1,8 +1,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../models/chat_message.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../models/chat_message.dart';
 
 class ChatbotReply {
   final String text;

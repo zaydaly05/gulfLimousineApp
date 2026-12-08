@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../profile/services/user_profile_service.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../data/auth_repository.dart';
-import '../../../core/motion/motion.dart';
+import '../../profile/services/user_profile_service.dart';
 
 class AddUserScreen extends StatefulWidget {
   const AddUserScreen({super.key});

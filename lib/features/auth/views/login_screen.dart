@@ -1,21 +1,21 @@
 import 'dart:async';
 
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 
-import '../../home/views/dashboard_screen.dart';
-import 'forgot_password.dart';
-import '../../../core/services/biometric_service.dart';
-import '../services/auth_navigation.dart';
-import '../../../core/widgets/language_picker.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/motion/page_transitions.dart';
+import '../../../core/services/biometric_service.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
-import '../../../core/motion/page_transitions.dart';
+import '../../../core/widgets/language_picker.dart';
+import '../../home/views/dashboard_screen.dart';
+import '../services/auth_navigation.dart';
 import '../services/login_service.dart';
 import '../widgets/login_widgets.dart';
+import 'forgot_password.dart';
 
 class LoginScreen extends StatefulWidget {
   /// False when the user just chose "Use password instead", so the screen

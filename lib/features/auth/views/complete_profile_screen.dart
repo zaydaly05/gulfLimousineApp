@@ -1,16 +1,15 @@
 import 'package:flutter/foundation.dart';
-
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
-import '../../../core/services/cloudinary_service.dart';
-import '../services/auth_navigation.dart';
-import '../../profile/services/user_profile_service.dart';
-import '../../../core/utils/safe_insets.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
+import '../../../core/services/cloudinary_service.dart';
+import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../data/auth_repository.dart';
-import '../../../core/motion/motion.dart';
+import '../../profile/services/user_profile_service.dart';
+import '../services/auth_navigation.dart';
 
 class CompleteProfileScreen extends StatefulWidget {
   const CompleteProfileScreen({super.key});

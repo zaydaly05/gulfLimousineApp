@@ -3,16 +3,16 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/motion/motion.dart';
-import '../services/favorites_service.dart';
-import '../../bookings/views/booking_page.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/utils/live_refresh.dart';
-import '../../../core/widgets/empty_state.dart';
-import '../../../core/utils/safe_insets.dart';
 import '../../../core/l10n/content_labels.dart';
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
+import '../../../core/utils/live_refresh.dart';
+import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/network_photo.dart';
+import '../../bookings/views/booking_page.dart';
+import '../services/favorites_service.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});

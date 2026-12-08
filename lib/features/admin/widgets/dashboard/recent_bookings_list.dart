@@ -1,12 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../../../data/booking_repository.dart';
 import '../../../../core/l10n/locale_service.dart';
-import '../../../bookings/utils/booking_fields.dart';
-import '../../../../core/widgets/status_pill.dart';
 import '../../../../core/motion/motion.dart';
 import '../../../../core/widgets/skeleton_list.dart';
+import '../../../../core/widgets/status_pill.dart';
+import '../../../../data/booking_repository.dart';
+import '../../../bookings/utils/booking_fields.dart';
 
 /// The five newest bookings, with their status.
 class RecentBookingsList extends StatefulWidget {

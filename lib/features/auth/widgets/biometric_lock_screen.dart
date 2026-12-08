@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../services/auth_navigation.dart';
-import '../../../core/services/biometric_service.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/services/biometric_service.dart';
+import '../services/auth_navigation.dart';
 
 class BiometricLockScreen extends StatefulWidget {
   final Widget child;

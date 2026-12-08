@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/content_labels.dart';
 import '../../../core/l10n/locale_service.dart';
-import '../services/booking_service.dart';
 import '../../../core/theme/app_theme.dart';
+import '../services/booking_service.dart';
 
 /// How many cars, and colours in order of preference, for the chosen
 /// dates. Shows a spinner while [checking] and a retry row on [error].

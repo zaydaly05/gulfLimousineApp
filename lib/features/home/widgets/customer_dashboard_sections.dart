@@ -3,18 +3,18 @@ import 'dart:async';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../../data/booking_repository.dart';
-import '../../../data/car_repository.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
-import '../../fleet/views/favorites_screen.dart';
-import '../../bookings/views/my_bookings_screen.dart';
-import '../../traffic_violations/views/my_traffic_violations_screen.dart';
-import '../../fleet/services/favorites_service.dart';
-import '../../traffic_violations/services/traffic_violation_service.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../bookings/utils/booking_fields.dart';
 import '../../../core/widgets/skeleton_list.dart';
+import '../../../data/booking_repository.dart';
+import '../../../data/car_repository.dart';
+import '../../bookings/utils/booking_fields.dart';
+import '../../bookings/views/my_bookings_screen.dart';
+import '../../fleet/services/favorites_service.dart';
+import '../../fleet/views/favorites_screen.dart';
+import '../../traffic_violations/services/traffic_violation_service.dart';
+import '../../traffic_violations/views/my_traffic_violations_screen.dart';
 import 'user_stat_card.dart';
 
 class WelcomeBanner extends StatelessWidget {

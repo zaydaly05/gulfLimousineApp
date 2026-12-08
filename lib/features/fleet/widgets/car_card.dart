@@ -6,8 +6,8 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/motion/page_transitions.dart';
-import '../../bookings/views/booking_page.dart';
 import '../../../core/theme/app_theme.dart';
+import '../../bookings/views/booking_page.dart';
 import 'car_photo.dart';
 import 'favorite_heart_button.dart';
 

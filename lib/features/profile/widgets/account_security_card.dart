@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../../../data/auth_repository.dart';
 import '../../../core/l10n/locale_service.dart';
-import '../services/account_deletion_service.dart';
-import '../../auth/services/auth_navigation.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/biometric_settings_tile.dart';
 import '../../../core/widgets/check_for_updates.dart';
+import '../../../data/auth_repository.dart';
+import '../../auth/services/auth_navigation.dart';
+import '../services/account_deletion_service.dart';
 
 /// Biometric sign-in, password reset, privacy policy, app updates and
 /// account deletion, grouped in one card on the profile screen.

@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/locale_service.dart';
-import 'revenue_trend_chart.dart';
 import 'booking_status_chart.dart';
 import 'fleet_availability_chart.dart';
 import 'monthly_bookings_chart.dart';
+import 'revenue_trend_chart.dart';
 
 class AdminAnalyticsSection extends StatelessWidget {
   const AdminAnalyticsSection({super.key});

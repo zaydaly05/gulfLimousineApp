@@ -1,25 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import 'dart:async';
-
+import '../../../core/l10n/content_labels.dart';
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
+import '../../../core/motion/page_transitions.dart';
 import '../../../core/services/app_config_service.dart';
-import '../../bookings/services/booking_service.dart';
-import '../utils/payment_validation.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/expandable_address_row.dart';
+import '../../bookings/services/booking_service.dart';
+import '../../bookings/views/rental_agreement_screen.dart';
+import '../utils/payment_validation.dart';
+import '../widgets/payment_method_tile.dart';
 import 'card_payment.dart';
 import 'instapay_screen.dart';
 import 'payment_success_screen.dart';
 import 'paymob_checkout_screen.dart';
-import '../../bookings/views/rental_agreement_screen.dart';
 import 'wallet_payment_screen.dart';
-import '../widgets/payment_method_tile.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/l10n/content_labels.dart';
-import '../../../core/widgets/app_feedback.dart';
-import '../../../core/motion/page_transitions.dart';
-import '../../../core/motion/motion.dart';
 
 class PaymentScreen extends StatefulWidget {
   final RentalDetails rental;

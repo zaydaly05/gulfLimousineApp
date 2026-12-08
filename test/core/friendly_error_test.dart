@@ -3,10 +3,10 @@ import 'dart:async';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gulflimousine_travel/core/l10n/locale_service.dart';
-import 'package:gulflimousine_travel/core/services/payments_server_client.dart';
 import 'package:gulflimousine_travel/core/errors/friendly_error.dart';
 import 'package:gulflimousine_travel/core/errors/user_facing_exception.dart';
+import 'package:gulflimousine_travel/core/l10n/locale_service.dart';
+import 'package:gulflimousine_travel/core/services/payments_server_client.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {

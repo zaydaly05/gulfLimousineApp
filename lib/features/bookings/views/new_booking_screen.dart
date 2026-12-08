@@ -1,15 +1,15 @@
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../utils/rental_dates.dart';
-import '../../../core/widgets/dark_form_fields.dart';
-import '../services/booking_service.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/widgets/app_feedback.dart';
 import '../../../core/errors/friendly_error.dart';
-import '../../../data/car_repository.dart';
+import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/dark_form_fields.dart';
+import '../../../data/car_repository.dart';
+import '../services/booking_service.dart';
+import '../utils/rental_dates.dart';
 
 class NewBookingScreen extends StatefulWidget {
   const NewBookingScreen({super.key});

@@ -1,5 +1,5 @@
-import '../../../core/services/payments_server_client.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/services/payments_server_client.dart';
 
 /// A checkout session on Paymob's hosted payment page.
 class PaymobCheckout {

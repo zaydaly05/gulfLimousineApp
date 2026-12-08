@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../data/models/fleet.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../../../data/models/fleet.dart';
 
 /// Admin editor for a car model's colours and how many cars of each.
 ///

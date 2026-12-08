@@ -1,25 +1,25 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
-import '../../../data/models/fleet.dart';
-import '../../../data/models/geo_location.dart';
-import '../../trips/views/car_condition_capture_screen.dart';
-import '../../trips/views/odometer_capture_screen.dart';
-import '../../payments/views/paymob_checkout_screen.dart';
-import '../views/rental_agreement_screen.dart';
-import '../views/review_booking_screen.dart';
-import '../../trips/views/track_trip_screen.dart';
-import '../services/booking_service.dart';
-import '../../trips/services/km_billing_service.dart';
 import '../../../core/services/maps_launcher.dart';
 import '../../../core/services/whatsapp_service.dart';
 import '../../../core/theme/app_theme.dart';
-import 'action_button_row.dart';
-import '../utils/booking_fields.dart';
-import '../../../core/widgets/status_colors.dart';
 import '../../../core/widgets/app_feedback.dart';
-import 'condition_video_chips.dart';
+import '../../../core/widgets/status_colors.dart';
 import '../../../core/widgets/status_pill.dart';
+import '../../../data/models/fleet.dart';
+import '../../../data/models/geo_location.dart';
+import '../../payments/views/paymob_checkout_screen.dart';
+import '../../trips/services/km_billing_service.dart';
+import '../../trips/views/car_condition_capture_screen.dart';
+import '../../trips/views/odometer_capture_screen.dart';
+import '../../trips/views/track_trip_screen.dart';
+import '../services/booking_service.dart';
+import '../utils/booking_fields.dart';
+import '../views/rental_agreement_screen.dart';
+import '../views/review_booking_screen.dart';
+import 'action_button_row.dart';
+import 'condition_video_chips.dart';
 
 class BookingCard extends StatelessWidget {
   final String bookingId;

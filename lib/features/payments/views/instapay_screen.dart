@@ -1,17 +1,17 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:flutter/foundation.dart';
 
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/services/app_config_service.dart';
 import '../../../core/services/link_launcher.dart';
 import '../../../core/theme/app_theme.dart';
-import '../utils/payment_validation.dart';
 import '../../../core/utils/safe_insets.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/motion/motion.dart';
+import '../utils/payment_validation.dart';
 
 /// Pay by InstaPay transfer to the business's InstaPay address.
 ///

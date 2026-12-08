@@ -1,22 +1,22 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/material.dart';
 
-import 'add_car_screen.dart';
-import 'edit_car_screen.dart';
-import '../../../core/services/cloudinary_service.dart';
 import '../../../core/l10n/locale_service.dart';
-import '../../../core/widgets/language_picker.dart';
+import '../../../core/motion/motion.dart';
+import '../../../core/services/cloudinary_service.dart';
 import '../../../core/utils/live_refresh.dart';
-import '../../../core/widgets/empty_state.dart';
-import '../../../data/models/fleet.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
-import '../../../data/car_repository.dart';
-import '../../../core/motion/motion.dart';
-import '../../../core/widgets/skeleton_list.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/language_picker.dart';
 import '../../../core/widgets/network_photo.dart';
+import '../../../core/widgets/skeleton_list.dart';
+import '../../../data/car_repository.dart';
+import '../../../data/models/fleet.dart';
+import 'add_car_screen.dart';
+import 'edit_car_screen.dart';
 
 class ManageCarsScreen extends StatefulWidget {
   const ManageCarsScreen({super.key});

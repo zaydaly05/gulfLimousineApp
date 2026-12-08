@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../l10n/locale_service.dart';
 import '../errors/friendly_error.dart';
+import '../l10n/locale_service.dart';
 
 /// One look for every message the app shows at the bottom of the screen:
 /// an icon, the text, and a colour that says what happened.

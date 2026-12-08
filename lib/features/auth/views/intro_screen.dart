@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:video_player/video_player.dart';
 
-import 'login_screen.dart';
-import '../../../core/widgets/language_picker.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/light_sweep.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/motion/page_transitions.dart';
+import '../../../core/widgets/language_picker.dart';
+import 'login_screen.dart';
 
 class IntroScreen extends StatefulWidget {
   const IntroScreen({super.key});

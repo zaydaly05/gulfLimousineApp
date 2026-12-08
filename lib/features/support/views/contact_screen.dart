@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/services/link_launcher.dart';
 import '../../../core/theme/app_theme.dart';
-import '../../../core/motion/motion.dart';
 
 class ContactScreen extends StatelessWidget {
   const ContactScreen({super.key});

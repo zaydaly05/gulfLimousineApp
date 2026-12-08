@@ -7,8 +7,8 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:intl/intl.dart';
 
-import '../../../core/l10n/locale_service.dart';
 import '../../../core/l10n/content_labels.dart';
+import '../../../core/l10n/locale_service.dart';
 
 /// Converts a Firestore date field (Timestamp, DateTime or ISO string).
 DateTime? parseFirestoreDate(dynamic value) {

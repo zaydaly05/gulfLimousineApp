@@ -2,22 +2,22 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../services/traffic_violation_service.dart';
+import '../../../core/l10n/content_labels.dart';
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
+import '../../../core/motion/page_transitions.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/live_refresh.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/skeleton_list.dart';
+import '../../../data/auth_repository.dart';
+import '../../bookings/utils/booking_fields.dart';
 import '../../payments/views/card_payment.dart';
 import '../../payments/views/instapay_screen.dart';
 import '../../payments/views/payment_success_screen.dart';
 import '../../payments/views/wallet_payment_screen.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../bookings/utils/booking_fields.dart';
-import '../../../core/utils/live_refresh.dart';
 import '../../payments/widgets/payment_method_tile.dart';
-import '../../../core/theme/app_theme.dart';
-import '../../../core/l10n/content_labels.dart';
-import '../../../core/widgets/app_feedback.dart';
-import '../../../core/motion/page_transitions.dart';
-import '../../../data/auth_repository.dart';
-import '../../../core/motion/motion.dart';
-import '../../../core/widgets/skeleton_list.dart';
+import '../services/traffic_violation_service.dart';
 
 class MyTrafficViolationsScreen extends StatelessWidget {
   const MyTrafficViolationsScreen({super.key});

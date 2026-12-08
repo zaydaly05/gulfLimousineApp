@@ -3,10 +3,10 @@ import 'dart:convert';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:http/http.dart' as http;
 
-import 'app_config_service.dart';
+import '../errors/user_facing_exception.dart';
 import '../l10n/locale_service.dart';
 import '../l10n/server_errors.dart';
-import '../errors/user_facing_exception.dart';
+import 'app_config_service.dart';
 
 /// A refusal or failure from payments_server, with a message to show.
 class ServerException implements UserFacingException {

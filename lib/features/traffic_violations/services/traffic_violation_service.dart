@@ -2,11 +2,11 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:intl/intl.dart';
 
-import '../../bookings/utils/booking_fields.dart';
-import '../../../core/services/payments_server_client.dart';
-import '../../../core/l10n/notification_text.dart';
-import '../../../data/inbox_repository.dart';
 import '../../../core/errors/best_effort.dart';
+import '../../../core/l10n/notification_text.dart';
+import '../../../core/services/payments_server_client.dart';
+import '../../../data/inbox_repository.dart';
+import '../../bookings/utils/booking_fields.dart';
 
 class TrafficViolationService {
   TrafficViolationService._();

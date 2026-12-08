@@ -4,15 +4,15 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import '../services/paymob_service.dart';
+import '../../../core/errors/friendly_error.dart';
+import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/page_transitions.dart';
 import '../../../core/services/payments_server_client.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/safe_insets.dart';
-import 'payment_success_screen.dart';
-import '../../../core/l10n/locale_service.dart';
-import '../../../core/errors/friendly_error.dart';
-import '../../../core/motion/page_transitions.dart';
 import '../../../data/booking_repository.dart';
+import '../services/paymob_service.dart';
+import 'payment_success_screen.dart';
 
 /// Opens Paymob's hosted checkout for a booking and waits for the result.
 ///

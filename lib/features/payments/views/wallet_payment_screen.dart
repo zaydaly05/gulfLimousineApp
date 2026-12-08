@@ -3,14 +3,14 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../core/services/app_config_service.dart';
-import '../../../core/theme/app_theme.dart';
-import '../utils/payment_validation.dart';
-import '../../../core/utils/safe_insets.dart';
 import '../../../core/l10n/content_labels.dart';
 import '../../../core/l10n/locale_service.dart';
-import '../../../core/widgets/app_feedback.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/services/app_config_service.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../../core/utils/safe_insets.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../utils/payment_validation.dart';
 
 /// Pay by sending money from a mobile wallet (Vodafone Cash, Orange Cash,
 /// e& money, WE Pay) to the business's wallet number.

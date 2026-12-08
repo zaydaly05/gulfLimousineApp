@@ -2,8 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:gulflimousine_travel/features/auth/views/login_screen.dart';
 import 'package:gulflimousine_travel/features/auth/services/auth_navigation.dart';
+import 'package:gulflimousine_travel/features/auth/views/login_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// A signed-in screen with a Logout button wired to AuthNavigation.signOut.

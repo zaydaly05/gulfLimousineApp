@@ -1,30 +1,30 @@
 import 'dart:async';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 
-import '../../fleet/views/cars_screen.dart';
-import '../../support/views/contact_screen.dart';
-import '../../bookings/views/my_bookings_screen.dart';
-import '../../profile/views/profile_screen.dart';
-import '../../support/views/chatbot_screen.dart';
-import '../../fleet/views/favorites_screen.dart';
-import '../../auth/services/auth_navigation.dart';
-import '../../notifications/views/notifications_inbox_screen.dart';
-import '../../traffic_violations/views/my_traffic_violations_screen.dart';
-import '../../auth/views/complete_profile_screen.dart';
-import '../../../core/services/notification_service.dart';
-import '../../../core/widgets/language_picker.dart';
-import '../widgets/user_charts.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/page_transitions.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/image_decode.dart';
 import '../../../core/utils/safe_insets.dart';
-import '../../../core/motion/page_transitions.dart';
+import '../../../core/widgets/language_picker.dart';
 import '../../../data/auth_repository.dart';
 import '../../../data/user_repository.dart';
+import '../../auth/services/auth_navigation.dart';
+import '../../auth/views/complete_profile_screen.dart';
+import '../../bookings/views/my_bookings_screen.dart';
+import '../../fleet/views/cars_screen.dart';
+import '../../fleet/views/favorites_screen.dart';
+import '../../notifications/views/notifications_inbox_screen.dart';
+import '../../profile/views/profile_screen.dart';
+import '../../support/views/chatbot_screen.dart';
+import '../../support/views/contact_screen.dart';
+import '../../traffic_violations/views/my_traffic_violations_screen.dart';
 import '../widgets/customer_dashboard_sections.dart';
+import '../widgets/user_charts.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});

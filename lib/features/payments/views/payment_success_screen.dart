@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../home/views/dashboard_screen.dart';
-import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/check_mark.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/motion/page_transitions.dart';
+import '../../../core/theme/app_theme.dart';
+import '../../home/views/dashboard_screen.dart';
 
 /// The end of a payment. [celebrate] is for confirmed payments (card,
 /// cash): the check draws itself and a firmer haptic lands. Pending
