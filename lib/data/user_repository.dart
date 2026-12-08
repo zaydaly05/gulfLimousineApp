@@ -27,6 +27,9 @@ class UserRepository extends FirestoreRepository {
   QueryStream watchNotificationsUnordered(String uid, {required int limit}) =>
       inbox(uid).limit(limit).snapshots();
 
+  Future<void> markNotificationRead(String uid, String id) =>
+      inbox(uid).doc(id).update({'read': true});
+
   CollectionReference<Json> inbox(String uid) => db
       .collection(Collections.users)
       .doc(uid)
