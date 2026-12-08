@@ -9,7 +9,6 @@ import '../../../core/services/cloudinary_service.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/widgets/language_picker.dart';
 import '../../../core/utils/live_refresh.dart';
-import '../../../core/utils/image_decode.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../data/models/fleet.dart';
 import '../../../core/utils/safe_insets.dart';
@@ -17,6 +16,7 @@ import '../../../core/widgets/app_feedback.dart';
 import '../../../data/car_repository.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/widgets/skeleton_list.dart';
+import '../../../core/widgets/network_photo.dart';
 
 class ManageCarsScreen extends StatefulWidget {
   const ManageCarsScreen({super.key});
@@ -198,20 +198,13 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                                           borderRadius: BorderRadius.circular(
                                             8,
                                           ),
-                                          child: Image.network(
-                                            excludeFromSemantics: true,
-                                            car['image_url'],
-                                            cacheWidth: decodeWidth(
-                                              context,
-                                              60 * 2,
+                                          child: NetworkPhoto(
+                                            url: car['image_url'].toString(),
+                                            width: 60,
+                                            fallback: const Icon(
+                                              Icons.broken_image,
+                                              color: Colors.red,
                                             ),
-                                            fit: BoxFit.cover,
-                                            errorBuilder:
-                                                (context, error, stackTrace) =>
-                                                    const Icon(
-                                                      Icons.broken_image,
-                                                      color: Colors.red,
-                                                    ),
                                           ),
                                         )
                                       : const Icon(

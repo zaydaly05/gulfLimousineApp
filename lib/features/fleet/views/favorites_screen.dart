@@ -8,11 +8,11 @@ import '../services/favorites_service.dart';
 import '../../bookings/views/booking_page.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/utils/live_refresh.dart';
-import '../../../core/utils/image_decode.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/l10n/content_labels.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/network_photo.dart';
 
 class FavoritesScreen extends StatefulWidget {
   const FavoritesScreen({super.key});
@@ -109,15 +109,11 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
                         leading: data['image_url'] != null
                             ? ClipRRect(
                                 borderRadius: BorderRadius.circular(8),
-                                child: Image.network(
-                                  excludeFromSemantics: true,
-                                  cacheWidth: decodeWidth(context, 56 * 2),
-                                  data['image_url'],
+                                child: NetworkPhoto(
+                                  url: data['image_url']?.toString(),
                                   width: 56,
                                   height: 56,
-                                  fit: BoxFit.cover,
-                                  errorBuilder: (_, _, _) =>
-                                      const Icon(Icons.directions_car),
+                                  fallback: const Icon(Icons.directions_car),
                                 ),
                               )
                             : const Icon(Icons.directions_car),

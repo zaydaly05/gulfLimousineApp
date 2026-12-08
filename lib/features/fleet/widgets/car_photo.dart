@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/motion/motion.dart';
 import '../../../core/utils/image_decode.dart';
+import '../../../core/widgets/network_photo.dart';
 
 /// A car's photo, or a stock photo when it has none. Decorative: the car's
 /// name is announced next to it. Fades in as it loads.
@@ -37,14 +38,11 @@ class CarPhoto extends StatelessWidget {
   }
 
   Widget _fallback(BuildContext context) {
-    return Image.network(
-      _stockPhoto,
-      excludeFromSemantics: true,
-      cacheWidth: screenDecodeWidth(context),
+    return NetworkPhoto(
+      url: _stockPhoto,
       height: height,
       width: double.infinity,
-      fit: BoxFit.cover,
-      errorBuilder: (_, _, _) => Container(
+      fallback: Container(
         height: height,
         width: double.infinity,
         color: Colors.grey.shade900,

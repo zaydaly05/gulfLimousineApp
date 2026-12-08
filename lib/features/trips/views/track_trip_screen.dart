@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -8,7 +7,8 @@ import '../../../core/services/maps_launcher.dart';
 import '../../../core/widgets/app_map.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/l10n/locale_service.dart';
-import '../../../data/booking_repository.dart';
+import '../../../core/mvvm/view_model_builder.dart';
+import '../view_models/trip_live_view_model.dart';
 
 class TrackTripScreen extends StatelessWidget {
   final String bookingId;
@@ -30,17 +30,12 @@ class TrackTripScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(tr('trackTrip2'))),
-      body: StreamBuilder<DocumentSnapshot>(
-        stream: BookingRepository.instance.watchOne(bookingId),
-        builder: (context, snapshot) {
-          final data =
-              snapshot.data?.data() as Map<String, dynamic>? ?? bookingData;
-          final live = LiveLocation.fromMap(
-            data['liveLocation'] is Map
-                ? Map<String, dynamic>.from(data['liveLocation'] as Map)
-                : null,
-          );
-          final tripStatus = (data['tripStatus'] ?? 'assigned').toString();
+      body: ViewModelBuilder<TripLiveViewModel>(
+        create: () =>
+            TripLiveViewModel(bookingId: bookingId, initial: bookingData),
+        builder: (context, vm) {
+          final live = vm.liveLocation;
+          final tripStatus = vm.tripStatus;
 
           final LatLng center;
           if (live.isValid) {
