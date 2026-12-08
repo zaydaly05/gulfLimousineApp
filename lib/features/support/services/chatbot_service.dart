@@ -14,10 +14,13 @@ class ChatbotReply {
 class ChatbotService {
   ChatbotService({FirebaseFirestore? firestore, FirebaseAuth? auth})
     : _firestore = firestore ?? FirebaseFirestore.instance,
-      _auth = auth ?? FirebaseAuth.instance;
+      _authOverride = auth;
 
   final FirebaseFirestore _firestore;
-  final FirebaseAuth _auth;
+  // Looked up when needed, so the chat history works without Firebase Auth
+  // (in tests).
+  final FirebaseAuth? _authOverride;
+  FirebaseAuth get _auth => _authOverride ?? FirebaseAuth.instance;
 
   /// Quick-reply chips, in the current language (they are sent to the AI
   /// assistant as the user's message).
