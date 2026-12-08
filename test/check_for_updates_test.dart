@@ -6,8 +6,12 @@ import 'package:gulflimousine_travel/services/app_update_service.dart';
 import 'package:gulflimousine_travel/widgets/check_for_updates.dart';
 
 class _FakeService extends AppUpdateService {
-  _FakeService({this.supportedFlag = true}) : super(supported: supportedFlag);
+  _FakeService({
+    this.supportedFlag = true,
+    this.version = const AppVersion('1.0.6', 108),
+  }) : super(supported: supportedFlag);
   final bool supportedFlag;
+  final AppVersion? version;
   // Created on first use, inside the test's fake-async zone.
   late final Completer<UpdateOutcome> result = Completer<UpdateOutcome>();
   int calls = 0;
@@ -21,7 +25,7 @@ class _FakeService extends AppUpdateService {
   }
 
   @override
-  Future<AppVersion?> currentVersion() async => const AppVersion('1.0.6', 108);
+  Future<AppVersion?> currentVersion() async => version;
 }
 
 Widget _host(Widget child) => MaterialApp(
@@ -133,5 +137,17 @@ void main() {
       service.lastFailedMessage,
       "The update couldn't be installed. Try again",
     );
+  });
+
+  testWidgets('up to date without a known version says so plainly', (
+    tester,
+  ) async {
+    service = _FakeService(version: null);
+    await tester.pumpWidget(_host(CheckForUpdatesTile(service: service)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Check for updates'));
+    service.result.complete(UpdateOutcome.upToDate);
+    await tester.pumpAndSettle();
+    expect(find.text("You're on the latest version"), findsOneWidget);
   });
 }
