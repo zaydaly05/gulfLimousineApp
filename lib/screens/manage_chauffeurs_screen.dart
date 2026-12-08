@@ -7,6 +7,8 @@ import '../utils/live_refresh.dart';
 import '../widgets/empty_state.dart';
 import '../widgets/app_feedback.dart';
 import '../data/chauffeur_repository.dart';
+import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 
 class ManageChauffeursScreen extends StatefulWidget {
   const ManageChauffeursScreen({super.key});
@@ -191,7 +193,7 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
               return ErrorView(error: snapshot.error, dark: true);
             }
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const SkeletonList(itemHeight: 88, dark: true);
             }
             final docs = snapshot.data?.docs ?? [];
             if (docs.isEmpty) {
@@ -201,57 +203,63 @@ class _ManageChauffeursScreenState extends State<ManageChauffeursScreen> {
                 dark: true,
               );
             }
-            return ListView.builder(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: EdgeInsets.fromLTRB(
-                16,
-                16,
-                16,
-                80 + MediaQuery.viewPaddingOf(context).bottom,
-              ),
-              itemCount: docs.length,
-              itemBuilder: (context, index) {
-                final doc = docs[index];
-                final data = doc.data() as Map<String, dynamic>;
-                final active = data['active'] != false;
-                return Card(
-                  color: Colors.grey.shade900,
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: ListTile(
-                    leading: CircleAvatar(
-                      backgroundColor: Colors.orange.withValues(alpha: 0.2),
-                      child: const Icon(Icons.person, color: Colors.orange),
-                    ),
-                    title: Text(
-                      data['name']?.toString() ?? context.t('chauffeur'),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
+            return ListCascade(
+              child: ListView.builder(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  16,
+                  16,
+                  80 + MediaQuery.viewPaddingOf(context).bottom,
+                ),
+                itemCount: docs.length,
+                itemBuilder: (context, index) {
+                  final doc = docs[index];
+                  final data = doc.data() as Map<String, dynamic>;
+                  final active = data['active'] != false;
+                  return FadeSlideIn(
+                    key: ValueKey(doc.id),
+                    index: index,
+                    child: Card(
+                      color: Colors.grey.shade900,
+                      margin: const EdgeInsets.only(bottom: 12),
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          backgroundColor: Colors.orange.withValues(alpha: 0.2),
+                          child: const Icon(Icons.person, color: Colors.orange),
+                        ),
+                        title: Text(
+                          data['name']?.toString() ?? context.t('chauffeur'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        subtitle: Text(
+                          '${ltr(data['phone'] ?? '')}${active ? '' : ' · ${tr('inactive')}'}',
+                          style: TextStyle(color: Colors.grey.shade400),
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              tooltip: context.t('edit'),
+                              icon: const Icon(Icons.edit, color: Colors.blue),
+                              onPressed: () =>
+                                  _openForm(context, id: doc.id, data: data),
+                            ),
+                            IconButton(
+                              tooltip: context.t('delete'),
+                              icon: const Icon(Icons.delete, color: Colors.red),
+                              onPressed: () => _delete(context, doc.id),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                    subtitle: Text(
-                      '${ltr(data['phone'] ?? '')}${active ? '' : ' · ${tr('inactive')}'}',
-                      style: TextStyle(color: Colors.grey.shade400),
-                    ),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          tooltip: context.t('edit'),
-                          icon: const Icon(Icons.edit, color: Colors.blue),
-                          onPressed: () =>
-                              _openForm(context, id: doc.id, data: data),
-                        ),
-                        IconButton(
-                          tooltip: context.t('delete'),
-                          icon: const Icon(Icons.delete, color: Colors.red),
-                          onPressed: () => _delete(context, doc.id),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             );
           },
         ),

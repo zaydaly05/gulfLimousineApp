@@ -15,6 +15,8 @@ import '../models/fleet.dart';
 import '../utils/safe_insets.dart';
 import '../widgets/app_feedback.dart';
 import '../data/car_repository.dart';
+import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 
 class ManageCarsScreen extends StatefulWidget {
   const ManageCarsScreen({super.key});
@@ -146,7 +148,7 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                   return ErrorView(error: snapshot.error, dark: true);
                 }
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const SkeletonList(itemHeight: 96, dark: true);
                 }
 
                 if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
@@ -157,146 +159,157 @@ class _ManageCarsScreenState extends State<ManageCarsScreen> {
                   );
                 }
 
-                return ListView.builder(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  // Bottom room so the + button never covers the last car.
-                  padding: EdgeInsets.fromLTRB(
-                    16,
-                    16,
-                    16,
-                    88,
-                  ).withSafeBottom(context),
-                  itemCount: snapshot.data!.docs.length,
-                  itemBuilder: (context, index) {
-                    final doc = snapshot.data!.docs[index];
-                    final car = doc.data() as Map<String, dynamic>;
+                return ListCascade(
+                  child: ListView.builder(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    // Bottom room so the + button never covers the last car.
+                    padding: EdgeInsets.fromLTRB(
+                      16,
+                      16,
+                      16,
+                      88,
+                    ).withSafeBottom(context),
+                    itemCount: snapshot.data!.docs.length,
+                    itemBuilder: (context, index) {
+                      final doc = snapshot.data!.docs[index];
+                      final car = doc.data() as Map<String, dynamic>;
 
-                    return Card(
-                      color: Colors.grey.shade900,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      margin: const EdgeInsets.only(bottom: 16),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            SizedBox(
-                              width: 60,
-                              height: 60,
-                              child:
-                                  car['image_url'] != null &&
-                                      car['image_url'].toString().isNotEmpty
-                                  ? ClipRRect(
-                                      borderRadius: BorderRadius.circular(8),
-                                      child: Image.network(
-                                        excludeFromSemantics: true,
-                                        car['image_url'],
-                                        cacheWidth: decodeWidth(
-                                          context,
-                                          60 * 2,
-                                        ),
-                                        fit: BoxFit.cover,
-                                        errorBuilder:
-                                            (context, error, stackTrace) =>
-                                                const Icon(
-                                                  Icons.broken_image,
-                                                  color: Colors.red,
-                                                ),
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.directions_car,
-                                      color: Colors.orange,
-                                      size: 40,
-                                    ),
-                            ),
-                            const SizedBox(width: 12),
-                            // The name gets the card's full width; the
-                            // actions sit beside the brand and price below it.
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    car['name'] ?? tr('noName'),
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          [
-                                            car['brand'] ?? '',
-                                            tr(
-                                              'egpPerDay',
-                                              args: {
-                                                'amount':
-                                                    '${car['price_per_day'] ?? ''}',
-                                              },
-                                            ),
-                                            Fleet.summary(car),
-                                          ].where((l) => l.isNotEmpty).join('\n'),
-                                          style: TextStyle(
-                                            color: Colors.grey.shade400,
-                                            height: 1.4,
+                      return FadeSlideIn(
+                        key: ValueKey(doc.id),
+                        index: index,
+                        child: Card(
+                          color: Colors.grey.shade900,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          margin: const EdgeInsets.only(bottom: 16),
+                          child: Padding(
+                            padding: const EdgeInsets.all(12),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                SizedBox(
+                                  width: 60,
+                                  height: 60,
+                                  child:
+                                      car['image_url'] != null &&
+                                          car['image_url'].toString().isNotEmpty
+                                      ? ClipRRect(
+                                          borderRadius: BorderRadius.circular(
+                                            8,
                                           ),
-                                        ),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(
-                                          Icons.image,
+                                          child: Image.network(
+                                            excludeFromSemantics: true,
+                                            car['image_url'],
+                                            cacheWidth: decodeWidth(
+                                              context,
+                                              60 * 2,
+                                            ),
+                                            fit: BoxFit.cover,
+                                            errorBuilder:
+                                                (context, error, stackTrace) =>
+                                                    const Icon(
+                                                      Icons.broken_image,
+                                                      color: Colors.red,
+                                                    ),
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.directions_car,
                                           color: Colors.orange,
+                                          size: 40,
                                         ),
-                                        tooltip: tr('uploadImage'),
-                                        onPressed: () =>
-                                            pickAndUploadCarImage(doc.id),
+                                ),
+                                const SizedBox(width: 12),
+                                // The name gets the card's full width; the
+                                // actions sit beside the brand and price below it.
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        car['name'] ?? tr('noName'),
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
-                                      IconButton(
-                                        tooltip: context.t('edit'),
-                                        icon: const Icon(
-                                          Icons.edit,
-                                          color: Colors.blue,
-                                        ),
-                                        onPressed: () {
-                                          Navigator.push(
-                                            context,
-                                            MaterialPageRoute(
-                                              builder: (_) => EditCarScreen(
-                                                carId: doc.id,
-                                                carData: car,
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: Text(
+                                              [
+                                                    car['brand'] ?? '',
+                                                    tr(
+                                                      'egpPerDay',
+                                                      args: {
+                                                        'amount':
+                                                            '${car['price_per_day'] ?? ''}',
+                                                      },
+                                                    ),
+                                                    Fleet.summary(car),
+                                                  ]
+                                                  .where((l) => l.isNotEmpty)
+                                                  .join('\n'),
+                                              style: TextStyle(
+                                                color: Colors.grey.shade400,
+                                                height: 1.4,
                                               ),
                                             ),
-                                          );
-                                        },
-                                      ),
-                                      IconButton(
-                                        tooltip: context.t('delete'),
-                                        icon: const Icon(
-                                          Icons.delete,
-                                          color: Colors.red,
-                                        ),
-                                        onPressed: () => deleteCar(
-                                          context,
-                                          doc.id,
-                                          car['public_id'],
-                                        ),
+                                          ),
+                                          IconButton(
+                                            icon: const Icon(
+                                              Icons.image,
+                                              color: Colors.orange,
+                                            ),
+                                            tooltip: tr('uploadImage'),
+                                            onPressed: () =>
+                                                pickAndUploadCarImage(doc.id),
+                                          ),
+                                          IconButton(
+                                            tooltip: context.t('edit'),
+                                            icon: const Icon(
+                                              Icons.edit,
+                                              color: Colors.blue,
+                                            ),
+                                            onPressed: () {
+                                              Navigator.push(
+                                                context,
+                                                MaterialPageRoute(
+                                                  builder: (_) => EditCarScreen(
+                                                    carId: doc.id,
+                                                    carData: car,
+                                                  ),
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                          IconButton(
+                                            tooltip: context.t('delete'),
+                                            icon: const Icon(
+                                              Icons.delete,
+                                              color: Colors.red,
+                                            ),
+                                            onPressed: () => deleteCar(
+                                              context,
+                                              doc.id,
+                                              car['public_id'],
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ],
                                   ),
-                                ],
-                              ),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
-                    );
-                  },
+                      );
+                    },
+                  ),
                 );
               },
             ),

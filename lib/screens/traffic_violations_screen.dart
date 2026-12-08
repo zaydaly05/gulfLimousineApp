@@ -12,6 +12,8 @@ import '../widgets/traffic_violations/pick_rental_sheet.dart';
 import '../widgets/traffic_violations/violation_card.dart';
 import '../widgets/traffic_violations/violations_header.dart';
 import '../widgets/traffic_violations_admin_panel.dart';
+import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 
 class TrafficViolationsScreen extends StatefulWidget {
   const TrafficViolationsScreen({super.key});
@@ -72,7 +74,7 @@ class _TrafficViolationsScreenState extends State<TrafficViolationsScreen> {
           stream: _violationsStream,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const SkeletonList(itemHeight: 150, dark: true);
             }
             if (snapshot.hasError) {
               return ErrorView(
@@ -94,22 +96,28 @@ class _TrafficViolationsScreenState extends State<TrafficViolationsScreen> {
                 .where((doc) => _filter.matches(doc.data()))
                 .toList();
 
-            return ListView.builder(
-              padding: EdgeInsets.fromLTRB(16, 16, 16, 88 + bottomPad),
-              itemCount: visible.length + 1,
-              itemBuilder: (context, index) {
-                if (index == 0) {
-                  return ViolationsHeader(
-                    pendingTotal: TrafficViolationService.pendingTotal(docs),
-                    paidTotal: paidTotal,
-                    filter: _filter,
-                    onFilterChanged: (f) => setState(() => _filter = f),
-                    nothingMatches: visible.isEmpty,
+            return ListCascade(
+              child: ListView.builder(
+                padding: EdgeInsets.fromLTRB(16, 16, 16, 88 + bottomPad),
+                itemCount: visible.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == 0) {
+                    return ViolationsHeader(
+                      pendingTotal: TrafficViolationService.pendingTotal(docs),
+                      paidTotal: paidTotal,
+                      filter: _filter,
+                      onFilterChanged: (f) => setState(() => _filter = f),
+                      nothingMatches: visible.isEmpty,
+                    );
+                  }
+                  final doc = visible[index - 1];
+                  return FadeSlideIn(
+                    key: ValueKey(doc.id),
+                    index: index,
+                    child: ViolationCard(id: doc.id, data: doc.data()),
                   );
-                }
-                final doc = visible[index - 1];
-                return ViolationCard(id: doc.id, data: doc.data());
-              },
+                },
+              ),
             );
           },
         ),

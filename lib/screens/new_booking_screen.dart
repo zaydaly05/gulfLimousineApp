@@ -9,6 +9,7 @@ import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
 import '../utils/friendly_error.dart';
 import '../data/car_repository.dart';
+import '../motion/motion.dart';
 
 class NewBookingScreen extends StatefulWidget {
   const NewBookingScreen({super.key});
@@ -149,7 +150,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
             16,
             24 + MediaQuery.viewPaddingOf(context).bottom,
           ),
-          children: [
+          children: cascadeIn([
             DarkTextFormField(name, tr('customerName')),
             DarkTextFormField(
               email,
@@ -298,7 +299,7 @@ class _NewBookingScreenState extends State<NewBookingScreen> {
                       style: TextStyle(color: Colors.white),
                     ),
             ),
-          ],
+          ]),
         ),
       ),
     );

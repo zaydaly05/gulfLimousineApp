@@ -7,6 +7,7 @@ import '../widgets/fleet_colors_editor.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
 import '../data/car_repository.dart';
+import '../motion/motion.dart';
 
 class EditCarScreen extends StatefulWidget {
   final String carId;
@@ -141,7 +142,7 @@ class _EditCarScreenState extends State<EditCarScreen> {
           Padding(
             padding: const EdgeInsets.all(16),
             child: ListView(
-              children: [
+              children: cascadeIn([
                 /// IMAGE PREVIEW
                 if (imageUrl != null && imageUrl!.isNotEmpty)
                   ClipRRect(
@@ -204,7 +205,7 @@ class _EditCarScreenState extends State<EditCarScreen> {
                   onPressed: updateCar,
                   child: Text(tr('updateCar')),
                 ),
-              ],
+              ]),
             ),
           ),
 

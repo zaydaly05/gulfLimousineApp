@@ -19,6 +19,7 @@ import '../l10n/locale_service.dart';
 import '../l10n/content_labels.dart';
 import '../widgets/app_feedback.dart';
 import '../motion/page_transitions.dart';
+import '../motion/motion.dart';
 
 class PaymentScreen extends StatefulWidget {
   final RentalDetails rental;
@@ -166,7 +167,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
                 20,
                 20 + MediaQuery.viewPaddingOf(context).bottom,
               ),
-              child: Column(
+              child: EntranceCascade(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(

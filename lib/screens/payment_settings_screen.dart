@@ -10,6 +10,7 @@ import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
 import '../utils/friendly_error.dart';
 import '../data/payment_repository.dart';
+import '../motion/motion.dart';
 
 /// Admin: switch each payment method on or off and set where manual
 /// transfers go. Saved to `config/payments`; checkout hides switched-off
@@ -146,7 +147,7 @@ class _PaymentSettingsScreenState extends State<PaymentSettingsScreen> {
               key: _formKey,
               child: ListView(
                 padding: EdgeInsets.all(16).withSafeBottom(context),
-                children: [
+                children: cascadeIn([
                   Text(
                     tr('customersOnlySeeTheMethods'),
                     style: TextStyle(color: Colors.white70),
@@ -234,7 +235,7 @@ class _PaymentSettingsScreenState extends State<PaymentSettingsScreen> {
                           )
                         : Text(tr('save')),
                   ),
-                ],
+                ]),
               ),
             ),
     );

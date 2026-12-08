@@ -10,6 +10,8 @@ import '../widgets/empty_state.dart';
 import '../l10n/notification_text.dart';
 import '../data/auth_repository.dart';
 import '../data/user_repository.dart';
+import '../motion/motion.dart';
+import '../widgets/skeleton_list.dart';
 
 class NotificationsInboxScreen extends StatefulWidget {
   const NotificationsInboxScreen({super.key});
@@ -47,7 +49,7 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
           stream: _notificationsStream,
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
-              return const Center(child: CircularProgressIndicator());
+              return const SkeletonList(itemHeight: 64);
             }
             if (snapshot.hasError) {
               return StreamBuilder<QuerySnapshot>(
@@ -80,36 +82,42 @@ class _NotificationsInboxScreenState extends State<NotificationsInboxScreen> {
   }
 
   Widget _list(List<QueryDocumentSnapshot> docs) {
-    return ListView.separated(
-      physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: docs.length,
-      separatorBuilder: (_, _) => const Divider(height: 1),
-      itemBuilder: (context, index) {
-        final doc = docs[index];
-        final data = doc.data() as Map<String, dynamic>;
-        final read = data['read'] == true;
-        final (title, body) = notificationText(data);
-        return ListTile(
-          leading: Icon(
-            Icons.notifications,
-            color: read ? Colors.grey : AppTheme.accent,
-          ),
-          title: Text(
-            title,
-            style: TextStyle(
-              fontWeight: read ? FontWeight.normal : FontWeight.bold,
+    return ListCascade(
+      child: ListView.separated(
+        physics: const AlwaysScrollableScrollPhysics(),
+        itemCount: docs.length,
+        separatorBuilder: (_, _) => const Divider(height: 1),
+        itemBuilder: (context, index) {
+          final doc = docs[index];
+          final data = doc.data() as Map<String, dynamic>;
+          final read = data['read'] == true;
+          final (title, body) = notificationText(data);
+          return FadeSlideIn(
+            key: ValueKey(doc.id),
+            index: index,
+            child: ListTile(
+              leading: Icon(
+                Icons.notifications,
+                color: read ? Colors.grey : AppTheme.accent,
+              ),
+              title: Text(
+                title,
+                style: TextStyle(
+                  fontWeight: read ? FontWeight.normal : FontWeight.bold,
+                ),
+              ),
+              subtitle: Text(body),
+              onTap: () {
+                unawaited(
+                  doc.reference.update({'read': true}).catchError((Object e) {
+                    debugPrint('Could not mark notification read: $e');
+                  }),
+                );
+              },
             ),
-          ),
-          subtitle: Text(body),
-          onTap: () {
-            unawaited(
-              doc.reference.update({'read': true}).catchError((Object e) {
-                debugPrint('Could not mark notification read: $e');
-              }),
-            );
-          },
-        );
-      },
+          );
+        },
+      ),
     );
   }
 }

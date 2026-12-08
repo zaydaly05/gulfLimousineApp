@@ -4,6 +4,7 @@ import '../services/user_profile_service.dart';
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
 import '../data/auth_repository.dart';
+import '../motion/motion.dart';
 
 class AddUserScreen extends StatefulWidget {
   const AddUserScreen({super.key});
@@ -75,7 +76,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
         child: Form(
           key: _formKey,
           child: ListView(
-            children: [
+            children: cascadeIn([
               _input(tr('fullName'), name),
               _input(tr('email'), email, type: TextInputType.emailAddress),
               _input(tr('phoneNumber'), phone, type: TextInputType.phone),
@@ -123,7 +124,7 @@ class _AddUserScreenState extends State<AddUserScreen> {
                       )
                     : Text(tr('createUser')),
               ),
-            ],
+            ]),
           ),
         ),
       ),
