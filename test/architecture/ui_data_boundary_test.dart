@@ -32,6 +32,19 @@ void main() {
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
 
+  test('views get their data through view models', () {
+    // A screen asks its view model for data and actions; only the view
+    // model talks to repositories, so screen logic can be tested without
+    // building widgets.
+    final views = dartFiles('lib/features')
+        .where((f) => f.path.contains('/views/'));
+    final offenders = offending(
+      views,
+      RegExp(r'''^import .*data/\w+_repository\.dart|Repository\.instance'''),
+    );
+    expect(offenders, isEmpty, reason: offenders.join('\n'));
+  });
+
   test('core and data never import a feature', () {
     // Features build on core and data, never the other way round, so a
     // feature can change or be removed without touching shared code.

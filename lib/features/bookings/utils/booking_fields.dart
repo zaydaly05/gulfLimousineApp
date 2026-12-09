@@ -138,8 +138,3 @@ int compareCreatedAtDesc(QueryDocumentSnapshot a, QueryDocumentSnapshot b) {
   }
   return 0;
 }
-
-/// A sorted copy of [docs], newest `createdAt` first.
-List<T> sortedByCreatedAtDesc<T extends QueryDocumentSnapshot>(
-  Iterable<T> docs,
-) => List<T>.from(docs)..sort(compareCreatedAtDesc);

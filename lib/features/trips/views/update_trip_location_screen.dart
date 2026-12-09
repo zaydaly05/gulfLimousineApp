@@ -8,7 +8,6 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/app_map.dart';
 import '../../../data/models/geo_location.dart';
-import '../services/trip_service.dart';
 import '../view_models/trip_live_view_model.dart';
 import 'map_location_picker.dart';
 
@@ -22,53 +21,41 @@ class UpdateTripLocationScreen extends StatelessWidget {
     required this.bookingData,
   });
 
-  Future<void> _setLocation(BuildContext context, LatLng point) async {
-    await TripService.updateLiveLocation(
-      bookingId: bookingId,
-      lat: point.latitude,
-      lng: point.longitude,
-    );
+  Future<void> _setLocation(
+    BuildContext context,
+    TripLiveViewModel vm,
+    LatLng point,
+  ) async {
+    await vm.moveCarTo(point.latitude, point.longitude);
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showInfo(tr('liveLocationUpdated'));
   }
 
-  Future<void> _simulateTowardPickup(BuildContext context) async {
-    final pickup = GeoLocation.tryParse(bookingData['pickupLocation']);
-    final liveMap = bookingData['liveLocation'] is Map
-        ? Map<String, dynamic>.from(bookingData['liveLocation'] as Map)
-        : null;
-    final live = LiveLocation.fromMap(liveMap);
-
-    double lat;
-    double lng;
-    if (live.isValid) {
-      final targetLat = pickup?.lat ?? GeoLocation.cairoLat;
-      final targetLng = pickup?.lng ?? GeoLocation.cairoLng;
-      lat = live.lat + (targetLat - live.lat) * 0.25;
-      lng = live.lng + (targetLng - live.lng) * 0.25;
-    } else if (pickup != null) {
-      lat = pickup.lat - 0.02;
-      lng = pickup.lng - 0.02;
-    } else {
-      lat = 30.03;
-      lng = 31.22;
-    }
-
-    await TripService.updateLiveLocation(
-      bookingId: bookingId,
-      lat: lat,
-      lng: lng,
-    );
+  Future<void> _simulateTowardPickup(
+    BuildContext context,
+    TripLiveViewModel vm,
+  ) async {
+    await vm.stepTowardPickup();
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showInfo(tr('simulatedMoveTowardPickup'));
   }
 
   @override
   Widget build(BuildContext context) {
-    final pickup = GeoLocation.tryParse(bookingData['pickupLocation']);
+    return ViewModelBuilder<TripLiveViewModel>(
+      create: () =>
+          TripLiveViewModel(bookingId: bookingId, initial: bookingData),
+      builder: (context, vm) => _page(context, vm),
+    );
+  }
+
+  Widget _page(BuildContext context, TripLiveViewModel vm) {
+    final pickup = vm.pickup;
     final initial = pickup != null
         ? LatLng(pickup.lat, pickup.lng)
         : kCairoLatLng;
+    final live = vm.liveLocation;
+    final center = live.isValid ? LatLng(live.lat, live.lng) : initial;
 
     return Scaffold(
       backgroundColor: Colors.black,
@@ -79,62 +66,51 @@ class UpdateTripLocationScreen extends StatelessWidget {
       body: Column(
         children: [
           Expanded(
-            child: ViewModelBuilder<TripLiveViewModel>(
-              create: () =>
-                  TripLiveViewModel(bookingId: bookingId, initial: bookingData),
-              builder: (context, vm) {
-                final live = vm.liveLocation;
-                final center = live.isValid
-                    ? LatLng(live.lat, live.lng)
-                    : initial;
-
-                return FlutterMap(
-                  options: MapOptions(
-                    initialCenter: center,
-                    initialZoom: 13,
-                    interactionOptions: kAppMapInteraction,
-                    onTap: (_, point) => _setLocation(context, point),
-                  ),
-                  children: [
-                    const AppTileLayer(),
-                    MarkerLayer(
-                      markers: [
-                        if (live.isValid)
-                          Marker(
-                            point: LatLng(live.lat, live.lng),
-                            width: 48,
-                            height: 48,
-                            child: const Icon(
-                              Icons.directions_car,
-                              color: Colors.green,
-                              size: 40,
-                            ),
-                          ),
-                        if (pickup != null)
-                          Marker(
-                            point: LatLng(pickup.lat, pickup.lng),
-                            width: 44,
-                            height: 44,
-                            // The pin's tip, not its middle, marks the spot.
-                            alignment: Alignment.topCenter,
-                            child: const Icon(
-                              Icons.place,
-                              color: AppTheme.accent,
-                              size: 40,
-                            ),
-                          ),
-                      ],
-                    ),
-                    AppMapControls(
-                      fitPoints: [
-                        if (live.isValid) LatLng(live.lat, live.lng),
-                        if (pickup != null) LatLng(pickup.lat, pickup.lng),
-                      ],
-                    ),
-                    const AppMapAttribution(),
+            child: FlutterMap(
+              options: MapOptions(
+                initialCenter: center,
+                initialZoom: 13,
+                interactionOptions: kAppMapInteraction,
+                onTap: (_, point) => _setLocation(context, vm, point),
+              ),
+              children: [
+                const AppTileLayer(),
+                MarkerLayer(
+                  markers: [
+                    if (live.isValid)
+                      Marker(
+                        point: LatLng(live.lat, live.lng),
+                        width: 48,
+                        height: 48,
+                        child: const Icon(
+                          Icons.directions_car,
+                          color: Colors.green,
+                          size: 40,
+                        ),
+                      ),
+                    if (pickup != null)
+                      Marker(
+                        point: LatLng(pickup.lat, pickup.lng),
+                        width: 44,
+                        height: 44,
+                        // The pin's tip, not its middle, marks the spot.
+                        alignment: Alignment.topCenter,
+                        child: const Icon(
+                          Icons.place,
+                          color: AppTheme.accent,
+                          size: 40,
+                        ),
+                      ),
                   ],
-                );
-              },
+                ),
+                AppMapControls(
+                  fitPoints: [
+                    if (live.isValid) LatLng(live.lat, live.lng),
+                    if (pickup != null) LatLng(pickup.lat, pickup.lng),
+                  ],
+                ),
+                const AppMapAttribution(),
+              ],
             ),
           ),
           SafeArea(
@@ -164,6 +140,7 @@ class UpdateTripLocationScreen extends StatelessWidget {
                             if (loc == null || !context.mounted) return;
                             await _setLocation(
                               context,
+                              vm,
                               LatLng(loc.lat, loc.lng),
                             );
                           },
@@ -173,7 +150,7 @@ class UpdateTripLocationScreen extends StatelessWidget {
                       const SizedBox(width: 8),
                       Expanded(
                         child: ElevatedButton(
-                          onPressed: () => _simulateTowardPickup(context),
+                          onPressed: () => _simulateTowardPickup(context, vm),
                           child: Text(tr('simulateMove')),
                         ),
                       ),

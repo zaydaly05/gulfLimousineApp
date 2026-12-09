@@ -4,26 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
-
-class GiftPersonTotal {
-  GiftPersonTotal({
-    required this.key,
-    required this.name,
-    required this.phone,
-    required this.email,
-  });
-
-  final String key;
-  final String name;
-  final String phone;
-  final String email;
-  int monthCount = 0;
-  int yearCount = 0;
-  int allCount = 0;
-  double monthTotal = 0;
-  double yearTotal = 0;
-  double allTotal = 0;
-}
+import '../models/gift_person_total.dart';
 
 class GiftTotalsHeader extends StatelessWidget {
   final double monthTotal;

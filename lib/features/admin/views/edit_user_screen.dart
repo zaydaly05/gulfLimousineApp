@@ -4,7 +4,7 @@ import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
-import '../../profile/services/user_profile_service.dart';
+import '../view_models/edit_user_view_model.dart';
 
 class EditUserScreen extends StatefulWidget {
   final String userId;
@@ -21,31 +21,17 @@ class EditUserScreen extends StatefulWidget {
 }
 
 class _EditUserScreenState extends State<EditUserScreen> {
-  /// Roles the app understands. A free-text field allowed typos such as
-  /// "Admin" that silently removed admin access.
-  static const _roles = ['user', 'admin'];
-
-  late final TextEditingController nameController;
-  late final TextEditingController emailController;
-  late final TextEditingController phoneController;
-  late String _role;
-  bool _saving = false;
-
-  @override
-  void initState() {
-    super.initState();
-    final data = widget.userData;
-    nameController = TextEditingController(text: data['name']?.toString());
-    emailController = TextEditingController(text: data['email']?.toString());
-    phoneController = TextEditingController(
-      text: (data['phone_number'] ?? data['phone'])?.toString(),
-    );
-    final role = (data['role'] ?? 'user').toString().toLowerCase();
-    _role = _roles.contains(role) ? role : 'user';
-  }
+  late final _vm = EditUserViewModel(
+    userId: widget.userId,
+    data: widget.userData,
+  );
+  late final nameController = TextEditingController(text: _vm.initialName);
+  late final emailController = TextEditingController(text: _vm.initialEmail);
+  late final phoneController = TextEditingController(text: _vm.initialPhone);
 
   @override
   void dispose() {
+    _vm.dispose();
     nameController.dispose();
     emailController.dispose();
     phoneController.dispose();
@@ -53,23 +39,15 @@ class _EditUserScreenState extends State<EditUserScreen> {
   }
 
   Future<void> updateUser() async {
-    setState(() => _saving = true);
     try {
-      final phone = phoneController.text.trim();
-      await UserProfileService.update(widget.userId, {
-        'name': nameController.text.trim(),
-        'email': emailController.text.trim(),
-        'role': _role,
-        // Both keys are read across the app.
-        'phone': phone,
-        'phone_number': phone,
-      });
+      await _vm.save(
+        name: nameController.text,
+        email: emailController.text,
+        phone: phoneController.text,
+      );
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showError(e);
-    } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) ScaffoldMessenger.of(context).showError(e);
     }
   }
 
@@ -81,42 +59,45 @@ class _EditUserScreenState extends State<EditUserScreen> {
         title: Text(tr('editUserTitle')),
         backgroundColor: Colors.black,
       ),
-      body: SingleChildScrollView(
-        padding: EdgeInsets.all(16).withSafeBottom(context),
-        child: Column(
-          // Full-width button, like the other admin forms.
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: cascadeIn([
-            buildField(nameController, tr('name')),
-            buildField(emailController, tr('email'), ltr: true),
-            buildField(phoneController, tr('phoneNumber'), ltr: true),
-            DropdownButtonFormField<String>(
-              initialValue: _role,
-              dropdownColor: Colors.grey.shade900,
-              style: const TextStyle(color: Colors.white),
-              decoration: _decoration(tr('role')),
-              items: _roles
-                  .map(
-                    (r) =>
-                        DropdownMenuItem(value: r, child: Text(roleLabel(r))),
-                  )
-                  .toList(),
-              onChanged: (v) {
-                if (v != null) setState(() => _role = v);
-              },
-            ),
-            const SizedBox(height: 20),
-            ElevatedButton(
-              onPressed: _saving ? null : updateUser,
-              child: _saving
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+      body: ListenableBuilder(
+        listenable: _vm,
+        builder: (context, _) => SingleChildScrollView(
+          padding: EdgeInsets.all(16).withSafeBottom(context),
+          child: Column(
+            // Full-width button, like the other admin forms.
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: cascadeIn([
+              buildField(nameController, tr('name')),
+              buildField(emailController, tr('email'), ltr: true),
+              buildField(phoneController, tr('phoneNumber'), ltr: true),
+              DropdownButtonFormField<String>(
+                initialValue: _vm.role,
+                dropdownColor: Colors.grey.shade900,
+                style: const TextStyle(color: Colors.white),
+                decoration: _decoration(tr('role')),
+                items: EditUserViewModel.roles
+                    .map(
+                      (r) =>
+                          DropdownMenuItem(value: r, child: Text(roleLabel(r))),
                     )
-                  : Text(tr('updateUser')),
-            ),
-          ]),
+                    .toList(),
+                onChanged: (v) {
+                  if (v != null) _vm.role = v;
+                },
+              ),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: _vm.isBusy ? null : updateUser,
+                child: _vm.isBusy
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : Text(tr('updateUser')),
+              ),
+            ]),
+          ),
         ),
       ),
     );

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
@@ -14,6 +13,7 @@ import '../../../core/widgets/language_picker.dart';
 import '../../home/views/dashboard_screen.dart';
 import '../services/auth_navigation.dart';
 import '../services/login_service.dart';
+import '../view_models/login_view_model.dart';
 import '../widgets/login_widgets.dart';
 import 'forgot_password.dart';
 
@@ -32,9 +32,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  bool _isLoading = false;
-  bool _biometricHardwareAvailable = false;
-  String _biometricLabel = tr('fingerprint');
+  final _vm = LoginViewModel(initialLabel: tr('fingerprint'));
 
   @override
   void initState() {
@@ -44,126 +42,70 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _prepareBiometricLogin() async {
-    final hardware = await BiometricService.isHardwareAvailable();
-    final canDirect = await BiometricService.canLoginWithBiometrics();
-    final label = await BiometricService.methodLabel();
-    if (!mounted) return;
-    setState(() {
-      _biometricHardwareAvailable = hardware;
-      _biometricLabel = label;
-    });
-    if (canDirect && widget.autoPromptBiometrics) {
+    final canDirect = await _vm.prepare();
+    if (canDirect && widget.autoPromptBiometrics && mounted) {
       await Future<void>.delayed(const Duration(milliseconds: 400));
       if (mounted) await _loginWithBiometrics();
     }
   }
 
-  /// 🔐 EMAIL LOGIN
-  Future<void> _login(BuildContext context) async {
+  Future<void> _login() async {
     final email = _emailController.text.trim();
     final typedPassword = _passwordController.text;
     if (email.isEmpty || typedPassword.trim().isEmpty) {
       _showError(tr('enterEmailPassword'));
       return;
     }
-
     try {
-      setState(() => _isLoading = true);
-
-      final (user, password) = await LoginService.signInWithPassword(
-        email,
-        typedPassword,
-      );
-
-      // Credentials are only stored once biometric login is on: refreshed
-      // here if it already is (e.g. after a password change), otherwise
-      // saved by the opt-in prompt in _handleUserNavigation.
-      if (await BiometricService.isEnabledForUid(user.uid)) {
-        await BiometricService.rememberEmailLogin(email, password);
-      }
-      await _handleUserNavigation(user, email: email, password: password);
+      final password = await _vm.signInWithPassword(email, typedPassword);
+      if (password == null) return;
+      // Credentials are saved by the opt-in prompt if biometric login
+      // isn't on yet.
+      await _handleUserNavigation(email: email, password: password);
     } catch (e) {
       _showError(e);
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
-      }
     }
   }
 
-  /// 🔥 GOOGLE LOGIN
   Future<void> _loginWithGoogle() async {
     try {
-      setState(() => _isLoading = true);
-
-      final user = await LoginService.signInWithGoogle();
-      await _handleUserNavigation(user);
+      if (await _vm.signInWithGoogle() == true) await _handleUserNavigation();
     } catch (e) {
       if (kDebugMode) debugPrint('Google sign-in error: $e');
-
-      if (mounted && !LoginService.isCancellation(e)) {
+      if (!LoginService.isCancellation(e)) {
         _showError(e, title: tr('googleSignInFailed'));
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isLoading = false);
       }
     }
   }
 
   Future<void> _loginWithBiometrics() async {
-    if (_isLoading) return;
+    final method = {'method': _vm.biometricLabel};
     try {
-      setState(() => _isLoading = true);
-      final hasSaved = await BiometricService.hasStoredPassword();
-      final emailInput = _emailController.text.trim();
-      final passwordInput = _passwordController.text;
-
-      if (hasSaved) {
-        final user = await BiometricService.loginWithBiometrics();
-        await _handleUserNavigation(user, offerBiometrics: false);
-      } else if (emailInput.isNotEmpty && passwordInput.trim().isNotEmpty) {
-        final ok = await BiometricService.authenticate(
-          reason: tr('authToSaveLogin', args: {'method': _biometricLabel}),
-        );
-        if (!ok) {
-          if (mounted) {
-            _showError(
-              tr('authFailedCancelled', args: {'method': _biometricLabel}),
-            );
-          }
-          return;
-        }
-        final (user, password) = await LoginService.signInWithPassword(
-          emailInput,
-          passwordInput,
-        );
-
-        await BiometricService.rememberEmailLogin(emailInput, password);
-        await BiometricService.setEnabledForUid(user.uid, true);
-        await _handleUserNavigation(user, offerBiometrics: false);
-      } else {
-        final ok = await BiometricService.authenticate(
-          reason: tr('authForLogin', args: {'method': _biometricLabel}),
-        );
-        if (ok && mounted) {
-          ScaffoldMessenger.of(context).showSuccess(
-            context.t('setupBiometrics', args: {'method': _biometricLabel}),
-          );
-        }
+      final outcome = await _vm.biometricLogin(
+        _emailController.text.trim(),
+        _passwordController.text,
+        saveReason: tr('authToSaveLogin', args: method),
+        loginReason: tr('authForLogin', args: method),
+      );
+      if (!mounted) return;
+      switch (outcome) {
+        case BiometricOutcome.loggedIn:
+          await _handleUserNavigation(offerBiometrics: false);
+        case BiometricOutcome.failed:
+          _showError(tr('authFailedCancelled', args: method));
+        case BiometricOutcome.verifiedOnly:
+          ScaffoldMessenger.of(context)
+              .showSuccess(context.t('setupBiometrics', args: method));
+        case BiometricOutcome.cancelled || null:
+          break;
       }
     } catch (e) {
-      if (mounted) {
-        _showError(e);
-      }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      _showError(e);
     }
   }
 
   /// 🚀 Navigate Based on Role
-  Future<void> _handleUserNavigation(
-    User user, {
+  Future<void> _handleUserNavigation({
     bool offerBiometrics = true,
     String? email,
     String? password,
@@ -199,6 +141,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _vm.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -210,173 +153,176 @@ class _LoginScreenState extends State<LoginScreen> {
       // Opaque: the old translucent white24 showed the OS window colour
       // through, so the page was white or dark grey depending on dark mode.
       backgroundColor: Colors.white,
-      body: SingleChildScrollView(
-        padding: EdgeInsets.symmetric(horizontal: 24).withSafeBottom(context),
-        child: SizedBox(
-          height: MediaQuery.of(context).size.height,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _enter(
-                    'language',
-                    0,
-                    const Align(
-                      alignment: AlignmentDirectional.topEnd,
-                      child: LanguageToggleButton(),
-                    ),
-                  ),
-
-                  const SizedBox(height: 10),
-
-                  _enter(
-                    'title',
-                    1,
-                    Text(
-                      context.t('appNameFull'),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.orange,
+      body: ListenableBuilder(
+        listenable: _vm,
+        builder: (context, _) => SingleChildScrollView(
+          padding: EdgeInsets.symmetric(horizontal: 24).withSafeBottom(context),
+          child: SizedBox(
+            height: MediaQuery.of(context).size.height,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _enter(
+                      'language',
+                      0,
+                      const Align(
+                        alignment: AlignmentDirectional.topEnd,
+                        child: LanguageToggleButton(),
                       ),
                     ),
-                  ),
 
-                  const SizedBox(height: 30),
+                    const SizedBox(height: 10),
 
-                  if (_biometricHardwareAvailable) ...[
                     _enter(
-                      'biometric',
-                      2,
-                      BiometricLoginButton(
-                        method: _biometricLabel,
-                        onPressed: _isLoading ? null : _loginWithBiometrics,
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    _enter(
-                      'or-email',
-                      2,
+                      'title',
+                      1,
                       Text(
-                        context.t('orUseEmail'),
+                        context.t('appNameFull'),
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey.shade700),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-
-                  _enter(
-                    'email',
-                    3,
-                    TextField(
-                      controller: _emailController,
-                      keyboardType: TextInputType.emailAddress,
-                      textDirection: TextDirection.ltr,
-                      autofillHints: const [AutofillHints.email],
-                      decoration: loginFieldDecoration(
-                        context.t('email'),
-                        Icons.email,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  _enter(
-                    'password',
-                    3,
-                    TextField(
-                      controller: _passwordController,
-                      obscureText: true,
-                      autofillHints: const [AutofillHints.password],
-                      onSubmitted: (_) {
-                        if (!_isLoading) unawaited(_login(context));
-                      },
-                      decoration: loginFieldDecoration(
-                        context.t('password'),
-                        Icons.lock,
-                        suffixIcon: _biometricHardwareAvailable
-                            ? IconButton(
-                                icon: const Icon(
-                                  Icons.fingerprint,
-                                  color: Colors.orange,
-                                  size: 26,
-                                ),
-                                tooltip: context.t(
-                                  'loginWithBiometrics',
-                                  args: {'method': _biometricLabel},
-                                ),
-                                onPressed: _isLoading
-                                    ? null
-                                    : _loginWithBiometrics,
-                              )
-                            : null,
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  _enter(
-                    'forgot',
-                    3,
-                    Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: TextButton(
-                        // Small side padding so the link lines up with the
-                        // fields' edge instead of sitting 12px inside it.
-                        style: TextButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.orange,
                         ),
-                        onPressed: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => ForgotPasswordScreen(
-                                initialEmail: _emailController.text.trim(),
-                              ),
-                            ),
-                          );
+                      ),
+                    ),
+
+                    const SizedBox(height: 30),
+
+                    if (_vm.biometricsAvailable) ...[
+                      _enter(
+                        'biometric',
+                        2,
+                        BiometricLoginButton(
+                          method: _vm.biometricLabel,
+                          onPressed: _vm.isBusy ? null : _loginWithBiometrics,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      _enter(
+                        'or-email',
+                        2,
+                        Text(
+                          context.t('orUseEmail'),
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: Colors.grey.shade700),
+                        ),
+                      ),
+                      const SizedBox(height: 20),
+                    ],
+
+                    _enter(
+                      'email',
+                      3,
+                      TextField(
+                        controller: _emailController,
+                        keyboardType: TextInputType.emailAddress,
+                        textDirection: TextDirection.ltr,
+                        autofillHints: const [AutofillHints.email],
+                        decoration: loginFieldDecoration(
+                          context.t('email'),
+                          Icons.email,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    _enter(
+                      'password',
+                      3,
+                      TextField(
+                        controller: _passwordController,
+                        obscureText: true,
+                        autofillHints: const [AutofillHints.password],
+                        onSubmitted: (_) {
+                          if (!_vm.isBusy) unawaited(_login());
                         },
-                        child: Text(
-                          context.t('forgotPassword'),
-                          style: const TextStyle(color: Colors.orange),
+                        decoration: loginFieldDecoration(
+                          context.t('password'),
+                          Icons.lock,
+                          suffixIcon: _vm.biometricsAvailable
+                              ? IconButton(
+                                  icon: const Icon(
+                                    Icons.fingerprint,
+                                    color: Colors.orange,
+                                    size: 26,
+                                  ),
+                                  tooltip: context.t(
+                                    'loginWithBiometrics',
+                                    args: {'method': _vm.biometricLabel},
+                                  ),
+                                  onPressed: _vm.isBusy
+                                      ? null
+                                      : _loginWithBiometrics,
+                                )
+                              : null,
                         ),
                       ),
                     ),
-                  ),
 
-                  const SizedBox(height: 24),
+                    const SizedBox(height: 12),
 
-                  _enter(
-                    'login',
-                    4,
-                    LoginSubmitButton(
-                      loading: _isLoading,
-                      onPressed: _isLoading ? null : () => _login(context),
+                    _enter(
+                      'forgot',
+                      3,
+                      Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TextButton(
+                          // Small side padding so the link lines up with the
+                          // fields' edge instead of sitting 12px inside it.
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                          ),
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => ForgotPasswordScreen(
+                                  initialEmail: _emailController.text.trim(),
+                                ),
+                              ),
+                            );
+                          },
+                          child: Text(
+                            context.t('forgotPassword'),
+                            style: const TextStyle(color: Colors.orange),
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 16),
+                    const SizedBox(height: 24),
 
-                  _enter(
-                    'google',
-                    5,
-                    GoogleLoginButton(
-                      onPressed: _isLoading ? null : _loginWithGoogle,
+                    _enter(
+                      'login',
+                      4,
+                      LoginSubmitButton(
+                        loading: _vm.isBusy,
+                        onPressed: _vm.isBusy ? null : _login,
+                      ),
                     ),
-                  ),
 
-                  const SizedBox(height: 20),
+                    const SizedBox(height: 16),
 
-                  // Wraps rather than overflowing at large text sizes.
-                  _enter('sign-up', 5, const SignUpPrompt()),
-                ],
+                    _enter(
+                      'google',
+                      5,
+                      GoogleLoginButton(
+                        onPressed: _vm.isBusy ? null : _loginWithGoogle,
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    // Wraps rather than overflowing at large text sizes.
+                    _enter('sign-up', 5, const SignUpPrompt()),
+                  ],
+                ),
               ),
             ),
           ),

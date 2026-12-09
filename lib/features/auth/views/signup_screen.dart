@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/utils/email.dart';
 import '../../../core/widgets/app_feedback.dart';
-import '../../../data/auth_repository.dart';
-import '../../profile/services/user_profile_service.dart';
+import '../view_models/signup_view_model.dart';
 import '../widgets/auth_scaffold.dart';
 
 /// Create an account with name, email and password.
@@ -23,12 +23,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _password = TextEditingController();
   final _confirm = TextEditingController();
   bool _hidePassword = true;
-  bool _isLoading = false;
-
-  static final _emailPattern = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
+  final _vm = SignUpViewModel();
 
   @override
   void dispose() {
+    _vm.dispose();
     _name.dispose();
     _email.dispose();
     _password.dispose();
@@ -39,16 +38,11 @@ class _SignUpScreenState extends State<SignUpScreen> {
   Future<void> _signUp() async {
     FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _isLoading = true);
     try {
-      final credential = await AuthRepository.instance.signUp(
-        _email.text.trim(),
-        _password.text,
-      );
-      await UserProfileService.createEmailUser(
-        uid: credential.user!.uid,
-        name: _name.text.trim(),
-        email: _email.text.trim(),
+      await _vm.signUp(
+        name: _name.text,
+        email: _email.text,
+        password: _password.text,
       );
       if (!mounted) return;
       final messenger = ScaffoldMessenger.of(context);
@@ -56,8 +50,6 @@ class _SignUpScreenState extends State<SignUpScreen> {
       messenger.showSuccess(tr('accountCreated'));
     } catch (e) {
       if (mounted) showError(context, e, title: tr('signupFailed'));
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -75,95 +67,98 @@ class _SignUpScreenState extends State<SignUpScreen> {
     return AuthScaffold(
       title: tr('createAccount'),
       subtitle: tr('signUpSubtitle'),
-      child: AutofillGroup(
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: _name,
-                textInputAction: TextInputAction.next,
-                textCapitalization: TextCapitalization.words,
-                autofillHints: const [AutofillHints.name],
-                decoration: authInputDecoration(
-                  tr('fullName'),
-                  Icons.person_outline,
+      child: ListenableBuilder(
+        listenable: _vm,
+        builder: (context, _) => AutofillGroup(
+          child: Form(
+            key: _formKey,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  controller: _name,
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.words,
+                  autofillHints: const [AutofillHints.name],
+                  decoration: authInputDecoration(
+                    tr('fullName'),
+                    Icons.person_outline,
+                  ),
+                  validator: (v) =>
+                      (v ?? '').trim().length < 2 ? tr('enterYourName') : null,
                 ),
-                validator: (v) =>
-                    (v ?? '').trim().length < 2 ? tr('enterYourName') : null,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _email,
-                keyboardType: TextInputType.emailAddress,
-                textDirection: TextDirection.ltr,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.email],
-                decoration: authInputDecoration(
-                  tr('email'),
-                  Icons.email_outlined,
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  textDirection: TextDirection.ltr,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.email],
+                  decoration: authInputDecoration(
+                    tr('email'),
+                    Icons.email_outlined,
+                  ),
+                  validator: (v) => isValidEmail((v ?? '').trim())
+                      ? null
+                      : tr('errInvalidEmail'),
                 ),
-                validator: (v) => _emailPattern.hasMatch((v ?? '').trim())
-                    ? null
-                    : tr('errInvalidEmail'),
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _password,
-                obscureText: _hidePassword,
-                textInputAction: TextInputAction.next,
-                autofillHints: const [AutofillHints.newPassword],
-                decoration: authInputDecoration(
-                  tr('password'),
-                  Icons.lock_outline,
-                  suffixIcon: visibility,
-                  helperText: tr('passwordHint'),
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _password,
+                  obscureText: _hidePassword,
+                  textInputAction: TextInputAction.next,
+                  autofillHints: const [AutofillHints.newPassword],
+                  decoration: authInputDecoration(
+                    tr('password'),
+                    Icons.lock_outline,
+                    suffixIcon: visibility,
+                    helperText: tr('passwordHint'),
+                  ),
+                  validator: (v) =>
+                      (v ?? '').length < 6 ? tr('errWeakPassword') : null,
                 ),
-                validator: (v) =>
-                    (v ?? '').length < 6 ? tr('errWeakPassword') : null,
-              ),
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: _confirm,
-                obscureText: _hidePassword,
-                textInputAction: TextInputAction.done,
-                onFieldSubmitted: (_) {
-                  if (!_isLoading) unawaited(_signUp());
-                },
-                decoration: authInputDecoration(
-                  tr('confirmPassword'),
-                  Icons.lock_outline,
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: _confirm,
+                  obscureText: _hidePassword,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) {
+                    if (!_vm.isBusy) unawaited(_signUp());
+                  },
+                  decoration: authInputDecoration(
+                    tr('confirmPassword'),
+                    Icons.lock_outline,
+                  ),
+                  validator: (v) =>
+                      v != _password.text ? tr('passwordsDontMatch') : null,
                 ),
-                validator: (v) =>
-                    v != _password.text ? tr('passwordsDontMatch') : null,
-              ),
-              const SizedBox(height: 28),
-              AuthPrimaryButton(
-                label: tr('createAccount'),
-                loading: _isLoading,
-                onPressed: _signUp,
-              ),
-              const SizedBox(height: 16),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Flexible(child: Text(tr('haveAccount'))),
-                  TextButton(
-                    onPressed: _isLoading
-                        ? null
-                        : () => Navigator.maybePop(context),
-                    child: Text(
-                      tr('login'),
-                      style: const TextStyle(
-                        color: Colors.orange,
-                        fontWeight: FontWeight.bold,
+                const SizedBox(height: 28),
+                AuthPrimaryButton(
+                  label: tr('createAccount'),
+                  loading: _vm.isBusy,
+                  onPressed: _signUp,
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Flexible(child: Text(tr('haveAccount'))),
+                    TextButton(
+                      onPressed: _vm.isBusy
+                          ? null
+                          : () => Navigator.maybePop(context),
+                      child: Text(
+                        tr('login'),
+                        style: const TextStyle(
+                          color: Colors.orange,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

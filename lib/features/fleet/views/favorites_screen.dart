@@ -1,64 +1,21 @@
-import 'dart:async';
-
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
-import '../../../core/l10n/content_labels.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/mvvm/view_model_builder.dart';
 import '../../../core/utils/live_refresh.dart';
+import '../../../core/utils/navigation.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/network_photo.dart';
 import '../../bookings/views/booking_page.dart';
-import '../services/favorites_service.dart';
+import '../models/favorite_car.dart';
+import '../view_models/favorites_view_model.dart';
 
-class FavoritesScreen extends StatefulWidget {
+/// The user's saved cars; tap one to book it at today's price.
+class FavoritesScreen extends StatelessWidget {
   const FavoritesScreen({super.key});
-
-  @override
-  State<FavoritesScreen> createState() => _FavoritesScreenState();
-}
-
-class _FavoritesScreenState extends State<FavoritesScreen> {
-  // Streams are created once (late = on first use), not in build():
-  // a rebuild (e.g. language change) would otherwise reopen the
-  // Firestore listener and flash the loading spinner.
-  final _favoritesStream = FavoritesService.watchFavorites();
-
-  /// Car ids whose live details are loading, so a double tap opens one sheet.
-  final _opening = <String>{};
-
-  Future<void> _toggle(String carId, Map<String, dynamic> car) async {
-    try {
-      await FavoritesService.toggle(carId, car);
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showError(e);
-    }
-  }
-
-  /// Books from the car's current details (price, name, availability),
-  /// not the copy saved with the favourite.
-  Future<void> _openRentSheet(String carId) async {
-    if (!_opening.add(carId)) return;
-    try {
-      final car = await FavoritesService.liveCar(carId);
-      if (!mounted) return;
-      if (car == null) {
-        ScaffoldMessenger.of(context).showInfo(tr('carNoLongerAvailable'));
-        return;
-      }
-      await Navigator.push<void>(
-        context,
-        MaterialPageRoute(builder: (_) => BookingPage(car: car)),
-      );
-    } catch (e) {
-      if (mounted) ScaffoldMessenger.of(context).showError(e);
-    } finally {
-      _opening.remove(carId);
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -66,75 +23,96 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
       appBar: AppBar(title: Text(context.t('favoritesTitle'))),
       body: RefreshIndicator(
         onRefresh: liveDataRefresh,
-        child: StreamBuilder<QuerySnapshot>(
-          stream: _favoritesStream,
-          builder: (context, snapshot) {
-            if (snapshot.hasError) {
-              return ErrorView(error: snapshot.error);
-            }
-            if (snapshot.connectionState == ConnectionState.waiting) {
+        child: ViewModelBuilder<FavoritesViewModel>(
+          create: FavoritesViewModel.new,
+          builder: (context, vm) {
+            if (vm.error != null) return ErrorView(error: vm.error);
+            if (vm.isLoading) {
               return const Center(child: CircularProgressIndicator());
             }
-            final docs = snapshot.data?.docs ?? [];
-            if (docs.isEmpty) {
+            if (vm.cars.isEmpty) {
               return EmptyState(
                 icon: Icons.favorite_border,
                 message: context.t('noFavorites'),
               );
             }
-            return ListCascade(
-              child: ListView.builder(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.all(16).withSafeBottom(context),
-                itemCount: docs.length,
-                itemBuilder: (context, index) {
-                  final data = docs[index].data() as Map<String, dynamic>;
-                  final carId = docs[index].id;
-                  final price =
-                      (data['price_per_day'] as num?)?.toDouble() ?? 0;
-                  final car = {
-                    'id': carId,
-                    'name': carNameOf(data, fallback: tr('carFallback')),
-                    'brand': data['brand']?.toString() ?? '',
-                    'pricePerDay': price,
-                    'imageUrl': data['image_url'],
-                    'available': true,
-                  };
-                  return FadeSlideIn(
-                    key: ValueKey(carId),
-                    index: index,
-                    child: Card(
-                      margin: const EdgeInsets.only(bottom: 12),
-                      child: ListTile(
-                        leading: data['image_url'] != null
-                            ? ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
-                                child: NetworkPhoto(
-                                  url: data['image_url']?.toString(),
-                                  width: 56,
-                                  height: 56,
-                                  fallback: const Icon(Icons.directions_car),
-                                ),
-                              )
-                            : const Icon(Icons.directions_car),
-                        title: Text(car['name'] as String),
-                        subtitle: Text(
-                          '${car['brand']} · ${tr('egpPerDay', args: {'amount': price.toStringAsFixed(0)})}',
-                        ),
-                        trailing: IconButton(
-                          tooltip: context.t('favorites'),
-                          icon: const Icon(Icons.favorite, color: Colors.red),
-                          onPressed: () => _toggle(carId, car),
-                        ),
-                        onTap: () => _openRentSheet(carId),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            );
+            return _FavoriteList(vm: vm);
           },
         ),
+      ),
+    );
+  }
+}
+
+class _FavoriteList extends StatelessWidget {
+  const _FavoriteList({required this.vm});
+
+  final FavoritesViewModel vm;
+
+  Future<void> _toggle(BuildContext context, FavoriteCar car) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await vm.toggle(car);
+    } catch (e) {
+      messenger.showError(e);
+    }
+  }
+
+  Future<void> _openRentSheet(BuildContext context, String carId) async {
+    if (vm.isOpening(carId)) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final car = await vm.openCar(carId);
+      if (!context.mounted) return;
+      if (car == null) {
+        messenger.showInfo(tr('carNoLongerAvailable'));
+        return;
+      }
+      await openPage<void>(context, BookingPage(car: car));
+    } catch (e) {
+      messenger.showError(e);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cars = vm.cars;
+    return ListCascade(
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16).withSafeBottom(context),
+        itemCount: cars.length,
+        itemBuilder: (context, index) {
+          final car = cars[index];
+          return FadeSlideIn(
+            key: ValueKey(car.id),
+            index: index,
+            child: Card(
+              margin: const EdgeInsets.only(bottom: 12),
+              child: ListTile(
+                leading: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: NetworkPhoto(
+                    url: car.imageUrl,
+                    width: 56,
+                    height: 56,
+                    fallback: const Icon(Icons.directions_car),
+                  ),
+                ),
+                title: Text(car.name),
+                subtitle: Text(
+                  '${car.brand} · ${tr('egpPerDay', args: {'amount': car.pricePerDay.toStringAsFixed(0)})}',
+                ),
+                trailing: IconButton(
+                  tooltip: context.t('favorites'),
+                  icon: const Icon(Icons.favorite, color: Colors.red),
+                  onPressed: () => _toggle(context, car),
+                ),
+                onTap: () => _openRentSheet(context, car.id),
+              ),
+            ),
+          );
+        },
       ),
     );
   }

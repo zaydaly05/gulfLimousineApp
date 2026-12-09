@@ -1,31 +1,16 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/mvvm/view_model_builder.dart';
 import '../../../core/utils/live_refresh.dart';
-import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/skeleton_list.dart';
-import '../../../data/auth_repository.dart';
-import '../../../data/booking_repository.dart';
-import '../utils/booking_fields.dart';
+import '../view_models/my_bookings_view_model.dart';
 import '../widgets/booking_card.dart';
 
-class MyBookingsScreen extends StatefulWidget {
+/// The customer's bookings, newest first.
+class MyBookingsScreen extends StatelessWidget {
   const MyBookingsScreen({super.key});
-
-  @override
-  State<MyBookingsScreen> createState() => _MyBookingsScreenState();
-}
-
-class _MyBookingsScreenState extends State<MyBookingsScreen> {
-  // Streams are created once (late = on first use), not in build():
-  // a rebuild (e.g. language change) would otherwise reopen the
-  // Firestore listener and flash the loading spinner.
-  final _bookingsStream = _forCurrentUser(
-    (user) => BookingRepository.instance.watchForUser(user.uid),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -33,21 +18,12 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
       appBar: AppBar(title: Text(context.t('myBookings'))),
       body: RefreshIndicator(
         onRefresh: liveDataRefresh,
-        child: StreamBuilder<QuerySnapshot>(
-          stream: _bookingsStream,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
-              return const SkeletonList(itemHeight: 96);
-            }
-
-            if (snapshot.hasError) {
-              return const _BookingsFallbackByEmail();
-            }
-
-            final docs = sortedByCreatedAtDesc(
-              snapshot.data?.docs ?? const <QueryDocumentSnapshot>[],
-            );
-            if (docs.isEmpty) {
+        child: ViewModelBuilder<MyBookingsViewModel>(
+          create: MyBookingsViewModel.forCurrentUser,
+          builder: (context, vm) {
+            if (vm.isLoading) return const SkeletonList(itemHeight: 96);
+            final bookings = vm.bookings;
+            if (bookings.isEmpty) {
               return ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
                 children: const [
@@ -55,7 +31,6 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                 ],
               );
             }
-
             return ListCascade(
               child: ListView.builder(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -65,15 +40,17 @@ class _MyBookingsScreenState extends State<MyBookingsScreen> {
                   16,
                   24 + MediaQuery.viewPaddingOf(context).bottom,
                 ),
-                itemCount: docs.length,
+                itemCount: bookings.length,
                 itemBuilder: (context, index) {
-                  final doc = docs[index];
-                  final data = doc.data() as Map<String, dynamic>;
+                  final booking = bookings[index];
                   // Keyed by booking id: live updates don't replay it.
                   return FadeSlideIn(
-                    key: ValueKey(doc.id),
+                    key: ValueKey(booking.id),
                     index: index,
-                    child: BookingCard(bookingId: doc.id, data: data),
+                    child: BookingCard(
+                      bookingId: booking.id,
+                      data: booking.data,
+                    ),
                   );
                 },
               ),
@@ -117,64 +94,4 @@ class _EmptyBookings extends StatelessWidget {
       ),
     );
   }
-}
-
-class _BookingsFallbackByEmail extends StatefulWidget {
-  const _BookingsFallbackByEmail();
-
-  @override
-  State<_BookingsFallbackByEmail> createState() =>
-      _BookingsFallbackByEmailState();
-}
-
-class _BookingsFallbackByEmailState extends State<_BookingsFallbackByEmail> {
-  // Streams are created once (late = on first use), not in build():
-  // a rebuild (e.g. language change) would otherwise reopen the
-  // Firestore listener and flash the loading spinner.
-  final _bookingsStream = _forCurrentUser(
-    (user) => user.email == null
-        ? const Stream.empty()
-        : BookingRepository.instance.watchForEmail(user.email!),
-  );
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: _bookingsStream,
-      builder: (context, snapshot) {
-        if (snapshot.connectionState == ConnectionState.waiting) {
-          return const SkeletonList(itemHeight: 96);
-        }
-        final docs = sortedByCreatedAtDesc(
-          snapshot.data?.docs ?? const <QueryDocumentSnapshot>[],
-        );
-        if (docs.isEmpty) {
-          return const _EmptyBookings();
-        }
-        return ListCascade(
-          child: ListView.builder(
-            padding: EdgeInsets.all(16).withSafeBottom(context),
-            itemCount: docs.length,
-            itemBuilder: (context, index) {
-              final doc = docs[index];
-              final data = doc.data() as Map<String, dynamic>;
-              return FadeSlideIn(
-                key: ValueKey(doc.id),
-                index: index,
-                child: BookingCard(bookingId: doc.id, data: data),
-              );
-            },
-          ),
-        );
-      },
-    );
-  }
-}
-
-/// [open]s a bookings stream for the signed-in user; empty when signed out.
-Stream<QuerySnapshot> _forCurrentUser(
-  Stream<QuerySnapshot> Function(User user) open,
-) {
-  final user = AuthRepository.instance.currentUser;
-  return user == null ? const Stream.empty() : open(user);
 }
