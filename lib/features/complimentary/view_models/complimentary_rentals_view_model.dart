@@ -153,6 +153,26 @@ class ComplimentaryRentalsViewModel extends StreamViewModel<JsonQuerySnapshot> {
     );
   }
 
+  /// For the admin dashboard: gifted value this month and this year
+  /// (cancelled gifts left out), and the gifts still out, newest first.
+  ({double month, double year, List<Json> active}) get dashboard {
+    final now = _now();
+    var month = 0.0;
+    var year = 0.0;
+    final active = <Json>[];
+    for (final doc in gifts) {
+      final data = doc.data();
+      if ((data['status'] ?? '') == 'active') active.add(data);
+      if (!countsTowardTotal(data)) continue;
+      final date = giftDate(data);
+      if (date == null || date.year != now.year) continue;
+      final value = ComplimentaryRentalService.giftedValue(data);
+      year += value;
+      if (date.month == now.month) month += value;
+    }
+    return (month: month, year: year, active: active);
+  }
+
   Future<void> setStatus(String id, Json data, String status) =>
       _setStatus(id, data, status);
 
