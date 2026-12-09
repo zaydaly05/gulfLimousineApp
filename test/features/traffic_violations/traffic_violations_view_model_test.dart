@@ -27,6 +27,7 @@ void main() {
     await pumpEventQueue();
 
     expect(vm.pendingTotal, 100);
+    expect(vm.pending.map((d) => d.id), ['old']);
     expect(vm.paidTotal, 50);
     expect(vm.visible.first.id, 'new');
     vm.filter = const TrafficViolationFilter(query: 'ali');

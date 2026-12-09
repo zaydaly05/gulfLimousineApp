@@ -50,6 +50,13 @@ void main() {
     expect(s.grantCount, 2);
   });
 
+  test('dashboard totals this month and year and lists active gifts', () {
+    final d = vm.dashboard;
+    expect(d.month, 300);
+    expect(d.year, 500);
+    expect(d.active.map((g) => g['recipientName']), ['Ali']);
+  });
+
   test('filters by person and period', () {
     vm.selectedPersonKey = 'p:010';
     vm.period = 'month';

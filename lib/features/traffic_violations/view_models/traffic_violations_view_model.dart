@@ -24,6 +24,11 @@ class TrafficViolationsViewModel extends StreamViewModel<JsonQuerySnapshot> {
   List<JsonQueryDocumentSnapshot> get visible =>
       tickets.where((d) => _filter.matches(d.data())).toList();
 
+  /// Unpaid tickets, newest first.
+  List<JsonQueryDocumentSnapshot> get pending => tickets
+      .where((d) => TrafficViolationService.isPending(d.data()))
+      .toList();
+
   double get pendingTotal => TrafficViolationService.pendingTotal(tickets);
 
   double get paidTotal => tickets.fold(0, (total, doc) {
