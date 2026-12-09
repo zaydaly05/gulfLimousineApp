@@ -1,23 +1,18 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/locale_service.dart';
 import '../../../../core/motion/motion.dart';
 import '../../../../core/widgets/skeleton_list.dart';
 import '../../../../core/widgets/status_pill.dart';
-import '../../../../data/booking_repository.dart';
+import '../../../../data/firestore_repository.dart';
 import '../../../bookings/utils/booking_fields.dart';
+import '../../view_models/admin_dashboard_view_model.dart';
 
 /// The five newest bookings, with their status.
-class RecentBookingsList extends StatefulWidget {
-  const RecentBookingsList({super.key});
+class RecentBookingsList extends StatelessWidget {
+  const RecentBookingsList({super.key, required this.vm});
 
-  @override
-  State<RecentBookingsList> createState() => _RecentBookingsListState();
-}
-
-class _RecentBookingsListState extends State<RecentBookingsList> {
-  late final _recent = BookingRepository.instance.watchNewest(limit: 5);
+  final AdminDashboardViewModel vm;
 
   @override
   Widget build(BuildContext context) {
@@ -29,13 +24,13 @@ class _RecentBookingsListState extends State<RecentBookingsList> {
           style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 10),
-        StreamBuilder<QuerySnapshot>(
-          stream: _recent,
-          builder: (context, snapshot) {
-            if (!snapshot.hasData) {
+        ListenableBuilder(
+          listenable: vm,
+          builder: (context, _) {
+            final docs = vm.recentBookings;
+            if (docs == null) {
               return const SkeletonList(itemHeight: 64, embedded: true);
             }
-            final docs = snapshot.data!.docs;
             return ListCascade(
               child: Column(
                 children: [
@@ -55,8 +50,8 @@ class _RecentBookingsListState extends State<RecentBookingsList> {
   }
 }
 
-Widget _tileFor(QueryDocumentSnapshot doc) {
-  final data = doc.data() as Map<String, dynamic>;
+Widget _tileFor(JsonQueryDocumentSnapshot doc) {
+  final data = doc.data();
   final extraLabel = bookingHasExtraKmCharge(data)
       ? ' · ${extraKmPaymentStatusLabel(data)}'
       : '';

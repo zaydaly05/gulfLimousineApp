@@ -38,6 +38,31 @@ void main() {
     },
   );
 
+  test('tickets due online leave out paid and cash tickets', () async {
+    final db = FakeFirebaseFirestore();
+    final t = db.collection('traffic_violations');
+    await t.doc('card').set({
+      'user_id': 'u1',
+      'status': 'pending',
+      'amount': 120,
+    });
+    await t.doc('cash').set({
+      'user_id': 'u1',
+      'status': 'pending',
+      'amount': 80,
+      'payment_method': 'cash',
+    });
+    await t.doc('paid').set({'user_id': 'u1', 'status': 'paid', 'amount': 50});
+
+    final vm = MyTicketsViewModel(
+      uid: 'u1',
+      byId: t.where('user_id', isEqualTo: 'u1').snapshots(),
+    );
+    addTearDown(vm.dispose);
+    await pumpEventQueue();
+    expect(vm.dueOnline, (count: 1, total: 120.0));
+  });
+
   test('signed out shows nothing and is not loading', () {
     final vm = MyTicketsViewModel(uid: null);
     addTearDown(vm.dispose);

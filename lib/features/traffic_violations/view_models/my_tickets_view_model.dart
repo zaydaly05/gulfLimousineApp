@@ -68,6 +68,22 @@ class MyTicketsViewModel extends ViewModel {
       ..sort(compareCreatedAtDesc);
   }
 
+  /// Unpaid tickets the customer can pay in the app (cash ones are settled
+  /// at the office), and what they come to.
+  ({int count, double total}) get dueOnline {
+    final due = tickets
+        .map((d) => d.data())
+        .where(
+          (t) =>
+              TrafficViolationService.isPending(t) &&
+              (t['payment_method'] ?? '') != 'cash',
+        );
+    return (
+      count: due.length,
+      total: due.fold(0, (sum, t) => sum + TrafficViolationService.amountOf(t)),
+    );
+  }
+
   @override
   void dispose() {
     for (final s in _subs) {
