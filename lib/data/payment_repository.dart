@@ -23,4 +23,10 @@ class PaymentRepository extends FirestoreRepository {
   /// Admin-editable settings: which methods are on, InstaPay/wallet details.
   DocumentReference<Json> get settings =>
       db.collection(Collections.config).doc('payments');
+
+  Future<Json> loadSettings() async => (await settings.get()).data() ?? {};
+
+  /// Merges [changes] into the settings.
+  Future<void> saveSettings(Json changes) =>
+      settings.set(changes, SetOptions(merge: true));
 }

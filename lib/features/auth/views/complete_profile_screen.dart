@@ -4,12 +4,10 @@ import 'package:image_picker/image_picker.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
-import '../../../core/services/cloudinary_service.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
-import '../../../data/auth_repository.dart';
-import '../../profile/services/user_profile_service.dart';
 import '../services/auth_navigation.dart';
+import '../view_models/complete_profile_view_model.dart';
 
 class CompleteProfileScreen extends StatefulWidget {
   const CompleteProfileScreen({super.key});
@@ -23,17 +21,12 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
   final _nationalIdController = TextEditingController();
   final _phoneController = TextEditingController();
 
-  // Picked images are kept as bytes (not dart:io File) so this screen also
-  // works in the web build.
-  Uint8List? _nationalIdImage;
-  Uint8List? _licenseIdImage;
-  bool _isLoading = false;
-
+  final _vm = CompleteProfileViewModel();
   final _picker = ImagePicker();
-  final _cloudinary = CloudinaryService();
 
   @override
   void dispose() {
+    _vm.dispose();
     _nationalIdController.dispose();
     _phoneController.dispose();
     super.dispose();
@@ -45,59 +38,24 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
       imageQuality: 80,
     );
     if (image == null) return;
-    final bytes = await image.readAsBytes();
-    if (!mounted) return;
-    setState(() {
-      if (isNationalId) {
-        _nationalIdImage = bytes;
-      } else {
-        _licenseIdImage = bytes;
-      }
-    });
+    _vm.setImage(nationalId: isNationalId, bytes: await image.readAsBytes());
   }
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_nationalIdImage == null || _licenseIdImage == null) {
+    if (!_vm.hasBothImages) {
       ScaffoldMessenger.of(context).showInfo(tr('pleaseUploadBothIdAnd'));
       return;
     }
-
-    setState(() => _isLoading = true);
     try {
-      final user = AuthRepository.instance.currentUser;
-      if (user == null) throw Exception(tr('notSignedIn'));
-
-      // Upload images to Cloudinary
-      final nationalIdUpload = await _cloudinary.uploadBytes(
-        _nationalIdImage!,
-        filename: 'national_id_${user.uid}.jpg',
+      await _vm.submit(
+        nationalId: _nationalIdController.text,
+        phone: _phoneController.text,
       );
-      final licenseIdUpload = await _cloudinary.uploadBytes(
-        _licenseIdImage!,
-        filename: 'license_id_${user.uid}.jpg',
-      );
-
-      if (nationalIdUpload == null || licenseIdUpload == null) {
-        throw Exception(tr('failedUploadImages'));
-      }
-
-      await UserProfileService.completeProfile(
-        user.uid,
-        nationalId: _nationalIdController.text.trim(),
-        phone: _phoneController.text.trim(),
-        nationalIdUpload: nationalIdUpload,
-        licenseIdUpload: licenseIdUpload,
-      );
-
       if (!mounted) return;
       await AuthNavigation.goToRoleHome(context);
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showError(e);
-      }
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) ScaffoldMessenger.of(context).showError(e);
     }
   }
 
@@ -112,80 +70,86 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
           backgroundColor: Colors.orange,
           foregroundColor: Colors.black,
         ),
-        body: SingleChildScrollView(
-          padding: EdgeInsets.all(24).withSafeBottom(context),
-          child: Form(
-            key: _formKey,
-            child: EntranceCascade(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  tr('weNeedAFewMore'),
-                  style: TextStyle(fontSize: 16, color: Colors.grey),
-                ),
-                const SizedBox(height: 24),
-                TextFormField(
-                  controller: _phoneController,
-                  keyboardType: TextInputType.phone,
-                  textDirection: TextDirection.ltr,
-                  decoration: _inputDecoration(tr('phoneNumber'), Icons.phone),
-                  validator: (v) =>
-                      (v ?? '').trim().isEmpty ? tr('required') : null,
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _nationalIdController,
-                  decoration: _inputDecoration(
-                    tr('nationalIdNumber'),
-                    Icons.badge,
+        body: ListenableBuilder(
+          listenable: _vm,
+          builder: (context, _) => SingleChildScrollView(
+            padding: EdgeInsets.all(24).withSafeBottom(context),
+            child: Form(
+              key: _formKey,
+              child: EntranceCascade(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    tr('weNeedAFewMore'),
+                    style: TextStyle(fontSize: 16, color: Colors.grey),
                   ),
-                  validator: (v) =>
-                      (v ?? '').trim().isEmpty ? tr('required') : null,
-                ),
-                const SizedBox(height: 16),
-                _imagePickerTile(
-                  tr('nationalIdPhoto'),
-                  _nationalIdImage,
-                  () => _pickImage(true),
-                ),
-                const SizedBox(height: 16),
-                _imagePickerTile(
-                  tr('driverLicensePhoto'),
-                  _licenseIdImage,
-                  () => _pickImage(false),
-                ),
-                const SizedBox(height: 32),
-                ElevatedButton(
-                  onPressed: _isLoading ? null : _submit,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                  const SizedBox(height: 24),
+                  TextFormField(
+                    controller: _phoneController,
+                    keyboardType: TextInputType.phone,
+                    textDirection: TextDirection.ltr,
+                    decoration: _inputDecoration(
+                      tr('phoneNumber'),
+                      Icons.phone,
+                    ),
+                    validator: (v) =>
+                        (v ?? '').trim().isEmpty ? tr('required') : null,
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _nationalIdController,
+                    decoration: _inputDecoration(
+                      tr('nationalIdNumber'),
+                      Icons.badge,
+                    ),
+                    validator: (v) =>
+                        (v ?? '').trim().isEmpty ? tr('required') : null,
+                  ),
+                  const SizedBox(height: 16),
+                  _imagePickerTile(
+                    tr('nationalIdPhoto'),
+                    _vm.nationalIdImage,
+                    () => _pickImage(true),
+                  ),
+                  const SizedBox(height: 16),
+                  _imagePickerTile(
+                    tr('driverLicensePhoto'),
+                    _vm.licenseIdImage,
+                    () => _pickImage(false),
+                  ),
+                  const SizedBox(height: 32),
+                  ElevatedButton(
+                    onPressed: _vm.isBusy ? null : _submit,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orange,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    child: _vm.isBusy
+                        ? const CircularProgressIndicator(color: Colors.black)
+                        : Text(
+                            tr('completeRegistration'),
+                            style: TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.black,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: 16),
+                  TextButton(
+                    onPressed: _vm.isBusy
+                        ? null
+                        : () => AuthNavigation.signOut(context),
+                    child: Text(
+                      tr('cancelLogout'),
+                      style: TextStyle(color: Colors.red),
                     ),
                   ),
-                  child: _isLoading
-                      ? const CircularProgressIndicator(color: Colors.black)
-                      : Text(
-                          tr('completeRegistration'),
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.black,
-                          ),
-                        ),
-                ),
-                const SizedBox(height: 16),
-                TextButton(
-                  onPressed: _isLoading
-                      ? null
-                      : () => AuthNavigation.signOut(context),
-                  child: Text(
-                    tr('cancelLogout'),
-                    style: TextStyle(color: Colors.red),
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

@@ -2,11 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
-import '../../../core/services/cloudinary_service.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/network_photo.dart';
-import '../../../data/car_repository.dart';
-import '../../../data/models/fleet.dart';
+import '../view_models/car_form_view_model.dart';
 import '../widgets/fleet_colors_editor.dart';
 
 class EditCarScreen extends StatefulWidget {
@@ -25,12 +23,10 @@ class _EditCarScreenState extends State<EditCarScreen> {
   late TextEditingController brandController;
   late TextEditingController priceController;
 
-  final CloudinaryService cloudinary = CloudinaryService();
-
-  String? imageUrl;
-  String? publicId;
-  bool isLoading = false;
-  late List<FleetColor> _colors = Fleet.colorsOf(widget.carData);
+  late final _vm = CarFormViewModel(
+    carId: widget.carId,
+    initial: widget.carData,
+  );
 
   @override
   void initState() {
@@ -45,13 +41,11 @@ class _EditCarScreenState extends State<EditCarScreen> {
     priceController = TextEditingController(
       text: data['price_per_day']?.toString() ?? '',
     );
-
-    imageUrl = data['image_url']?.toString();
-    publicId = data['public_id']?.toString();
   }
 
   @override
   void dispose() {
+    _vm.dispose();
     nameController.dispose();
     nameArController.dispose();
     brandController.dispose();
@@ -59,73 +53,38 @@ class _EditCarScreenState extends State<EditCarScreen> {
     super.dispose();
   }
 
-  Future<void> replaceImage() async {
-    if (isLoading) return;
-    setState(() => isLoading = true);
+  Future<void> _replaceImage() async {
     try {
-      final imageData = await cloudinary.uploadImage();
-      if (imageData == null || !mounted) return;
-      // The old image is deleted only after the car is saved (updateCar), so
-      // cancelling or a failed save never leaves the car with a missing image.
-
-      setState(() {
-        // uploadBytes returns 'secure_url'; reading 'url' wiped the image.
-        imageUrl = imageData['secure_url']?.toString();
-        publicId = imageData['public_id']?.toString();
-      });
+      await _vm.uploadImage();
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showError(e, title: tr('uploadFailed'));
-    } finally {
-      if (mounted) setState(() => isLoading = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showError(e, title: tr('uploadFailed'));
+      }
     }
   }
 
-  /// Removes the previous image from Cloudinary once the car points at the
-  /// new one. Best effort: the car is already saved.
-  Future<void> _deleteReplacedImage() async {
-    final oldId = widget.carData['public_id']?.toString();
-    if (oldId == null || oldId.isEmpty || oldId == publicId) return;
-    try {
-      await cloudinary.deleteAsset(oldId);
-    } catch (e) {
-      debugPrint('Old car image delete failed: $e');
-    }
-  }
-
-  Future<void> updateCar() async {
-    if (isLoading) return;
+  Future<void> _updateCar() async {
+    if (_vm.isBusy) return;
     final price = double.tryParse(priceController.text.trim());
     if (price == null || price <= 0) {
       ScaffoldMessenger.of(context).showInfo(tr('enterAValidPricePer'));
       return;
     }
-    final colorProblem = Fleet.validate(_colors);
-    if (colorProblem != null || _colors.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showInfo(colorProblem ?? tr('addOneColour'));
+    final problem = _vm.problem();
+    if (problem != null) {
+      ScaffoldMessenger.of(context).showInfo(problem);
       return;
     }
     try {
-      setState(() => isLoading = true);
-
-      await CarRepository.instance.update(widget.carId, {
-        'name': nameController.text.trim(),
-        'name_ar': nameArController.text.trim(),
-        'brand': brandController.text.trim(),
-        'price_per_day': price,
-        'colors': [for (final c in _colors) c.toMap()],
-        'image_url': imageUrl,
-        'public_id': publicId,
-      });
-
-      await _deleteReplacedImage();
+      await _vm.save(
+        name: nameController.text,
+        nameAr: nameArController.text,
+        brand: brandController.text,
+        price: price,
+      );
       if (mounted) Navigator.pop(context);
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showError(e);
-    } finally {
-      if (mounted) setState(() => isLoading = false);
+      if (mounted) ScaffoldMessenger.of(context).showError(e);
     }
   }
 
@@ -137,83 +96,86 @@ class _EditCarScreenState extends State<EditCarScreen> {
         title: Text(tr('editCarTitle')),
         backgroundColor: Colors.black,
       ),
-      body: Stack(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: ListView(
-              children: cascadeIn([
-                /// IMAGE PREVIEW
-                if (imageUrl != null && imageUrl!.isNotEmpty)
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(12),
-                    child: NetworkPhoto(
-                      url: imageUrl,
-                      height: 180,
-                      fallback: Container(
+      body: ListenableBuilder(
+        listenable: _vm,
+        builder: (context, _) => Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: ListView(
+                children: cascadeIn([
+                  /// IMAGE PREVIEW
+                  if (_vm.imageUrl?.isNotEmpty ?? false)
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: NetworkPhoto(
+                        url: _vm.imageUrl,
                         height: 180,
-                        color: Colors.grey.shade900,
-                        child: const Center(
-                          child: Icon(Icons.broken_image, color: Colors.grey),
+                        fallback: Container(
+                          height: 180,
+                          color: Colors.grey.shade900,
+                          child: const Center(
+                            child: Icon(Icons.broken_image, color: Colors.grey),
+                          ),
                         ),
                       ),
+                    )
+                  else
+                    Container(
+                      height: 180,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade900,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.directions_car,
+                        color: Colors.orange,
+                        size: 80,
+                      ),
                     ),
-                  )
-                else
-                  Container(
-                    height: 180,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade900,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: const Icon(
-                      Icons.directions_car,
-                      color: Colors.orange,
-                      size: 80,
-                    ),
+
+                  const SizedBox(height: 12),
+
+                  ElevatedButton(
+                    onPressed: _replaceImage,
+                    child: Text(tr('replaceImage')),
                   ),
 
-                const SizedBox(height: 12),
+                  const SizedBox(height: 20),
 
-                ElevatedButton(
-                  onPressed: replaceImage,
-                  child: Text(tr('replaceImage')),
-                ),
+                  buildTextField(nameController, tr('carName')),
+                  buildTextField(nameArController, tr('carNameArOptional')),
+                  buildTextField(brandController, tr('brand')),
+                  buildTextField(
+                    priceController,
+                    tr('pricePerDay'),
+                    isNumber: true,
+                  ),
 
-                const SizedBox(height: 20),
+                  FleetColorsEditor(
+                    initial: _vm.colors,
+                    onChanged: (colors) => _vm.colors = colors,
+                  ),
 
-                buildTextField(nameController, tr('carName')),
-                buildTextField(nameArController, tr('carNameArOptional')),
-                buildTextField(brandController, tr('brand')),
-                buildTextField(
-                  priceController,
-                  tr('pricePerDay'),
-                  isNumber: true,
-                ),
+                  const SizedBox(height: 20),
 
-                FleetColorsEditor(
-                  initial: _colors,
-                  onChanged: (colors) => _colors = colors,
-                ),
-
-                const SizedBox(height: 20),
-
-                ElevatedButton(
-                  onPressed: updateCar,
-                  child: Text(tr('updateCar')),
-                ),
-              ]),
-            ),
-          ),
-
-          if (isLoading)
-            Container(
-              color: Colors.black.withValues(alpha: 0.6),
-              child: const Center(
-                child: CircularProgressIndicator(color: Colors.orange),
+                  ElevatedButton(
+                    onPressed: _updateCar,
+                    child: Text(tr('updateCar')),
+                  ),
+                ]),
               ),
             ),
-        ],
+
+            if (_vm.isBusy)
+              Container(
+                color: Colors.black.withValues(alpha: 0.6),
+                child: const Center(
+                  child: CircularProgressIndicator(color: Colors.orange),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
