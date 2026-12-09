@@ -1,44 +1,27 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/locale_service.dart';
 import '../../../../core/utils/navigation.dart';
-import '../../../../data/booking_repository.dart';
-import '../../../../data/car_repository.dart';
-import '../../../../data/payment_repository.dart';
-import '../../../../data/user_repository.dart';
+import '../../../../data/firestore_repository.dart';
 import '../../../bookings/utils/booking_fields.dart';
 import '../../../bookings/views/edit_booking_screen.dart';
 import '../../../bookings/views/manage_bookings.dart';
+import '../../view_models/admin_dashboard_view_model.dart';
 import 'dashboard_card.dart';
 
 /// The stat grid (cars, bookings, users, revenue, extra-km) plus the list of
 /// bookings with an unpaid extra-km charge.
-class BookingsOverviewSection extends StatefulWidget {
-  const BookingsOverviewSection({super.key});
+class BookingsOverviewSection extends StatelessWidget {
+  const BookingsOverviewSection({super.key, required this.vm});
 
-  @override
-  State<BookingsOverviewSection> createState() =>
-      _BookingsOverviewSectionState();
-}
-
-class _BookingsOverviewSectionState extends State<BookingsOverviewSection> {
-  // Streams are created once (not in build) so a rebuild never tears down
-  // and re-opens the Firestore listeners behind every card.
-  late final _cars = CarRepository.instance.watchAll();
-  late final _users = UserRepository.instance.watchAll();
-  late final _payments = PaymentRepository.instance.watchAll();
-  // One bookings listener feeds the count card, both extra-km cards and the
-  // pending extra-km list, so the extra-km stats are computed once per change.
-  late final _bookings = BookingRepository.instance.watchAll();
+  final AdminDashboardViewModel vm;
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: _bookings,
-      builder: (context, snapshot) {
-        final docs = snapshot.data?.docs ?? const <QueryDocumentSnapshot>[];
-        final stats = computeExtraKmStats(docs);
+    return ListenableBuilder(
+      listenable: vm,
+      builder: (context, _) {
+        final extraKm = vm.extraKm;
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -52,90 +35,41 @@ class _BookingsOverviewSectionState extends State<BookingsOverviewSection> {
                 childAspectRatio: 1.3,
               ),
               children: [
-                _CountCard(
+                DashboardCard(
                   title: context.t('totalCars'),
-                  stream: _cars,
+                  count: vm.carCount ?? 0,
                   icon: Icons.directions_car,
                 ),
                 DashboardCard(
                   title: context.t('bookings'),
-                  count: docs.length,
+                  count: vm.bookingCount ?? 0,
                   icon: Icons.calendar_today,
                 ),
-                _CountCard(
+                DashboardCard(
                   title: context.t('users'),
-                  stream: _users,
+                  count: vm.userCount ?? 0,
                   icon: Icons.people,
                 ),
-                _RevenueCard(payments: _payments),
+                DashboardCard(
+                  title: context.t('revenuePaid'),
+                  value: egp(vm.revenuePaid ?? 0),
+                  icon: Icons.attach_money,
+                ),
                 DashboardCard(
                   title: context.t('pendingExtraKm'),
-                  count: stats.pendingCount,
+                  count: extraKm.pendingCount,
                   icon: Icons.pending_actions,
                 ),
                 DashboardCard(
                   title: context.t('extraKmCollected'),
-                  value: egp(stats.paidAmount),
+                  value: egp(extraKm.paidAmount),
                   icon: Icons.add_road,
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            _PendingExtraKmList(docs: docs, stats: stats),
+            _PendingExtraKmList(pending: vm.pendingExtraKm, stats: extraKm),
           ],
-        );
-      },
-    );
-  }
-}
-
-/// A [DashboardCard] showing how many documents [stream] currently holds.
-class _CountCard extends StatelessWidget {
-  const _CountCard({
-    required this.title,
-    required this.stream,
-    required this.icon,
-  });
-
-  final String title;
-  final Stream<QuerySnapshot> stream;
-  final IconData icon;
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: stream,
-      builder: (context, snapshot) {
-        final count = snapshot.data?.docs.length ?? 0;
-        return DashboardCard(title: title, count: count, icon: icon);
-      },
-    );
-  }
-}
-
-/// Sum of all payments whose status is `paid`.
-class _RevenueCard extends StatelessWidget {
-  const _RevenueCard({required this.payments});
-
-  final Stream<QuerySnapshot> payments;
-
-  @override
-  Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: payments,
-      builder: (context, snapshot) {
-        double total = 0;
-        for (final doc in snapshot.data?.docs ?? const []) {
-          final data = doc.data() as Map<String, dynamic>;
-          final amount = data['amount'];
-          if ((data['status'] ?? '').toString() == 'paid' && amount is num) {
-            total += amount.toDouble();
-          }
-        }
-        return DashboardCard(
-          title: context.t('revenuePaid'),
-          value: egp(total),
-          icon: Icons.attach_money,
         );
       },
     );
@@ -144,19 +78,13 @@ class _RevenueCard extends StatelessWidget {
 
 /// Up to three bookings whose extra-km charge is still unpaid.
 class _PendingExtraKmList extends StatelessWidget {
-  const _PendingExtraKmList({required this.docs, required this.stats});
+  const _PendingExtraKmList({required this.pending, required this.stats});
 
-  final List<QueryDocumentSnapshot> docs;
+  final List<JsonQueryDocumentSnapshot> pending;
   final ExtraKmDashboardStats stats;
 
   @override
   Widget build(BuildContext context) {
-    final pending = docs.where((doc) {
-      final data = doc.data() as Map<String, dynamic>;
-      return bookingHasExtraKmCharge(data) &&
-          (data['extraKmPaymentStatus'] ?? '') == 'pending';
-    }).toList();
-
     if (pending.isEmpty) return const SizedBox.shrink();
 
     return Column(
@@ -192,8 +120,8 @@ class _PendingExtraKmList extends StatelessWidget {
     );
   }
 
-  Widget _tile(BuildContext context, QueryDocumentSnapshot doc) {
-    final data = doc.data() as Map<String, dynamic>;
+  Widget _tile(BuildContext context, JsonQueryDocumentSnapshot doc) {
+    final data = doc.data();
     final km = parseKmAllowance(data);
     final charge = (km?['extraKmChargeEgp'] as num?)?.toDouble() ?? 0;
     return Card(

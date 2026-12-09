@@ -20,6 +20,7 @@ import '../../profile/views/profile_screen.dart';
 import '../../support/views/chatbot_screen.dart';
 import '../../support/views/contact_screen.dart';
 import '../../traffic_violations/views/my_traffic_violations_screen.dart';
+import '../view_models/customer_dashboard_view_model.dart';
 import '../view_models/home_view_model.dart';
 import '../widgets/customer_dashboard_sections.dart';
 import '../widgets/user_charts.dart';
@@ -34,6 +35,13 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   final _vm = HomeViewModel();
 
+  /// Stat cards, charts and recent bookings. Follows the account signed in
+  /// when the screen opened; signing out leaves this screen.
+  late final _live = CustomerDashboardViewModel(
+    userId: _vm.uid,
+    email: _vm.email,
+  );
+
   @override
   void initState() {
     super.initState();
@@ -44,6 +52,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     _vm.dispose();
+    _live.dispose();
     super.dispose();
   }
 
@@ -163,8 +172,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
               const SizedBox(height: 12),
               UserStatsSection(
-                userId: _vm.uid,
-                email: email,
+                vm: _live,
                 onCarsTap: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const CarsScreen()),
@@ -175,7 +183,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               // Brings its own top gap, so a hidden banner leaves none.
-              UserTrafficTicketsBanner(userId: _vm.uid, email: email),
+              const UserTrafficTicketsBanner(),
               const SizedBox(height: 24),
               Text(
                 context.t('bookings'),
@@ -185,7 +193,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              if (_vm.uid case final uid?) UserAnalyticsSection(userId: uid),
+              if (_vm.uid != null) UserAnalyticsSection(vm: _live),
               const SizedBox(height: 24),
               Text(
                 context.t('recentActivity'),
@@ -195,7 +203,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              RecentBookingsSection(userId: _vm.uid, email: email),
+              RecentBookingsSection(vm: _live),
             ],
           ),
         ),
