@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -129,30 +128,4 @@ class EmptyChart extends StatelessWidget {
       ),
     );
   }
-}
-
-/// A live collection listener created once per chart, not on every
-/// rebuild: a new stream in build() resets the StreamBuilder to "waiting"
-/// and flashes the spinner (e.g. on a language switch).
-class CollectionStream extends StatefulWidget {
-  const CollectionStream({
-    super.key,
-    required this.open,
-    required this.builder,
-  });
-
-  /// Opens the live query, e.g. `CarRepository.instance.watchAll`.
-  final Stream<QuerySnapshot> Function() open;
-  final AsyncWidgetBuilder<QuerySnapshot> builder;
-
-  @override
-  State<CollectionStream> createState() => _CollectionStreamState();
-}
-
-class _CollectionStreamState extends State<CollectionStream> {
-  late final Stream<QuerySnapshot> _stream = widget.open();
-
-  @override
-  Widget build(BuildContext context) =>
-      StreamBuilder<QuerySnapshot>(stream: _stream, builder: widget.builder);
 }

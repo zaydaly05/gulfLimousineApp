@@ -1,9 +1,9 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/locale_service.dart';
 import '../../../bookings/utils/booking_fields.dart';
 import '../../../complimentary/services/complimentary_rental_service.dart';
+import '../../../complimentary/view_models/complimentary_rentals_view_model.dart';
 import '../../../complimentary/views/add_complimentary_rental_screen.dart';
 import '../../../complimentary/views/complimentary_rentals_screen.dart';
 import 'dashboard_summary_panel.dart';
@@ -19,14 +19,20 @@ class ComplimentarySummarySection extends StatefulWidget {
 
 class _ComplimentarySummarySectionState
     extends State<ComplimentarySummarySection> {
-  late final _gifts = ComplimentaryRentalService.collection.snapshots();
+  final _vm = ComplimentaryRentalsViewModel();
+
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot>(
-      stream: _gifts,
-      builder: (context, snapshot) {
-        final totals = _GiftTotals.of(snapshot.data?.docs ?? const []);
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) {
+        final totals = _vm.dashboard;
         final carsOut = totals.active.isEmpty
             ? ''
             : ' · ${tr('carsOut', args: {'n': '${totals.active.length}'})}';
@@ -55,35 +61,5 @@ class _ComplimentarySummarySectionState
         );
       },
     );
-  }
-}
-
-/// Gifted value this month and this year (cancelled gifts excluded), and
-/// the gifts that are still active.
-class _GiftTotals {
-  _GiftTotals._(this.month, this.year, this.active);
-
-  final double month;
-  final double year;
-  final List<Map<String, dynamic>> active;
-
-  factory _GiftTotals.of(List<QueryDocumentSnapshot> docs) {
-    final now = DateTime.now();
-    var month = 0.0;
-    var year = 0.0;
-    final active = <Map<String, dynamic>>[];
-    for (final doc in docs) {
-      final data = doc.data() as Map<String, dynamic>;
-      final status = (data['status'] ?? '').toString();
-      if (status == 'active') active.add(data);
-      if (status == 'cancelled') continue;
-      final date =
-          timestampDate(data['startDate']) ?? timestampDate(data['createdAt']);
-      if (date == null || date.year != now.year) continue;
-      final value = ComplimentaryRentalService.giftedValue(data);
-      year += value;
-      if (date.month == now.month) month += value;
-    }
-    return _GiftTotals._(month, year, active);
   }
 }

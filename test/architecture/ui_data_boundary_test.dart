@@ -32,15 +32,28 @@ void main() {
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
 
-  test('views get their data through view models', () {
-    // A screen asks its view model for data and actions; only the view
-    // model talks to repositories, so screen logic can be tested without
-    // building widgets.
-    final views = dartFiles('lib/features')
-        .where((f) => f.path.contains('/views/'));
+  test('views and widgets get their data through view models', () {
+    // A screen or widget asks its view model for data and actions; only the
+    // view model talks to repositories or opens live queries, so the logic
+    // can be tested without building widgets.
+    //
+    // Small widgets not converted yet. Remove a line when you convert it.
+    const notYetConverted = {
+      'lib/features/profile/widgets/account_security_card.dart',
+      'lib/features/traffic_violations/widgets/pick_rental_sheet.dart',
+      'lib/features/traffic_violations/widgets/traffic_violations_admin_panel.dart',
+    };
+    final ui = dartFiles('lib/features').where(
+      (f) =>
+          (f.path.contains('/views/') || f.path.contains('/widgets/')) &&
+          !notYetConverted.contains(f.path),
+    );
     final offenders = offending(
-      views,
-      RegExp(r'''^import .*data/\w+_repository\.dart|Repository\.instance'''),
+      ui,
+      RegExp(
+        r'''^import .*data/(?!firestore_)\w+_repository\.dart|Repository\.instance|'''
+        r'''\.snapshots\(\)|Service\.watch\w*\(''',
+      ),
     );
     expect(offenders, isEmpty, reason: offenders.join('\n'));
   });
