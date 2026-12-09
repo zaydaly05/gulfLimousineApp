@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -13,6 +12,7 @@ import '../../bookings/utils/booking_fields.dart';
 import '../../traffic_violations/services/traffic_violation_service.dart';
 import '../../traffic_violations/widgets/traffic_violations_admin_panel.dart';
 import '../services/complimentary_rental_service.dart';
+import '../view_models/complimentary_rentals_view_model.dart';
 import '../widgets/gift_totals_header.dart';
 import 'add_complimentary_rental_screen.dart';
 
@@ -26,19 +26,12 @@ class ComplimentaryRentalsScreen extends StatefulWidget {
 
 class _ComplimentaryRentalsScreenState
     extends State<ComplimentaryRentalsScreen> {
-  // Created once, not in build(): rebuilding it on every setState would
-  // reopen the Firestore listener and flash the loading spinner.
-  final _giftsStream = ComplimentaryRentalService.collection.snapshots();
-  String? _selectedPersonKey;
-  String _period = 'all';
+  final _vm = ComplimentaryRentalsViewModel();
 
-  bool _inSelectedPeriod(DateTime? date) {
-    if (_period == 'all') return true;
-    if (date == null) return false;
-    final now = DateTime.now();
-    if (date.year != now.year) return false;
-    if (_period == 'month') return date.month == now.month;
-    return true;
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
   }
 
   Color _statusColor(String status, {required bool overdue}) {
@@ -53,44 +46,13 @@ class _ComplimentaryRentalsScreenState
     }
   }
 
-  bool _isOverdue(Map<String, dynamic> data) {
-    if ((data['status'] ?? '') != 'active') return false;
-    final end = timestampDate(data['endDate']);
-    if (end == null) return false;
-    final today = DateTime.now();
-    final endDay = DateTime(end.year, end.month, end.day);
-    final todayDay = DateTime(today.year, today.month, today.day);
-    return endDay.isBefore(todayDay);
-  }
-
   String _fmt(dynamic value) {
     final date = timestampDate(value);
     if (date == null) return '';
     return DateFormat('dd MMM yyyy').format(date);
   }
 
-  DateTime? _giftDate(Map<String, dynamic> data) {
-    return timestampDate(data['startDate']) ?? timestampDate(data['createdAt']);
-  }
-
-  bool _countsTowardGiftTotal(Map<String, dynamic> data) {
-    final status = (data['status'] ?? '').toString();
-    return status != 'cancelled';
-  }
-
   String _egp(num value) => egp(value);
-
-  String _personKey(Map<String, dynamic> data) {
-    final email = (data['email'] ?? '').toString().trim().toLowerCase();
-    final phone = (data['phone'] ?? '').toString().trim();
-    final name = (data['recipientName'] ?? tr('guest'))
-        .toString()
-        .trim()
-        .toLowerCase();
-    if (phone.isNotEmpty) return 'p:$phone';
-    if (email.isNotEmpty) return 'e:$email';
-    return 'n:$name';
-  }
 
   Future<void> _setStatus(
     BuildContext context,
@@ -98,7 +60,7 @@ class _ComplimentaryRentalsScreenState
     Map<String, dynamic> data,
     String status,
   ) async {
-    await ComplimentaryRentalService.setStatus(id, data, status);
+    await _vm.setStatus(id, data, status);
 
     if (!context.mounted) return;
     ScaffoldMessenger.of(
@@ -134,7 +96,7 @@ class _ComplimentaryRentalsScreenState
     );
     if (confirmed != true) return;
 
-    await ComplimentaryRentalService.delete(id, data);
+    await _vm.delete(id, data);
   }
 
   @override
@@ -166,26 +128,20 @@ class _ComplimentaryRentalsScreenState
       ),
       body: RefreshIndicator(
         onRefresh: liveDataRefresh,
-        child: StreamBuilder<QuerySnapshot>(
-          stream: _giftsStream,
-          builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting) {
+        child: ListenableBuilder(
+          listenable: _vm,
+          builder: (context, _) {
+            if (_vm.isLoading) {
               return const SkeletonList(itemHeight: 120, dark: true);
             }
-            if (snapshot.hasError) {
+            if (_vm.error != null) {
               return ErrorView(
-                error: snapshot.error,
+                error: _vm.error,
                 message: tr('couldNotLoadComplimentaryRentals'),
                 dark: true,
               );
             }
-
-            final docs = List<QueryDocumentSnapshot>.from(
-              snapshot.data?.docs ?? [],
-            );
-            docs.sort(compareCreatedAtDesc);
-
-            if (docs.isEmpty) {
+            if (_vm.gifts.isEmpty) {
               return Center(
                 child: Padding(
                   padding: EdgeInsets.all(32),
@@ -197,71 +153,8 @@ class _ComplimentaryRentalsScreenState
                 ),
               );
             }
-
-            final now = DateTime.now();
-            final byPerson = <String, GiftPersonTotal>{};
-
-            for (final doc in docs) {
-              final data = doc.data() as Map<String, dynamic>;
-              final key = _personKey(data);
-              final person = byPerson.putIfAbsent(
-                key,
-                () => GiftPersonTotal(
-                  key: key,
-                  name: (data['recipientName'] ?? tr('guest')).toString(),
-                  phone: (data['phone'] ?? '').toString(),
-                  email: (data['email'] ?? '').toString(),
-                ),
-              );
-              if (!_countsTowardGiftTotal(data)) continue;
-              final value = ComplimentaryRentalService.giftedValue(data);
-              final date = _giftDate(data);
-              person.allCount += 1;
-              person.allTotal += value;
-              if (date != null && date.year == now.year) {
-                person.yearCount += 1;
-                person.yearTotal += value;
-                if (date.month == now.month) {
-                  person.monthCount += 1;
-                  person.monthTotal += value;
-                }
-              }
-            }
-
-            final people = byPerson.values.toList()
-              ..sort(
-                (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
-              );
-
-            final selectedPerson = _selectedPersonKey == null
-                ? null
-                : byPerson[_selectedPersonKey];
-            final selectedKey = selectedPerson == null
-                ? null
-                : _selectedPersonKey;
-            final monthTotal =
-                selectedPerson?.monthTotal ??
-                people.fold<double>(0, (total, p) => total + p.monthTotal);
-            final yearTotal =
-                selectedPerson?.yearTotal ??
-                people.fold<double>(0, (total, p) => total + p.yearTotal);
-            final allTotal =
-                selectedPerson?.allTotal ??
-                people.fold<double>(0, (total, p) => total + p.allTotal);
-
-            final visibleDocs = docs.where((doc) {
-              final data = doc.data() as Map<String, dynamic>;
-              if (selectedKey != null && _personKey(data) != selectedKey) {
-                return false;
-              }
-              return _inSelectedPeriod(_giftDate(data));
-            }).toList();
-
-            final filteredTotal = visibleDocs.fold<double>(0, (total, doc) {
-              final data = doc.data() as Map<String, dynamic>;
-              if (!_countsTowardGiftTotal(data)) return total;
-              return total + ComplimentaryRentalService.giftedValue(data);
-            });
+            final summary = _vm.summary;
+            final visibleDocs = summary.visible;
 
             return ListCascade(
               child: ListView.builder(
@@ -270,33 +163,25 @@ class _ComplimentaryRentalsScreenState
                 itemBuilder: (context, index) {
                   if (index == 0) {
                     return GiftTotalsHeader(
-                      monthTotal: monthTotal,
-                      yearTotal: yearTotal,
-                      allTotal: allTotal,
-                      filteredTotal: filteredTotal,
-                      grantCount: visibleDocs
-                          .where(
-                            (doc) => _countsTowardGiftTotal(
-                              doc.data() as Map<String, dynamic>,
-                            ),
-                          )
-                          .length,
-                      people: people,
-                      selectedPersonKey: selectedKey,
-                      period: _period,
+                      monthTotal: summary.monthTotal,
+                      yearTotal: summary.yearTotal,
+                      allTotal: summary.allTotal,
+                      filteredTotal: summary.filteredTotal,
+                      grantCount: summary.grantCount,
+                      people: summary.people,
+                      selectedPersonKey: summary.selectedKey,
+                      period: _vm.period,
                       emptyFilter: visibleDocs.isEmpty,
                       format: _egp,
-                      onPersonChanged: (key) =>
-                          setState(() => _selectedPersonKey = key),
-                      onPeriodChanged: (period) =>
-                          setState(() => _period = period),
+                      onPersonChanged: (key) => _vm.selectedPersonKey = key,
+                      onPeriodChanged: (period) => _vm.period = period,
                     );
                   }
 
                   final doc = visibleDocs[index - 1];
-                  final data = doc.data() as Map<String, dynamic>;
+                  final data = doc.data();
                   final status = (data['status'] ?? 'active').toString();
-                  final overdue = _isOverdue(data);
+                  final overdue = _vm.isOverdue(data);
                   final label = overdue
                       ? tr('overdue')
                       : statusLabel(status).toUpperCase();

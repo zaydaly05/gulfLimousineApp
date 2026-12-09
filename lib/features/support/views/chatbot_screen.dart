@@ -8,10 +8,9 @@ import '../../../core/motion/motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/language_picker.dart';
-import '../../../data/auth_repository.dart';
 import '../models/chat_message.dart';
 import '../services/chatbot_service.dart';
-import '../services/gemini_chat_service.dart';
+import '../view_models/chat_view_model.dart';
 
 class ChatbotScreen extends StatefulWidget {
   final String? userName;
@@ -26,25 +25,31 @@ class ChatbotScreen extends StatefulWidget {
 class _ChatbotScreenState extends State<ChatbotScreen> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
-  final _chatbot = ChatbotService();
-  final _gemini = GeminiChatService();
+  late final _vm = ChatViewModel.forCurrentUser(
+    userName: widget.userName,
+    adminMode: widget.adminMode,
+  );
+  int _shownCount = 0;
 
-  bool _isTyping = false;
-  bool _welcomeSent = false;
-
-  String? get _userId => AuthRepository.instance.currentUid;
-
-  // Created once: rebuilding it on every setState (typing indicator) reset the
-  // StreamBuilder to "waiting" and flashed a full-screen spinner per message.
-  late final Stream<List<ChatMessage>>? _messagesStream = _userId == null
-      ? null
-      : _chatbot.watchMessages(_userId!);
+  @override
+  void initState() {
+    super.initState();
+    _vm.addListener(_followConversation);
+  }
 
   @override
   void dispose() {
+    _vm.dispose();
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Scrolls down when a message arrives or the typing bubble appears.
+  void _followConversation() {
+    final count = _vm.messages.length + (_vm.isTyping ? 1 : 0);
+    if (count > _shownCount) unawaited(_scrollToBottom());
+    _shownCount = count;
   }
 
   Future<void> _scrollToBottom() async {
@@ -57,76 +62,17 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     );
   }
 
-  Future<void> _ensureWelcomeMessage(List<ChatMessage> messages) async {
-    final userId = _userId;
-    if (userId == null || _welcomeSent || messages.isNotEmpty) return;
-
-    _welcomeSent = true;
-    final welcome = _chatbot.welcomeMessage(userName: widget.userName);
-    await _chatbot.saveMessage(
-      userId,
-      ChatMessage(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        text: welcome.text,
-        isUser: false,
-        timestamp: DateTime.now(),
-        suggestions: welcome.suggestions,
-      ),
-    );
-  }
-
   Future<void> _sendMessage(String text) async {
-    final userId = _userId;
-    final trimmed = text.trim();
-    if (userId == null || trimmed.isEmpty || _isTyping) return;
-
+    if (_vm.isTyping || text.trim().isEmpty) return;
     _messageController.clear();
-
-    await _chatbot.saveMessage(
-      userId,
-      ChatMessage(
-        id: '${DateTime.now().microsecondsSinceEpoch}_user',
-        text: trimmed,
-        isUser: true,
-        timestamp: DateTime.now(),
-      ),
-    );
-
-    setState(() => _isTyping = true);
-    await _scrollToBottom();
-
-    try {
-      await Future<void>.delayed(const Duration(milliseconds: 650));
-
-      final reply = await _gemini.generateReply(
-        trimmed,
-        admin: widget.adminMode,
-      );
-      await _chatbot.saveMessage(
-        userId,
-        ChatMessage(
-          id: '${DateTime.now().microsecondsSinceEpoch}_bot',
-          text: reply.text,
-          isUser: false,
-          timestamp: DateTime.now(),
-          suggestions: reply.suggestions,
-        ),
-      );
-    } catch (e) {
-      debugPrint('Chat reply failed: $e');
-      if (mounted) {
-        ScaffoldMessenger.of(context).showInfo(tr('couldNotGetAReply'));
-      }
-    } finally {
-      // Always re-enable input, even when the reply failed.
-      if (mounted) setState(() => _isTyping = false);
+    final replied = await _vm.send(text);
+    if (replied == false && mounted) {
+      ScaffoldMessenger.of(context).showInfo(tr('couldNotGetAReply'));
     }
-    await _scrollToBottom();
   }
 
   Future<void> _clearChat() async {
-    final userId = _userId;
-    if (userId == null) return;
+    if (_vm.uid == null) return;
 
     final confirmed = await showDialog<bool>(
       context: context,
@@ -148,17 +94,12 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
 
     if (confirmed != true) return;
 
-    await _chatbot.clearHistory(userId);
-    _welcomeSent = false;
-    if (!mounted) return;
-    setState(() {});
+    await _vm.clear();
   }
 
   @override
   Widget build(BuildContext context) {
-    final userId = _userId;
-
-    if (userId == null) {
+    if (_vm.uid == null) {
       return Scaffold(
         appBar: AppBar(title: Text(context.t('aiAssistant'))),
         body: Center(child: Text(context.t('signInBookings'))),
@@ -192,28 +133,22 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       body: Column(
         children: [
           Expanded(
-            child: StreamBuilder<List<ChatMessage>>(
-              stream: _messagesStream,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return ErrorView(error: snapshot.error);
-                }
-                if (snapshot.connectionState == ConnectionState.waiting) {
+            child: ListenableBuilder(
+              listenable: _vm,
+              builder: (context, _) {
+                if (_vm.error != null) return ErrorView(error: _vm.error);
+                if (_vm.isLoading) {
                   return const Center(child: CircularProgressIndicator());
                 }
-
-                final messages = snapshot.data ?? [];
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  unawaited(_ensureWelcomeMessage(messages));
-                  unawaited(_scrollToBottom());
-                });
+                final messages = _vm.messages;
+                final isTyping = _vm.isTyping;
 
                 return ListView.builder(
                   controller: _scrollController,
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  itemCount: messages.length + (_isTyping ? 1 : 0),
+                  itemCount: messages.length + (isTyping ? 1 : 0),
                   itemBuilder: (context, index) {
-                    if (_isTyping && index == messages.length) {
+                    if (isTyping && index == messages.length) {
                       return const FadeSlideIn(
                         key: ValueKey('typing'),
                         child: _TypingBubble(),
@@ -238,11 +173,14 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               },
             ),
           ),
-          _ChatInput(
-            controller: _messageController,
-            enabled: !_isTyping,
-            onSend: () => _sendMessage(_messageController.text),
-            onSuggestionTap: _sendMessage,
+          ListenableBuilder(
+            listenable: _vm,
+            builder: (context, _) => _ChatInput(
+              controller: _messageController,
+              enabled: !_vm.isTyping,
+              onSend: () => _sendMessage(_messageController.text),
+              onSuggestionTap: _sendMessage,
+            ),
           ),
         ],
       ),

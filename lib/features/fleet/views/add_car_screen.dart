@@ -1,13 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
-import '../../../core/services/cloudinary_service.dart';
 import '../../../core/utils/image_decode.dart';
 import '../../../core/widgets/app_feedback.dart';
-import '../../../data/car_repository.dart';
-import '../../../data/models/fleet.dart';
+import '../view_models/car_form_view_model.dart';
 import '../widgets/fleet_colors_editor.dart';
 
 class AddCarScreen extends StatefulWidget {
@@ -26,17 +23,11 @@ class _AddCarScreenState extends State<AddCarScreen> {
   final TextEditingController price = TextEditingController();
   final TextEditingController seats = TextEditingController();
 
-  final CloudinaryService cloudinary = CloudinaryService();
-
-  String fuelType = "Petrol";
-  bool _isLoading = false;
-
-  String? imageUrl;
-  String? publicId;
-  List<FleetColor> _colors = const [];
+  final _vm = CarFormViewModel();
 
   @override
   void dispose() {
+    _vm.dispose();
     name.dispose();
     nameAr.dispose();
     brand.dispose();
@@ -57,74 +48,40 @@ class _AddCarScreenState extends State<AddCarScreen> {
     return n == null || n <= 0 ? tr('enterValidSeats') : null;
   }
 
-  /// 🚗 ADD CAR
   Future<void> _addCar() async {
     if (!_formKey.currentState!.validate()) return;
-    final colorProblem = Fleet.validate(_colors);
-    if (colorProblem != null || _colors.isEmpty) {
-      ScaffoldMessenger.of(context)
-          .showInfo(colorProblem ?? tr('addOneColour'));
+    final problem = _vm.problem();
+    if (problem != null) {
+      ScaffoldMessenger.of(context).showInfo(problem);
       return;
     }
-
-    if (imageUrl == null) {
-      ScaffoldMessenger.of(context).showError(tr('pleaseUploadACarImage'));
-      return;
-    }
-
     try {
-      setState(() => _isLoading = true);
-
-      await CarRepository.instance.add({
-        'name': name.text.trim(),
-        if (nameAr.text.trim().isNotEmpty) 'name_ar': nameAr.text.trim(),
-        'brand': brand.text.trim(),
-        'price_per_day': double.parse(price.text.trim()), // validated
-        'seats': int.parse(seats.text.trim()), // validated
-        'fuel_type': fuelType,
-        'colors': [for (final c in _colors) c.toMap()],
-        'image_url': imageUrl,
-        'public_id': publicId,
-        'available': true,
-        'created_at': FieldValue.serverTimestamp(),
-      });
-
+      await _vm.save(
+        name: name.text,
+        nameAr: nameAr.text,
+        brand: brand.text,
+        price: double.parse(price.text.trim()), // validated
+        seats: int.parse(seats.text.trim()), // validated
+      );
       if (!mounted) return;
-
       final messenger = ScaffoldMessenger.of(context);
       Navigator.pop(context);
-
       messenger.showSuccess(tr('carAddedSuccessfully'));
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showError(e);
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) ScaffoldMessenger.of(context).showError(e);
     }
   }
 
-  /// 📷 Upload image to Cloudinary
   Future<void> _uploadImage() async {
-    if (_isLoading) return; // one upload at a time
     try {
-      setState(() => _isLoading = true);
-
-      final imageData = await cloudinary.uploadImage();
-
-      if (imageData != null && mounted) {
-        setState(() {
-          imageUrl = imageData['secure_url'];
-          publicId = imageData['public_id'];
-        });
-
+      if (await _vm.uploadImage() == true && mounted) {
         ScaffoldMessenger.of(context)
             .showSuccess(tr('imageUploadedSuccessfully'));
       }
     } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showError(e, title: tr('uploadFailed'));
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showError(e, title: tr('uploadFailed'));
+      }
     }
   }
 
@@ -136,113 +93,118 @@ class _AddCarScreenState extends State<AddCarScreen> {
         backgroundColor: Colors.black,
         title: Text(tr('addCarTitle')),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: ListView(
-            children: cascadeIn([
-              /// 🖼 IMAGE UPLOAD
-              Semantics(
-                button: true,
-                label: tr('uploadCarImage'),
-                child: GestureDetector(
-                  onTap: _uploadImage,
-                  child: Container(
-                    height: 180,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade800,
-                      borderRadius: BorderRadius.circular(16),
-                      image: imageUrl != null
-                          ? DecorationImage(
-                              image: ResizeImage(
-                                NetworkImage(imageUrl!),
-                                width: screenDecodeWidth(context),
+      body: ListenableBuilder(
+        listenable: _vm,
+        builder: (context, _) => Padding(
+          padding: const EdgeInsets.all(16),
+          child: Form(
+            key: _formKey,
+            child: ListView(
+              children: cascadeIn([
+                /// 🖼 IMAGE UPLOAD
+                Semantics(
+                  button: true,
+                  label: tr('uploadCarImage'),
+                  child: GestureDetector(
+                    onTap: _uploadImage,
+                    child: Container(
+                      height: 180,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade800,
+                        borderRadius: BorderRadius.circular(16),
+                        image: _vm.imageUrl != null
+                            ? DecorationImage(
+                                image: ResizeImage(
+                                  NetworkImage(_vm.imageUrl!),
+                                  width: screenDecodeWidth(context),
+                                ),
+                                fit: BoxFit.cover,
+                              )
+                            : null,
+                      ),
+                      child: _vm.imageUrl == null
+                          ? const Center(
+                              child: Icon(
+                                Icons.add_a_photo,
+                                size: 50,
+                                color: Colors.white70,
                               ),
-                              fit: BoxFit.cover,
                             )
                           : null,
                     ),
-                    child: imageUrl == null
-                        ? const Center(
-                            child: Icon(
-                              Icons.add_a_photo,
-                              size: 50,
-                              color: Colors.white70,
-                            ),
-                          )
-                        : null,
                   ),
                 ),
-              ),
 
-              const SizedBox(height: 20),
+                const SizedBox(height: 20),
 
-              _input(tr('carName'), name),
-              _input(tr('carNameArOptional'), nameAr, required: false),
-              _input(tr('brand'), brand),
-              _input(
-                tr('pricePerDay'),
-                price,
-                type: const TextInputType.numberWithOptions(decimal: true),
-                validator: _validatePrice,
-              ),
-              _input(
-                tr('numberOfSeats'),
-                seats,
-                type: TextInputType.number,
-                validator: _validateSeats,
-              ),
-
-              const SizedBox(height: 10),
-              Text(tr('fuelType'), style: TextStyle(color: Colors.white)),
-              const SizedBox(height: 5),
-
-              DropdownButtonFormField<String>(
-                initialValue: fuelType,
-                dropdownColor: Colors.grey.shade900,
-                items: ["Petrol", "Diesel", "Electric"]
-                    .map(
-                      (e) =>
-                          DropdownMenuItem(value: e, child: Text(fuelLabel(e))),
-                    )
-                    .toList(),
-                onChanged: (val) => setState(() => fuelType = val!),
-                decoration: InputDecoration(
-                  filled: true,
-                  fillColor: Colors.grey.shade800,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(10),
-                  ),
+                _input(tr('carName'), name),
+                _input(tr('carNameArOptional'), nameAr, required: false),
+                _input(tr('brand'), brand),
+                _input(
+                  tr('pricePerDay'),
+                  price,
+                  type: const TextInputType.numberWithOptions(decimal: true),
+                  validator: _validatePrice,
                 ),
-              ),
-
-              const SizedBox(height: 16),
-              FleetColorsEditor(
-                initial: const [],
-                onChanged: (colors) => _colors = colors,
-              ),
-
-              const SizedBox(height: 20),
-
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
-                  padding: const EdgeInsets.all(14),
+                _input(
+                  tr('numberOfSeats'),
+                  seats,
+                  type: TextInputType.number,
+                  validator: _validateSeats,
                 ),
-                onPressed: _isLoading ? null : _addCar,
-                child: _isLoading
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.black,
+
+                const SizedBox(height: 10),
+                Text(tr('fuelType'), style: TextStyle(color: Colors.white)),
+                const SizedBox(height: 5),
+
+                DropdownButtonFormField<String>(
+                  initialValue: _vm.fuelType,
+                  dropdownColor: Colors.grey.shade900,
+                  items: ["Petrol", "Diesel", "Electric"]
+                      .map(
+                        (e) => DropdownMenuItem(
+                          value: e,
+                          child: Text(fuelLabel(e)),
                         ),
                       )
-                    : Text(tr('addCar')),
-              ),
-            ]),
+                      .toList(),
+                  onChanged: (val) => _vm.setFuelType(val!),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: Colors.grey.shade800,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 16),
+                FleetColorsEditor(
+                  initial: const [],
+                  onChanged: (colors) => _vm.colors = colors,
+                ),
+
+                const SizedBox(height: 20),
+
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    padding: const EdgeInsets.all(14),
+                  ),
+                  onPressed: _vm.isBusy ? null : _addCar,
+                  child: _vm.isBusy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.black,
+                          ),
+                        )
+                      : Text(tr('addCar')),
+                ),
+              ]),
+            ),
           ),
         ),
       ),

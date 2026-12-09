@@ -70,9 +70,12 @@ ViewModelBuilder<ManageBookingsViewModel>(
   older documents in one place; screens read `booking.pickupAddress`, not
   `data['pickupLocation']['address']`.
 
-Screens converted so far: admin bookings, admin payments, track trip and
-update trip location. Convert others the same way when you next change
-them.
+Every screen under `lib/features/*/views/` now gets its data through a view
+model; `test/architecture/ui_data_boundary_test.dart` fails if a view imports a
+`data/*_repository.dart` file or touches `Repository.instance`. Forms that share
+a car-and-dates picker (new booking, grant gift) extend `CarDatesFormViewModel`.
+Dashboard chart and section widgets under `widgets/` still read repository
+streams directly; move them behind view models when you next change them.
 
 ## Dependency rules
 
