@@ -74,8 +74,7 @@ Every screen under `lib/features/*/views/` and every widget under
 `widgets/` gets its data through a view model.
 `test/architecture/ui_data_boundary_test.dart` fails if one imports a
 `data/*_repository.dart` file, touches `Repository.instance`, or opens a live
-query (`.snapshots()`, `Service.watch…()`). Three small widgets are listed
-there as not converted yet; take a line out when you convert one.
+query (`.snapshots()`, `Service.watch…()`).
 
 - Forms that share a car-and-dates picker (new booking, grant gift) extend
   `CarDatesFormViewModel`.
