@@ -1,24 +1,10 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
-import '../../../data/booking_repository.dart';
-import '../../bookings/utils/booking_fields.dart';
-import '../../complimentary/services/complimentary_rental_service.dart';
 import '../services/traffic_violation_service.dart';
+import '../view_models/pick_rental_view_model.dart';
 
-/// A rental the admin picked to attach a ticket to.
-class PickedRental {
-  final String sourceType;
-  final String rentalId;
-  final Map<String, dynamic> rentalData;
-
-  const PickedRental({
-    required this.sourceType,
-    required this.rentalId,
-    required this.rentalData,
-  });
-}
+export '../models/picked_rental.dart';
 
 class PickRentalSheet extends StatefulWidget {
   const PickRentalSheet({super.key});
@@ -28,20 +14,23 @@ class PickRentalSheet extends StatefulWidget {
 }
 
 class _PickRentalSheetState extends State<PickRentalSheet> {
-  String sourceType = TrafficViolationService.sourceBooking;
-  String? rentalId;
-  Map<String, dynamic>? rentalData;
+  final _vm = PickRentalViewModel();
 
-  // Re-created only when the rental type changes, not when a rental is picked.
-  late Stream<QuerySnapshot> _rentalsStream = _rentalsFor(sourceType);
-
-  static Stream<QuerySnapshot> _rentalsFor(String sourceType) =>
-      sourceType == TrafficViolationService.sourceGift
-      ? ComplimentaryRentalService.collection.snapshots()
-      : BookingRepository.instance.watchAll();
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) => _sheet(),
+    );
+  }
+
+  Widget _sheet() {
     final bottom = MediaQuery.viewInsetsOf(context).bottom;
     return Padding(
       padding: EdgeInsets.fromLTRB(16, 16, 16, 16 + bottom),
@@ -59,7 +48,7 @@ class _PickRentalSheetState extends State<PickRentalSheet> {
           ),
           const SizedBox(height: 12),
           DropdownButtonFormField<String>(
-            initialValue: sourceType,
+            initialValue: _vm.sourceType,
             dropdownColor: Colors.grey.shade900,
             style: TextStyle(color: Colors.white),
             decoration: InputDecoration(
@@ -77,77 +66,46 @@ class _PickRentalSheetState extends State<PickRentalSheet> {
               ),
             ],
             onChanged: (v) {
-              if (v == null) return;
-              setState(() {
-                sourceType = v;
-                _rentalsStream = _rentalsFor(v);
-                rentalId = null;
-                rentalData = null;
-              });
+              if (v != null) _vm.sourceType = v;
             },
           ),
           const SizedBox(height: 12),
-          StreamBuilder<QuerySnapshot>(
-            stream: _rentalsStream,
-            builder: (context, snapshot) {
-              final docs = List<QueryDocumentSnapshot>.from(
-                snapshot.data?.docs ?? [],
-              );
-              docs.sort(compareCreatedAtDesc);
-              final limited = docs.take(80).toList();
-              if (limited.isEmpty) {
-                return Text(
-                  tr('noRentalsFoundForThis'),
-                  style: TextStyle(color: Colors.white70),
-                );
-              }
-              return DropdownButtonFormField<String>(
-                key: ValueKey(sourceType),
-                initialValue: rentalId,
-                dropdownColor: Colors.grey.shade900,
-                style: const TextStyle(color: Colors.white),
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: tr('customerCar'),
-                  labelStyle: TextStyle(color: Colors.white70),
-                ),
-                items: limited.map((doc) {
-                  final data = doc.data() as Map<String, dynamic>;
-                  final name = sourceType == TrafficViolationService.sourceGift
-                      ? (data['recipientName'] ?? tr('guest')).toString()
-                      : resolveBookingName(data);
-                  final car = resolveBookingCar(data);
-                  return DropdownMenuItem(
+          if (_vm.isLoading)
+            const LinearProgressIndicator(color: Colors.orange)
+          else if (_vm.rentals.isEmpty)
+            Text(
+              tr('noRentalsFoundForThis'),
+              style: TextStyle(color: Colors.white70),
+            )
+          else
+            DropdownButtonFormField<String>(
+              key: ValueKey(_vm.sourceType),
+              initialValue: _vm.selectedId,
+              dropdownColor: Colors.grey.shade900,
+              style: const TextStyle(color: Colors.white),
+              isExpanded: true,
+              decoration: InputDecoration(
+                labelText: tr('customerCar'),
+                labelStyle: TextStyle(color: Colors.white70),
+              ),
+              items: [
+                for (final doc in _vm.rentals)
+                  DropdownMenuItem(
                     value: doc.id,
-                    child: Text('$name · $car'),
-                  );
-                }).toList(),
-                onChanged: (id) {
-                  if (id == null) return;
-                  final doc = limited.firstWhere((d) => d.id == id);
-                  setState(() {
-                    rentalId = id;
-                    rentalData = doc.data() as Map<String, dynamic>;
-                  });
-                },
-              );
-            },
-          ),
+                    child: Text(_vm.labelOf(doc)),
+                  ),
+              ],
+              onChanged: (id) {
+                if (id != null) _vm.select(id);
+              },
+            ),
           const SizedBox(height: 16),
           ElevatedButton(
             style: ElevatedButton.styleFrom(backgroundColor: Colors.orange),
-            onPressed: rentalId == null || rentalData == null
-                ? null
-                : () {
-                    Navigator.pop(
-                      context,
-                      PickedRental(
-                        sourceType: sourceType,
-                        rentalId: rentalId!,
-                        rentalData: rentalData!,
-                      ),
-                    );
-                  },
+            onPressed: switch (_vm.picked) {
+              final picked? => () => Navigator.pop(context, picked),
+              null => null,
+            },
             child: Text(tr('continue'), style: TextStyle(color: Colors.white)),
           ),
         ],

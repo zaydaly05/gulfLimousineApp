@@ -7,9 +7,9 @@ import '../../../core/l10n/locale_service.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/biometric_settings_tile.dart';
 import '../../../core/widgets/check_for_updates.dart';
-import '../../../data/auth_repository.dart';
 import '../../auth/services/auth_navigation.dart';
 import '../services/account_deletion_service.dart';
+import '../view_models/account_security_view_model.dart';
 
 /// Biometric sign-in, password reset, privacy policy, app updates and
 /// account deletion, grouped in one card on the profile screen.
@@ -24,8 +24,20 @@ class AccountSecurityCard extends StatefulWidget {
 }
 
 class _AccountSecurityCardState extends State<AccountSecurityCard> {
+  final _vm = AccountSecurityViewModel();
+
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(listenable: _vm, builder: (context, _) => _card());
+  }
+
+  Widget _card() {
     return Card(
       elevation: 0,
       color: Colors.grey.shade100,
@@ -69,7 +81,7 @@ class _AccountSecurityCardState extends State<AccountSecurityCard> {
             ),
             subtitle: Text(tr('permanentlyRemoveYourProfileAnd')),
             trailing: const Icon(Icons.chevron_right),
-            onTap: _deleting ? null : _confirmDeleteAccount,
+            onTap: _vm.isBusy ? null : _confirmDeleteAccount,
           ),
         ],
       ),
@@ -92,11 +104,9 @@ class _AccountSecurityCardState extends State<AccountSecurityCard> {
     );
   }
 
-  bool _deleting = false;
-
   Future<void> _confirmDeleteAccount() async {
     final passwordController = TextEditingController();
-    final needsPassword = AccountDeletionService.usesPassword;
+    final needsPassword = _vm.needsPassword;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -140,27 +150,20 @@ class _AccountSecurityCardState extends State<AccountSecurityCard> {
     if (confirmed != true || !mounted) return;
 
     final messenger = ScaffoldMessenger.of(context);
-    setState(() => _deleting = true);
     try {
-      await AccountDeletionService.reauthenticate(password: password);
-      await AccountDeletionService.deleteAccount();
+      if (!await _vm.deleteAccount(password)) return;
       messenger.showInfo(tr('yourAccountHasBeenDeleted'));
       if (!mounted) return;
       await AuthNavigation.signOut(context);
     } on AccountDeletionException catch (e) {
       messenger.showError(e);
-    } finally {
-      if (mounted) setState(() => _deleting = false);
     }
   }
 
   Future<void> _sendPasswordReset() async {
-    final email = AuthRepository.instance.currentUser?.email;
-    if (email == null) return;
-
     try {
-      await AuthRepository.instance.sendPasswordReset(email);
-      if (!mounted) return;
+      final email = await _vm.sendPasswordReset();
+      if (email == null || !mounted) return;
       ScaffoldMessenger.of(context)
           .showSuccess(tr('passwordResetEmailSentTo', args: {'email': email}));
     } catch (e) {

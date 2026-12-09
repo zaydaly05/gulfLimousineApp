@@ -1,4 +1,3 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -7,8 +6,8 @@ import '../../../core/l10n/locale_service.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/status_colors.dart';
 import '../../../core/widgets/status_pill.dart';
-import '../../bookings/utils/booking_fields.dart';
 import '../services/traffic_violation_service.dart';
+import '../view_models/rental_violations_view_model.dart';
 
 class TrafficViolationsAdminPanel extends StatefulWidget {
   final String sourceType;
@@ -49,33 +48,36 @@ class _TrafficViolationsAdminPanelState
     extends State<TrafficViolationsAdminPanel> {
   // One listener per panel, kept across rebuilds of the list it sits in;
   // re-created only if the panel is reused for another rental.
-  late Stream<QuerySnapshot<Map<String, dynamic>>> _stream =
-      TrafficViolationService.watchForRental(widget.rentalId);
+  late RentalViolationsViewModel _vm = _viewModelFor(widget);
+
+  static RentalViolationsViewModel _viewModelFor(
+    TrafficViolationsAdminPanel w,
+  ) =>
+      RentalViolationsViewModel(sourceType: w.sourceType, rentalId: w.rentalId);
 
   @override
   void didUpdateWidget(TrafficViolationsAdminPanel oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.rentalId != widget.rentalId) {
-      _stream = TrafficViolationService.watchForRental(widget.rentalId);
+    if (oldWidget.rentalId != widget.rentalId ||
+        oldWidget.sourceType != widget.sourceType) {
+      _vm.dispose();
+      _vm = _viewModelFor(widget);
     }
   }
 
   @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: _stream,
-      builder: (context, snapshot) {
-        final docs =
-            List<QueryDocumentSnapshot<Map<String, dynamic>>>.from(
-                  snapshot.data?.docs ?? [],
-                )
-                .where(
-                  (doc) =>
-                      (doc.data()['sourceType'] ?? '') == widget.sourceType,
-                )
-                .toList();
-        docs.sort(compareCreatedAtDesc);
-        final pending = TrafficViolationService.pendingTotal(docs);
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) {
+        final docs = _vm.tickets;
+        final pending = _vm.pendingTotal;
 
         return Container(
           width: double.infinity,
@@ -171,11 +173,7 @@ class _TrafficViolationsAdminPanelState
                                 color: Colors.green,
                                 size: 20,
                               ),
-                              onPressed: () =>
-                                  TrafficViolationService.setStatus(
-                                    doc.id,
-                                    'paid',
-                                  ),
+                              onPressed: () => _vm.markPaid(doc.id),
                             ),
                         ],
                       ),
@@ -214,10 +212,11 @@ class _AddTrafficViolationDialogState
   final ticket = TextEditingController();
   final description = TextEditingController();
   final location = TextEditingController();
-  DateTime violationDate = DateTime.now();
-  String status = 'pending';
-  String violationType = 'speeding';
-  bool _saving = false;
+  late final _vm = AddViolationViewModel(
+    sourceType: widget.sourceType,
+    rentalId: widget.rentalId,
+    rental: widget.rentalData,
+  );
 
   @override
   void dispose() {
@@ -225,39 +224,38 @@ class _AddTrafficViolationDialogState
     ticket.dispose();
     description.dispose();
     location.dispose();
+    _vm.dispose();
     super.dispose();
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    setState(() => _saving = true);
     try {
-      await TrafficViolationService.add(
-        sourceType: widget.sourceType,
-        rentalId: widget.rentalId,
-        rental: widget.rentalData,
-        amount: double.parse(amount.text.trim()),
-        violationDate: violationDate,
-        status: status,
+      final saved = await _vm.save(
+        amount: amount.text,
         ticketNumber: ticket.text,
-        violationType: violationType,
         description: description.text,
         location: location.text,
       );
-      if (!mounted) return;
+      if (!saved || !mounted) return;
       final messenger = ScaffoldMessenger.maybeOf(context);
       Navigator.pop(context);
       messenger?.showSuccess(tr('trafficViolationSavedAdminOnly'));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showError(e);
-    } finally {
-      if (mounted) setState(() => _saving = false);
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) => _dialog(),
+    );
+  }
+
+  Widget _dialog() {
     return AlertDialog(
       backgroundColor: Colors.grey.shade900,
       title: Text(
@@ -280,11 +278,7 @@ class _AddTrafficViolationDialogState
                   labelText: tr('amountEgp2'),
                   labelStyle: TextStyle(color: Colors.white70),
                 ),
-                validator: (v) {
-                  final n = double.tryParse(v?.trim() ?? '');
-                  if (n == null || n <= 0) return tr('enterValidAmount');
-                  return null;
-                },
+                validator: _vm.amountProblem,
               ),
               TextFormField(
                 controller: ticket,
@@ -295,7 +289,7 @@ class _AddTrafficViolationDialogState
                 ),
               ),
               DropdownButtonFormField<String>(
-                initialValue: violationType,
+                initialValue: _vm.violationType,
                 dropdownColor: Colors.grey.shade900,
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
@@ -309,7 +303,7 @@ class _AddTrafficViolationDialogState
                       child: Text(violationTypeLabel(t)),
                     ),
                 ],
-                onChanged: (v) => setState(() => violationType = v ?? 'other'),
+                onChanged: (v) => _vm.violationType = v ?? 'other',
               ),
               TextFormField(
                 controller: description,
@@ -329,7 +323,7 @@ class _AddTrafficViolationDialogState
               ),
               SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                initialValue: status,
+                initialValue: _vm.status,
                 dropdownColor: Colors.grey.shade900,
                 style: TextStyle(color: Colors.white),
                 decoration: InputDecoration(
@@ -345,7 +339,7 @@ class _AddTrafficViolationDialogState
                   DropdownMenuItem(value: 'waived', child: Text(tr('waived'))),
                 ],
                 onChanged: (v) {
-                  if (v != null) setState(() => status = v);
+                  if (v != null) _vm.status = v;
                 },
               ),
               TextButton(
@@ -354,14 +348,12 @@ class _AddTrafficViolationDialogState
                     context: context,
                     firstDate: DateTime(2020),
                     lastDate: DateTime.now().add(const Duration(days: 1)),
-                    initialDate: violationDate,
+                    initialDate: _vm.violationDate,
                   );
-                  if (picked != null) {
-                    setState(() => violationDate = picked);
-                  }
+                  if (picked != null) _vm.setDate(picked);
                 },
                 child: Text(
-                  '${tr('date')}: ${DateFormat('dd MMM yyyy').format(violationDate)}',
+                  '${tr('date')}: ${DateFormat('dd MMM yyyy').format(_vm.violationDate)}',
                 ),
               ),
             ],
@@ -374,8 +366,8 @@ class _AddTrafficViolationDialogState
           child: Text(tr('cancel')),
         ),
         TextButton(
-          onPressed: _saving ? null : _save,
-          child: _saving
+          onPressed: _vm.isBusy ? null : _save,
+          child: _vm.isBusy
               ? const SizedBox(
                   width: 16,
                   height: 16,
