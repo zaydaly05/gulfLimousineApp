@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/locale_service.dart';
 import '../../../traffic_violations/services/traffic_violation_service.dart';
+import '../../../traffic_violations/view_models/traffic_violations_view_model.dart';
 import '../../../traffic_violations/views/traffic_violations_screen.dart';
 import 'dashboard_summary_panel.dart';
 
@@ -16,18 +17,21 @@ class TrafficViolationsSummarySection extends StatefulWidget {
 
 class _TrafficViolationsSummarySectionState
     extends State<TrafficViolationsSummarySection> {
-  late final _violations = TrafficViolationService.watchAll();
+  final _vm = TrafficViolationsViewModel();
+
+  @override
+  void dispose() {
+    _vm.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder(
-      stream: _violations,
-      builder: (context, snapshot) {
-        final docs = snapshot.data?.docs ?? [];
-        final pending = docs
-            .where((doc) => TrafficViolationService.isPending(doc.data()))
-            .toList();
-        final pendingAmount = TrafficViolationService.pendingTotal(docs);
+    return ListenableBuilder(
+      listenable: _vm,
+      builder: (context, _) {
+        final pending = _vm.pending;
+        final pendingAmount = _vm.pendingTotal;
         return DashboardSummaryPanel(
           icon: Icons.gavel,
           title: context.t('trafficViolations'),

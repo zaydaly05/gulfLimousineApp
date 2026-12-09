@@ -70,12 +70,22 @@ ViewModelBuilder<ManageBookingsViewModel>(
   older documents in one place; screens read `booking.pickupAddress`, not
   `data['pickupLocation']['address']`.
 
-Every screen under `lib/features/*/views/` now gets its data through a view
-model; `test/architecture/ui_data_boundary_test.dart` fails if a view imports a
-`data/*_repository.dart` file or touches `Repository.instance`. Forms that share
-a car-and-dates picker (new booking, grant gift) extend `CarDatesFormViewModel`.
-Dashboard chart and section widgets under `widgets/` still read repository
-streams directly; move them behind view models when you next change them.
+Every screen under `lib/features/*/views/` and every widget under
+`widgets/` gets its data through a view model.
+`test/architecture/ui_data_boundary_test.dart` fails if one imports a
+`data/*_repository.dart` file, touches `Repository.instance`, or opens a live
+query (`.snapshots()`, `Service.watch…()`). Three small widgets are listed
+there as not converted yet; take a line out when you convert one.
+
+- Forms that share a car-and-dates picker (new booking, grant gift) extend
+  `CarDatesFormViewModel`.
+- A view model that follows several live queries mixes in `Subscriptions`
+  (`lib/core/mvvm/subscriptions.dart`) and works its figures out once per
+  change, not on every rebuild.
+- The admin dashboard's stat grid, charts and recent bookings share one
+  `AdminDashboardViewModel` (one listener per collection). The customer home
+  uses `CustomerDashboardViewModel`, with one listener for the customer's
+  bookings. Charts take plain data (null while loading) and hold no streams.
 
 ## Dependency rules
 

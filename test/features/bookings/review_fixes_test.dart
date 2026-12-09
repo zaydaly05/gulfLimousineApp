@@ -12,7 +12,6 @@ import 'package:gulflimousine_travel/core/theme/app_theme.dart';
 import 'package:gulflimousine_travel/features/auth/views/intro_screen.dart';
 import 'package:gulflimousine_travel/features/bookings/views/booking_page.dart';
 import 'package:gulflimousine_travel/features/fleet/widgets/car_card.dart';
-import 'package:gulflimousine_travel/features/home/widgets/user_stat_card.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Widget _app(Widget home, {bool reduce = false}) => MaterialApp(
@@ -213,24 +212,6 @@ void main() {
       await tester.pumpAndSettle();
     },
   );
-
-  test('a stat whose stream failed shows 0, not a dash', () {
-    expect(
-      statCount<int>(
-        AsyncSnapshot.withError(ConnectionState.active, 'denied'),
-        (n) => n,
-      ),
-      0,
-    );
-    expect(statCount<int>(const AsyncSnapshot.waiting(), (n) => n), isNull);
-    expect(
-      statCount<int>(
-        const AsyncSnapshot.withData(ConnectionState.active, 7),
-        (n) => n,
-      ),
-      7,
-    );
-  });
 
   testWidgets('picking a date gives a selection haptic', (tester) async {
     final haptics = _recordHaptics(tester);
