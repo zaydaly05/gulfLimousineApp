@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { checkoutUrl, hmacString, verifyTransactionHmac } from '../lib/paymob.js';
+import { checkoutUrl, createIntention, hmacString, verifyTransactionHmac } from '../lib/paymob.js';
 
 // Paymob's documented worked example for the transaction callback.
 const sample = {
@@ -59,4 +59,20 @@ test('checkout URL uses the public key and client secret', () => {
     checkoutUrl('pk_test_1', 'csk_test_2'),
     'https://accept.paymob.com/unifiedcheckout/?publicKey=pk_test_1&clientSecret=csk_test_2',
   );
+});
+
+test('starting a payment sends the exact amount and has a time limit', async (t) => {
+  let sent;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    sent = init;
+    return { ok: true, status: 201, json: async () => ({ id: 'i1', client_secret: 'c1' }) };
+  });
+  const result = await createIntention({
+    secretKey: 'not-a-real-key', amountCents: 135000, integrationIds: [1], specialReference: 'r',
+    customer: { firstName: 'A', lastName: 'B', email: 'a@example.com', phone: '1' },
+    itemName: 'Car rental', notificationUrl: 'https://example.com/n', redirectionUrl: 'https://example.com/r',
+  });
+  assert.deepEqual(result, { id: 'i1', clientSecret: 'c1' });
+  assert.equal(JSON.parse(sent.body).amount, 135000);
+  assert.ok(sent.signal instanceof AbortSignal);
 });

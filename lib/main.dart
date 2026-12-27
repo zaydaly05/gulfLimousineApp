@@ -86,6 +86,8 @@ class GulfLimousineApp extends StatelessWidget {
     return Consumer<LocaleService>(
       builder: (context, language, _) {
         return MaterialApp(
+          // Shown in the browser tab and the phone's recent apps.
+          onGenerateTitle: (_) => tr('appName'),
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           locale: language.locale,

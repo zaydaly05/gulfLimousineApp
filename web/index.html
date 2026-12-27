@@ -1,23 +1,10 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
+  <!-- Filled in by `flutter build web` (see --base-href). -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
-  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="description" content="Gulf Limousine Travel - Premium Chauffeur and Travel Services in Cairo, Egypt.">
   <meta name="google-signin-client_id" content="671779610901-3ifha330389vg8bg9rdmjjtnalvrnjjg.apps.googleusercontent.com">
 
@@ -32,16 +19,70 @@
 
   <title>Gulf Limousine Travel</title>
   <link rel="manifest" href="manifest.json">
+
+  <!-- Opened early, so the first screen waits less. -->
+  <link rel="preload" href="main.dart.js" as="script">
+  <link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+
+  <style>
+    /* Shown while the app downloads, in place of a blank white page. */
+    body { margin: 0; background: #000; }
+    #loading {
+      position: fixed; inset: 0; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 28px; padding: 24px;
+      color: #fff; font: 16px/1.5 system-ui, sans-serif; text-align: center;
+    }
+    #loading img { width: 128px; height: 128px; }
+    #loading .bar {
+      width: 160px; height: 3px; border-radius: 2px; overflow: hidden;
+      background: #333;
+    }
+    #loading .bar::after {
+      content: ''; display: block; width: 40%; height: 100%;
+      background: #FF8C00; animation: slide 1.2s ease-in-out infinite;
+    }
+    #loading button {
+      padding: 12px 24px; border: 0; border-radius: 14px;
+      background: #FF8C00; color: #000; font: inherit; cursor: pointer;
+    }
+    #loading [hidden] { display: none; }
+    @keyframes slide {
+      from { transform: translateX(-100%); } to { transform: translateX(250%); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #loading .bar::after { width: 100%; animation: none; }
+    }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
-
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
+  <div id="loading" role="status" aria-label="Loading Gulf Limousine Travel">
+    <img src="icons/Icon-192.png" alt="">
+    <div class="bar" id="loading-bar"></div>
+    <div id="loading-failed" hidden>
+      <p>The app could not load. Check your connection and try again.</p>
+      <p lang="ar" dir="rtl">تعذّر تحميل التطبيق. تحقّق من اتصالك وحاول مرة أخرى.</p>
+      <button type="button" onclick="location.reload()">Try again · إعادة المحاولة</button>
+    </div>
+    <noscript>This app needs JavaScript. Please turn it on and reload.</noscript>
+  </div>
+  <script>
+    function loadingFailed() {
+      if (!document.getElementById('loading')) return;
+      document.getElementById('loading-bar').hidden = true;
+      document.getElementById('loading-failed').hidden = false;
+    }
+    window.addEventListener('flutter-first-frame', function () {
+      var loading = document.getElementById('loading');
+      if (loading) loading.remove();
+    });
+    // Script files that fail to download report here, not on window.onerror.
+    window.addEventListener('error', function (event) {
+      if (event.target && event.target.tagName === 'SCRIPT') loadingFailed();
+    }, true);
+    // Still nothing after a minute: offer a way out.
+    setTimeout(loadingFailed, 60000);
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

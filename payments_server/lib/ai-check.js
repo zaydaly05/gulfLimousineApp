@@ -26,7 +26,7 @@ export async function checkGeminiKey(key, model, fetchImpl = fetch) {
   try {
     const r = await fetchImpl(
       `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}`,
-      { headers: { 'x-goog-api-key': key } },
+      { headers: { 'x-goog-api-key': key }, signal: AbortSignal.timeout(8_000) },
     );
     return r.ok ? 'accepted' : `rejected (HTTP ${r.status})`;
   } catch {
