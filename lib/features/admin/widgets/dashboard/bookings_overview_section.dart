@@ -52,7 +52,7 @@ class BookingsOverviewSection extends StatelessWidget {
                 ),
                 DashboardCard(
                   title: context.t('revenuePaid'),
-                  value: egp(vm.revenuePaid ?? 0),
+                  amount: vm.revenuePaid ?? 0,
                   icon: Icons.attach_money,
                 ),
                 DashboardCard(
@@ -62,7 +62,7 @@ class BookingsOverviewSection extends StatelessWidget {
                 ),
                 DashboardCard(
                   title: context.t('extraKmCollected'),
-                  value: egp(extraKm.paidAmount),
+                  amount: extraKm.paidAmount,
                   icon: Icons.add_road,
                 ),
               ],

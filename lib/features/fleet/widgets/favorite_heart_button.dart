@@ -5,7 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../core/motion/motion.dart';
 
 /// The favourite toggle: a heart that pulses softly (1.0 → 1.15 → 1.0)
-/// and gives a light haptic tick when tapped. Under reduce motion the
+/// and gives a light haptic tick when tapped; adding a favourite also
+/// sends out a small burst of sparks. Under reduce motion the
 /// icon still swaps but nothing scales.
 class FavoriteHeartButton extends StatefulWidget {
   final bool isFavorite;
@@ -24,7 +25,7 @@ class FavoriteHeartButton extends StatefulWidget {
 }
 
 class _FavoriteHeartButtonState extends State<FavoriteHeartButton>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: MotionTokens.medium,
@@ -51,13 +52,22 @@ class _FavoriteHeartButtonState extends State<FavoriteHeartButton>
   @override
   void dispose() {
     _controller.dispose();
+    _burst.dispose();
     super.dispose();
   }
+
+  late final AnimationController _burst = AnimationController(
+    vsync: this,
+    duration: MotionTokens.signature,
+  );
+
+  static const _sparks = [Colors.red, Color(0xFFFF8C00), Color(0xFFFF8A80)];
 
   void _handlePressed() {
     unawaited(Haptics.selection());
     if (!reduceMotion(context)) {
       unawaited(_controller.forward(from: 0));
+      if (!widget.isFavorite) unawaited(_burst.forward(from: 0));
     }
     widget.onPressed();
   }
@@ -69,16 +79,23 @@ class _FavoriteHeartButtonState extends State<FavoriteHeartButton>
       duration: switchDuration,
       child: Icon(icon, key: ValueKey(icon), color: Colors.red),
     );
-    return ScaleTransition(
-      scale: _scale,
-      child: IconButton(
-        tooltip: widget.tooltip,
-        // Exposes the on/off state to screen readers; the filled vs
-        // outlined heart is the visual channel.
-        isSelected: widget.isFavorite,
-        selectedIcon: heart(Icons.favorite),
-        icon: heart(Icons.favorite_border),
-        onPressed: _handlePressed,
+    return AnimatedBuilder(
+      animation: _burst,
+      builder: (context, child) => CustomPaint(
+        foregroundPainter: BurstPainter(t: _burst.value, colors: _sparks),
+        child: child,
+      ),
+      child: ScaleTransition(
+        scale: _scale,
+        child: IconButton(
+          tooltip: widget.tooltip,
+          // Exposes the on/off state to screen readers; the filled vs
+          // outlined heart is the visual channel.
+          isSelected: widget.isFavorite,
+          selectedIcon: heart(Icons.favorite),
+          icon: heart(Icons.favorite_border),
+          onPressed: _handlePressed,
+        ),
       ),
     );
   }

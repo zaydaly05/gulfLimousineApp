@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../errors/friendly_error.dart';
 import '../l10n/locale_service.dart';
+import '../motion/motion.dart';
 
 /// One look for every message the app shows at the bottom of the screen:
 /// an icon, the text, and a colour that says what happened.
@@ -31,7 +32,10 @@ extension AppFeedback on ScaffoldMessengerState {
         duration: Duration(seconds: message.length > 80 ? 6 : 4),
         content: Row(
           children: [
-            Icon(icon, color: Colors.white),
+            IconPop(
+              delay: MotionTokens.short,
+              child: Icon(icon, color: Colors.white),
+            ),
             const SizedBox(width: 12),
             Expanded(
               child: Column(

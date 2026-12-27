@@ -33,6 +33,9 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
+  /// Rejected attempts so far; each one shakes the fields.
+  int _rejections = 0;
+
   final _vm = LoginViewModel(initialLabel: tr('fingerprint'));
 
   @override
@@ -141,6 +144,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// [error] is a message or any error (shown as a clear message).
   void _showError(Object error, {String? title}) {
     if (!mounted) return;
+    setState(() => _rejections++);
     showError(context, error, title: title);
   }
 
@@ -191,15 +195,20 @@ class _LoginScreenState extends State<LoginScreen> {
                       1,
                       Column(
                         children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(20),
-                            child: Image.asset(
-                              'assets/icon/app_icon.png',
-                              width: 84,
-                              height: 84,
-                              fit: BoxFit.cover,
-                              cacheWidth: 252,
-                              excludeFromSemantics: true,
+                          PulseHalo(
+                            color: Colors.orange,
+                            radius: 20,
+                            pulses: 2,
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(20),
+                              child: Image.asset(
+                                'assets/icon/app_icon.png',
+                                width: 84,
+                                height: 84,
+                                fit: BoxFit.cover,
+                                cacheWidth: 252,
+                                excludeFromSemantics: true,
+                              ),
                             ),
                           ),
                           const SizedBox(height: 14),
@@ -243,14 +252,17 @@ class _LoginScreenState extends State<LoginScreen> {
                     _enter(
                       'email',
                       3,
-                      TextField(
-                        controller: _emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        textDirection: TextDirection.ltr,
-                        autofillHints: const [AutofillHints.email],
-                        decoration: loginFieldDecoration(
-                          context.t('email'),
-                          Icons.email,
+                      ShakeOnError(
+                        trigger: _rejections,
+                        child: TextField(
+                          controller: _emailController,
+                          keyboardType: TextInputType.emailAddress,
+                          textDirection: TextDirection.ltr,
+                          autofillHints: const [AutofillHints.email],
+                          decoration: loginFieldDecoration(
+                            context.t('email'),
+                            Icons.email,
+                          ),
                         ),
                       ),
                     ),
@@ -260,32 +272,35 @@ class _LoginScreenState extends State<LoginScreen> {
                     _enter(
                       'password',
                       3,
-                      TextField(
-                        controller: _passwordController,
-                        obscureText: true,
-                        autofillHints: const [AutofillHints.password],
-                        onSubmitted: (_) {
-                          if (!_vm.isBusy) unawaited(_login());
-                        },
-                        decoration: loginFieldDecoration(
-                          context.t('password'),
-                          Icons.lock,
-                          suffixIcon: _vm.biometricsAvailable
-                              ? IconButton(
-                                  icon: const Icon(
-                                    Icons.fingerprint,
-                                    color: Colors.orange,
-                                    size: 26,
-                                  ),
-                                  tooltip: context.t(
-                                    'loginWithBiometrics',
-                                    args: {'method': _vm.biometricLabel},
-                                  ),
-                                  onPressed: _vm.isBusy
-                                      ? null
-                                      : _loginWithBiometrics,
-                                )
-                              : null,
+                      ShakeOnError(
+                        trigger: _rejections,
+                        child: TextField(
+                          controller: _passwordController,
+                          obscureText: true,
+                          autofillHints: const [AutofillHints.password],
+                          onSubmitted: (_) {
+                            if (!_vm.isBusy) unawaited(_login());
+                          },
+                          decoration: loginFieldDecoration(
+                            context.t('password'),
+                            Icons.lock,
+                            suffixIcon: _vm.biometricsAvailable
+                                ? IconButton(
+                                    icon: const Icon(
+                                      Icons.fingerprint,
+                                      color: Colors.orange,
+                                      size: 26,
+                                    ),
+                                    tooltip: context.t(
+                                      'loginWithBiometrics',
+                                      args: {'method': _vm.biometricLabel},
+                                    ),
+                                    onPressed: _vm.isBusy
+                                        ? null
+                                        : _loginWithBiometrics,
+                                  )
+                                : null,
+                          ),
                         ),
                       ),
                     ),

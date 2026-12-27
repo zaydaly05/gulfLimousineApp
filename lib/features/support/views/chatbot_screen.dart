@@ -163,6 +163,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                     if (isTyping && index == messages.length) {
                       return const FadeSlideIn(
                         key: ValueKey('typing'),
+                        from: EnterFrom.start,
                         child: _TypingBubble(),
                       );
                     }
@@ -181,6 +182,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                     return FadeSlideIn(
                       key: ValueKey('message-$index'),
                       duration: MotionTokens.medium,
+                      // Each side's messages come from that side.
+                      from: messages[index].isUser
+                          ? EnterFrom.end
+                          : EnterFrom.start,
                       child: bubble,
                     );
                   },
@@ -304,21 +309,23 @@ class _MessageBubble extends StatelessWidget {
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: message.suggestions
-                    .map(
-                      (suggestion) => ActionChip(
-                        label: Text(suggestion),
-                        onPressed: () => onSuggestionTap(suggestion),
-                        backgroundColor: AppTheme.accent.withValues(
-                          alpha: 0.12,
+                children: cascadeIn(
+                  message.suggestions
+                      .map(
+                        (suggestion) => ActionChip(
+                          label: Text(suggestion),
+                          onPressed: () => onSuggestionTap(suggestion),
+                          backgroundColor: AppTheme.accent.withValues(
+                            alpha: 0.12,
+                          ),
+                          labelStyle: const TextStyle(
+                            color: AppTheme.accent,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                        labelStyle: const TextStyle(
-                          color: AppTheme.accent,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    )
-                    .toList(),
+                      )
+                      .toList(),
+                ),
               ),
             ),
         ],

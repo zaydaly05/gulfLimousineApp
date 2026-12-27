@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/locale_service.dart';
+import '../../../../core/motion/motion.dart';
 import '../../../../core/utils/navigation.dart';
 import '../../../../core/utils/safe_insets.dart';
 import '../../../../core/widgets/biometric_settings_tile.dart';
@@ -35,61 +36,63 @@ class AdminDrawer extends StatelessWidget {
           const LanguagePicker(dark: true),
           const Divider(color: Colors.white24),
           const BiometricSettingsTile(dark: true),
-          _DrawerLink(
-            Icons.directions_car,
-            context.t('manageCars'),
-            const ManageCarsScreen(),
-          ),
-          _DrawerLink(
-            Icons.people,
-            context.t('users'),
-            const ManageUsersScreen(),
-          ),
-          _DrawerLink(
-            Icons.calendar_today,
-            context.t('bookings'),
-            const ManageBookingsScreen(),
-          ),
-          _DrawerLink(
-            Icons.card_giftcard,
-            context.t('complimentary'),
-            const ComplimentaryRentalsScreen(),
-          ),
-          _DrawerLink(
-            Icons.badge,
-            context.t('chauffeurs'),
-            const ManageChauffeursScreen(),
-          ),
-          _DrawerLink(
-            Icons.star,
-            context.t('reviews'),
-            const ManageReviewsScreen(),
-          ),
-          _DrawerLink(
-            Icons.gavel,
-            context.t('trafficViolations'),
-            const TrafficViolationsScreen(),
-          ),
-          _DrawerLink(
-            Icons.security,
-            tr('securityGps'),
-            const AdminSecurityHub(),
-          ),
-          _DrawerLink(
-            Icons.attach_money,
-            context.t('payments'),
-            const ViewPaymentsScreen(),
-          ),
-          _DrawerLink(
-            Icons.toggle_on,
-            tr('paymentMethods'),
-            const PaymentSettingsScreen(),
-          ),
-          _DrawerLink(
-            Icons.smart_toy,
-            context.t('askAi'),
-            const ChatbotScreen(userName: 'Admin', adminMode: true),
-          ),
+          ...cascadeIn(from: EnterFrom.start, [
+            _DrawerLink(
+              Icons.directions_car,
+              context.t('manageCars'),
+              const ManageCarsScreen(),
+            ),
+            _DrawerLink(
+              Icons.people,
+              context.t('users'),
+              const ManageUsersScreen(),
+            ),
+            _DrawerLink(
+              Icons.calendar_today,
+              context.t('bookings'),
+              const ManageBookingsScreen(),
+            ),
+            _DrawerLink(
+              Icons.card_giftcard,
+              context.t('complimentary'),
+              const ComplimentaryRentalsScreen(),
+            ),
+            _DrawerLink(
+              Icons.badge,
+              context.t('chauffeurs'),
+              const ManageChauffeursScreen(),
+            ),
+            _DrawerLink(
+              Icons.star,
+              context.t('reviews'),
+              const ManageReviewsScreen(),
+            ),
+            _DrawerLink(
+              Icons.gavel,
+              context.t('trafficViolations'),
+              const TrafficViolationsScreen(),
+            ),
+            _DrawerLink(
+              Icons.security,
+              tr('securityGps'),
+              const AdminSecurityHub(),
+            ),
+            _DrawerLink(
+              Icons.attach_money,
+              context.t('payments'),
+              const ViewPaymentsScreen(),
+            ),
+            _DrawerLink(
+              Icons.toggle_on,
+              tr('paymentMethods'),
+              const PaymentSettingsScreen(),
+            ),
+            _DrawerLink(
+              Icons.smart_toy,
+              context.t('askAi'),
+              const ChatbotScreen(userName: 'Admin', adminMode: true),
+            ),
+          ]),
           const Divider(color: Colors.white54),
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),

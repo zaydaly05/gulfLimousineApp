@@ -168,11 +168,16 @@ setting.
 | A form or detail screen | `EntranceCascade(children: …)`, or `children: cascadeIn([...])` in a ListView |
 | A tappable card | `Pressable(onTap: …)`, or `Pressable(scalesChildTaps: true)` around an InkWell/ListTile |
 | Swapping one state for another | `MotionSwitcher(childKey: …, child: …)` |
-| A number that matters | `CountUpText(value: n)` |
+| A number that matters | `CountUpText(value: n)`; money that changes: `RollingAmount` |
+| A chart | `ChartReveal(style: …)` around it; draws in when scrolled to |
+| A photo in a list / on a page | `Parallax` / `PhotoSettle` |
+| Drawing the eye once | `PulseHalo`, `IconPop`; a rejected form: `ShakeOnError` |
+| Brand moments | `LimousineDrive` (home, intro), `Confetti` (confirmed payment) |
 | Toggles, chips, selections | `Haptics.selection()`; confirmed payments `Haptics.success()` |
 
 Style: smooth and calm. Nothing bouncy, nothing over ~450 ms on routine
-screens, never block input while animating.
+screens, never block input while animating. Decorative scenes may run longer
+(`MotionTokens.scene`), but play once (`OneShot`) and never loop.
 
 ## Adding a feature
 

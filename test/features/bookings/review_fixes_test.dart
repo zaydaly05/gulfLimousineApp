@@ -94,13 +94,21 @@ void main() {
   });
 
   testWidgets(
-    'items first built after the opening cascade appear in final state',
+    'items first built after the opening cascade glide in once, undelayed',
     (tester) async {
       await tester.pumpWidget(_list(['a', 'b']));
       await tester.pumpAndSettle();
       await tester.pump(const Duration(seconds: 2));
       // Like a card scrolled into view later.
       await tester.pumpWidget(_list(['a', 'b', 'z']));
+      expect(_opacity(tester, 'b'), 1.0, reason: 'already shown');
+      await tester.pump(const Duration(milliseconds: 60));
+      expect(_opacity(tester, 'z'), inExclusiveRange(0, 1));
+      await tester.pump(MotionTokens.medium);
+      expect(_opacity(tester, 'z'), 1.0);
+      // Shown before: a rebuild at another place doesn't replay it.
+      await tester.pumpWidget(_list(['z']));
+      await tester.pump();
       expect(_opacity(tester, 'z'), 1.0);
     },
   );

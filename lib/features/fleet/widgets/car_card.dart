@@ -38,7 +38,13 @@ class CarCard extends StatelessWidget {
       children: [
         Stack(
           children: [
-            CarPhoto(imageUrl: car['imageUrl']?.toString()),
+            Parallax(
+              height: 180,
+              child: CarPhoto(
+                imageUrl: car['imageUrl']?.toString(),
+                height: 180 * Parallax.overscan,
+              ),
+            ),
             PositionedDirectional(
               top: 8,
               end: 8,
@@ -166,40 +172,42 @@ class RentableCarCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduce = reduceMotion(context);
-    return OpenContainer<void>(
-      tappable: false,
-      // The package has one duration for opening and closing: 400 ms keeps
-      // the close within the routine-navigation ceiling.
-      transitionDuration: reduce ? MotionTokens.short : containerDuration,
-      transitionType: reduce
-          ? ContainerTransitionType.fadeThrough
-          : ContainerTransitionType.fade,
-      closedElevation: 4,
-      closedShape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
+    return HoverLift(
+      child: OpenContainer<void>(
+        tappable: false,
+        // The package has one duration for opening and closing: 400 ms keeps
+        // the close within the routine-navigation ceiling.
+        transitionDuration: reduce ? MotionTokens.short : containerDuration,
+        transitionType: reduce
+            ? ContainerTransitionType.fadeThrough
+            : ContainerTransitionType.fade,
+        closedElevation: 4,
+        closedShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+        ),
+        closedColor: Colors.white,
+        openColor: AppTheme.background,
+        closedBuilder: (context, openContainer) => CarCard(
+          car: car,
+          isFavorite: isFavorite,
+          onToggleFavorite: onToggleFavorite,
+          // A second tap can't open twice: pushing the page cancels the
+          // pointers still on the card.
+          onRent: () {
+            unawaited(Haptics.selection());
+            if (reduceMotion(context)) {
+              // The container zoom is motion; reduced motion gets a fade.
+              unawaited(
+                Navigator.of(context)
+                    .push(fadeThroughRoute<void>((_) => BookingPage(car: car))),
+              );
+            } else {
+              openContainer();
+            }
+          },
+        ),
+        openBuilder: (context, _) => BookingPage(car: car),
       ),
-      closedColor: Colors.white,
-      openColor: AppTheme.background,
-      closedBuilder: (context, openContainer) => CarCard(
-        car: car,
-        isFavorite: isFavorite,
-        onToggleFavorite: onToggleFavorite,
-        // A second tap can't open twice: pushing the page cancels the
-        // pointers still on the card.
-        onRent: () {
-          unawaited(Haptics.selection());
-          if (reduceMotion(context)) {
-            // The container zoom is motion; reduced motion gets a fade.
-            unawaited(
-              Navigator.of(context)
-                  .push(fadeThroughRoute<void>((_) => BookingPage(car: car))),
-            );
-          } else {
-            openContainer();
-          }
-        },
-      ),
-      openBuilder: (context, _) => BookingPage(car: car),
     );
   }
 }

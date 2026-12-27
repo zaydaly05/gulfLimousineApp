@@ -7,11 +7,15 @@ library;
 import 'package:flutter/widgets.dart';
 
 export 'count_up_text.dart';
+export 'effects.dart';
 export 'entrance_cascade.dart';
 export 'fade_slide_in.dart';
+export 'glow.dart';
 export 'haptics.dart';
+export 'limousine_drive.dart';
 export 'list_cascade.dart';
 export 'motion_switcher.dart';
+export 'parallax.dart';
 export 'pressable.dart';
 export 'shimmer_box.dart';
 
@@ -22,6 +26,10 @@ abstract final class MotionTokens {
 
   /// Signature moments only (intro reveal, payment success).
   static const Duration signature = Duration(milliseconds: 700);
+
+  /// One-time decorative scenes (the limousine, confetti, a photo
+  /// settling). They never delay content or block a tap.
+  static const Duration scene = Duration(milliseconds: 2400);
 
   static const Curve enter = Curves.easeOutCubic;
   static const Curve transition = Curves.easeInOutCubic;
@@ -34,7 +42,10 @@ abstract final class MotionTokens {
   static const int staggerMaxItems = 8;
 
   /// How far (logical px) an entering element rises.
-  static const double enterOffset = 16;
+  static const double enterOffset = 26;
+
+  /// Size an entering element grows from.
+  static const double enterScale = 0.95;
 }
 
 /// The user's "reduce motion" setting, read at build time.

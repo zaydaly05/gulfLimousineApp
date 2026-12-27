@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../motion/motion.dart';
+import '../motion/one_shot.dart';
 import '../theme/app_theme.dart';
 
 /// A page section's heading: bold text beside a short accent bar.
@@ -12,12 +14,23 @@ class SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
+        // The bar grows to full height when the title is first seen.
+        SizedBox(
           width: 4,
           height: 20,
-          decoration: BoxDecoration(
-            color: AppTheme.accent,
-            borderRadius: BorderRadius.circular(2),
+          child: OneShot(
+            duration: MotionTokens.signature,
+            whenVisible: true,
+            builder: (context, t, child) => FractionallySizedBox(
+              heightFactor: MotionTokens.enter.transform(t),
+              child: child,
+            ),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: AppTheme.accent,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
           ),
         ),
         const SizedBox(width: 10),

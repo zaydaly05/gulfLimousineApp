@@ -133,9 +133,11 @@ class _BookingPageState extends State<BookingPage> {
           child: EntranceCascade(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CarPhoto(
-                imageUrl: widget.car['imageUrl']?.toString(),
-                height: 200,
+              PhotoSettle(
+                child: CarPhoto(
+                  imageUrl: widget.car['imageUrl']?.toString(),
+                  height: 200,
+                ),
               ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
@@ -189,28 +191,39 @@ class _BookingPageState extends State<BookingPage> {
                       iconColor: Colors.blue,
                       onTap: () => _pickLocation(isPickup: false),
                     ),
-                    if (_vm.days > 0)
-                      FleetPicker(
-                        availability: _vm.availability,
-                        checking: _vm.isChecking,
-                        error: _vm.availabilityError,
-                        onRetry: _vm.refreshAvailability,
-                        quantity: _vm.quantity,
-                        onQuantityChanged: (n) {
-                          unawaited(Haptics.selection());
-                          _vm.quantity = n;
-                        },
-                        priority: _vm.priority,
-                        onMove: _move,
+                    // Opens smoothly as the dates bring in cars and a price.
+                    AnimatedSize(
+                      duration: resolveDuration(context, MotionTokens.medium),
+                      curve: MotionTokens.transition,
+                      alignment: Alignment.topCenter,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_vm.days > 0)
+                            FleetPicker(
+                              availability: _vm.availability,
+                              checking: _vm.isChecking,
+                              error: _vm.availabilityError,
+                              onRetry: _vm.refreshAvailability,
+                              quantity: _vm.quantity,
+                              onQuantityChanged: (n) {
+                                unawaited(Haptics.selection());
+                                _vm.quantity = n;
+                              },
+                              priority: _vm.priority,
+                              onMove: _move,
+                            ),
+                          if (_vm.days > 0) ...[
+                            const SizedBox(height: 16),
+                            PriceSummary(
+                              days: _vm.days,
+                              quantity: _vm.quantity,
+                              pricePerDay: _vm.pricePerDay,
+                            ),
+                          ],
+                        ],
                       ),
-                    if (_vm.days > 0) ...[
-                      const SizedBox(height: 16),
-                      PriceSummary(
-                        days: _vm.days,
-                        quantity: _vm.quantity,
-                        pricePerDay: _vm.pricePerDay,
-                      ),
-                    ],
+                    ),
                     const SizedBox(height: 20),
                     SizedBox(
                       width: double.infinity,

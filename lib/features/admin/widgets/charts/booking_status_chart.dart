@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/locale_service.dart';
+import '../../../../core/motion/motion.dart';
 import '../../../../core/theme/app_theme.dart';
 import 'chart_parts.dart';
 
@@ -47,24 +48,27 @@ class BookingStatusChart extends StatelessWidget {
       child: Column(
         children: [
           Expanded(
-            child: PieChart(
-              PieChartData(
-                sectionsSpace: 2,
-                centerSpaceRadius: 32,
-                sections: entries.asMap().entries.map((e) {
-                  final pct = total > 0 ? (e.value.value / total * 100) : 0.0;
-                  return PieChartSectionData(
-                    color: _colors[e.key % _colors.length],
-                    value: e.value.value.toDouble(),
-                    title: '${pct.toStringAsFixed(0)}%',
-                    radius: 42,
-                    titleStyle: const TextStyle(
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  );
-                }).toList(),
+            child: ChartReveal(
+              style: ChartRevealStyle.spin,
+              child: PieChart(
+                PieChartData(
+                  sectionsSpace: 2,
+                  centerSpaceRadius: 32,
+                  sections: entries.asMap().entries.map((e) {
+                    final pct = total > 0 ? (e.value.value / total * 100) : 0.0;
+                    return PieChartSectionData(
+                      color: _colors[e.key % _colors.length],
+                      value: e.value.value.toDouble(),
+                      title: '${pct.toStringAsFixed(0)}%',
+                      radius: 42,
+                      titleStyle: const TextStyle(
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    );
+                  }).toList(),
+                ),
               ),
             ),
           ),

@@ -6,9 +6,17 @@ import 'fade_slide_in.dart';
 /// screen opens. Use in any `children:` list (Column, ListView, Form).
 /// Lists of documents use [ListCascade] with keyed [FadeSlideIn] items
 /// instead, so items keep their entrance across rebuilds.
-List<Widget> cascadeIn(List<Widget> children) => [
+List<Widget> cascadeIn(
+  List<Widget> children, {
+  EnterFrom from = EnterFrom.below,
+}) => [
   for (var i = 0; i < children.length; i++)
-    FadeSlideIn(key: ValueKey('entrance-$i'), index: i, child: children[i]),
+    FadeSlideIn(
+      key: ValueKey('entrance-$i'),
+      index: i,
+      from: from,
+      child: children[i],
+    ),
 ];
 
 /// A column whose children [cascadeIn] when the screen first opens. For

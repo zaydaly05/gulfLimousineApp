@@ -4,6 +4,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/motion/page_transitions.dart';
 import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
@@ -143,12 +144,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
         ],
       ),
       drawer: _buildDrawer(context),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: _openChatbot,
-        backgroundColor: AppTheme.accent,
-        foregroundColor: Colors.black,
-        icon: const Icon(Icons.smart_toy_outlined),
-        label: Text(context.t('askAi')),
+      floatingActionButton: PulseHalo(
+        color: AppTheme.accent,
+        radius: 16,
+        delay: const Duration(seconds: 2),
+        child: FloatingActionButton.extended(
+          onPressed: _openChatbot,
+          backgroundColor: AppTheme.accent,
+          foregroundColor: Colors.black,
+          icon: const Icon(Icons.smart_toy_outlined),
+          label: Text(context.t('askAi')),
+        ),
       ),
       body: RefreshIndicator(
         onRefresh: _loadUserData,
@@ -160,8 +166,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             16,
             88 + MediaQuery.viewPaddingOf(context).bottom,
           ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: EntranceCascade(
             children: [
               WelcomeBanner(name: _vm.name, email: email),
               const SizedBox(height: 24),
@@ -252,54 +257,56 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const SizedBox(height: 8),
           const LanguagePicker(dark: false),
           const Divider(),
-          _drawerTile(
-            Icons.home,
-            context.t('home'),
-            () => Navigator.pop(context),
-          ),
-          _drawerNavTile(
-            Icons.directions_car,
-            context.t('browseCars'),
-            const CarsScreen(),
-          ),
-          _drawerNavTile(
-            Icons.calendar_today,
-            context.t('myBookings'),
-            const MyBookingsScreen(),
-          ),
-          _drawerNavTile(
-            Icons.gavel,
-            context.t('trafficTickets'),
-            const MyTrafficViolationsScreen(),
-          ),
-          _drawerNavTile(
-            Icons.favorite,
-            context.t('favorites'),
-            const FavoritesScreen(),
-          ),
-          _drawerNavTile(
-            Icons.sticky_note_2_outlined,
-            context.t('tripNotes'),
-            const TripNotesScreen(),
-          ),
-          _drawerNavTile(
-            Icons.notifications_outlined,
-            context.t('notifications'),
-            const NotificationsInboxScreen(),
-          ),
-          _drawerTile(Icons.person, context.t('profile'), () {
-            Navigator.pop(context);
-            unawaited(_openProfile());
-          }),
-          _drawerNavTile(
-            Icons.phone,
-            context.t('contact'),
-            const ContactScreen(),
-          ),
-          _drawerTile(Icons.smart_toy_outlined, context.t('aiAssistant'), () {
-            Navigator.pop(context);
-            unawaited(_openChatbot());
-          }),
+          ...cascadeIn(from: EnterFrom.start, [
+            _drawerTile(
+              Icons.home,
+              context.t('home'),
+              () => Navigator.pop(context),
+            ),
+            _drawerNavTile(
+              Icons.directions_car,
+              context.t('browseCars'),
+              const CarsScreen(),
+            ),
+            _drawerNavTile(
+              Icons.calendar_today,
+              context.t('myBookings'),
+              const MyBookingsScreen(),
+            ),
+            _drawerNavTile(
+              Icons.gavel,
+              context.t('trafficTickets'),
+              const MyTrafficViolationsScreen(),
+            ),
+            _drawerNavTile(
+              Icons.favorite,
+              context.t('favorites'),
+              const FavoritesScreen(),
+            ),
+            _drawerNavTile(
+              Icons.sticky_note_2_outlined,
+              context.t('tripNotes'),
+              const TripNotesScreen(),
+            ),
+            _drawerNavTile(
+              Icons.notifications_outlined,
+              context.t('notifications'),
+              const NotificationsInboxScreen(),
+            ),
+            _drawerTile(Icons.person, context.t('profile'), () {
+              Navigator.pop(context);
+              unawaited(_openProfile());
+            }),
+            _drawerNavTile(
+              Icons.phone,
+              context.t('contact'),
+              const ContactScreen(),
+            ),
+            _drawerTile(Icons.smart_toy_outlined, context.t('aiAssistant'), () {
+              Navigator.pop(context);
+              unawaited(_openChatbot());
+            }),
+          ]),
           const Divider(),
           ListTile(
             leading: const Icon(Icons.logout, color: Colors.red),

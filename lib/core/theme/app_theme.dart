@@ -1,7 +1,22 @@
 import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
+import '../motion/motion.dart';
 import '../motion/page_transitions.dart';
+
+/// Button labels sink a little while pressed, like the cards do.
+Widget _pressedLabel(
+  BuildContext context,
+  Set<WidgetState> states,
+  Widget? child,
+) => AnimatedScale(
+  scale: states.contains(WidgetState.pressed) && !reduceMotion(context)
+      ? 0.93
+      : 1,
+  duration: MotionTokens.short,
+  curve: MotionTokens.enter,
+  child: child,
+);
 
 class AppTheme {
   static const Color primary = Color(0xFF000000); // Black
@@ -36,7 +51,11 @@ class AppTheme {
         // Side padding too, so short buttons don't hug their label.
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
+      ).copyWith(foregroundBuilder: _pressedLabel),
+    ),
+
+    outlinedButtonTheme: const OutlinedButtonThemeData(
+      style: ButtonStyle(foregroundBuilder: _pressedLabel),
     ),
 
     // Every MaterialPageRoute glides with the brand transition, except on
