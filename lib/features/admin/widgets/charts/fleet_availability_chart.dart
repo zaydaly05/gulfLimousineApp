@@ -2,6 +2,7 @@ import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../core/l10n/locale_service.dart';
+import '../../../../core/motion/motion.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../view_models/admin_dashboard_view_model.dart';
 import 'chart_parts.dart';
@@ -40,34 +41,37 @@ class FleetAvailabilityChart extends StatelessWidget {
         args: {'available': '$available', 'unavailable': '$unavailable'},
       ),
       height: 200,
-      child: PieChart(
-        PieChartData(
-          sectionsSpace: 2,
-          centerSpaceRadius: 36,
-          sections: [
-            PieChartSectionData(
-              color: const Color(0xFF4CAF50),
-              value: available.toDouble(),
-              title: '$available',
-              radius: 48,
-              titleStyle: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+      child: ChartReveal(
+        style: ChartRevealStyle.spin,
+        child: PieChart(
+          PieChartData(
+            sectionsSpace: 2,
+            centerSpaceRadius: 36,
+            sections: [
+              PieChartSectionData(
+                color: const Color(0xFF4CAF50),
+                value: available.toDouble(),
+                title: '$available',
+                radius: 48,
+                titleStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
               ),
-            ),
-            PieChartSectionData(
-              color: Colors.grey.shade400,
-              value: unavailable.toDouble(),
-              title: unavailable > 0 ? '$unavailable' : '',
-              radius: 48,
-              titleStyle: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
+              PieChartSectionData(
+                color: Colors.grey.shade400,
+                value: unavailable.toDouble(),
+                title: unavailable > 0 ? '$unavailable' : '',
+                radius: 48,
+                titleStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

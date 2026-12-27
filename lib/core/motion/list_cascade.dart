@@ -2,12 +2,24 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 
+/// How a list item should appear.
+enum ListEntrance {
+  /// Staggered with its neighbours: the list just opened.
+  cascade,
+
+  /// On its own: scrolled into view or added later.
+  scrolledIn,
+
+  /// In place: it was shown before.
+  none,
+}
+
 /// Scopes the entrance cascade of a list's [FadeSlideIn] items (keyed by
 /// id) so it plays once, when the list first appears:
 /// - an item already shown never replays, even when the list rebuilds it
 ///   at another position (an item above it removed or added);
 /// - items first built after the opening window (scrolled into view, or
-///   arriving later) appear in place, without a delay.
+///   arriving later) glide in quickly, without a delay.
 class ListCascade extends StatefulWidget {
   final Widget child;
 
@@ -16,15 +28,15 @@ class ListCascade extends StatefulWidget {
   /// How long after the list appears new items still cascade in.
   static const window = Duration(seconds: 1);
 
-  /// Whether the item keyed [key] should play its entrance. Records the
-  /// item as shown. True when there is no [ListCascade] above [context].
-  static bool shouldAnimate(BuildContext context, Key? key) {
+  /// How the item keyed [key] should appear. Records it as shown.
+  /// A cascade when there is no [ListCascade] above [context].
+  static ListEntrance entranceOf(BuildContext context, Key? key) {
     final scope = context
         .getInheritedWidgetOfExactType<_ListCascadeScope>()
         ?.state;
-    if (scope == null || key == null) return true;
-    final firstTime = scope._shown.add(key);
-    return firstTime && scope._open;
+    if (scope == null || key == null) return ListEntrance.cascade;
+    if (!scope._shown.add(key)) return ListEntrance.none;
+    return scope._open ? ListEntrance.cascade : ListEntrance.scrolledIn;
   }
 
   @override

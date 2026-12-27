@@ -30,10 +30,9 @@ class UserStatCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Pressable(
-      scalesChildTaps: onTap != null,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
+    return HoverLift(
+      child: Pressable(
+        scalesChildTaps: onTap != null,
         child: Material(
           color: Colors.white,
           borderRadius: BorderRadius.circular(20),
@@ -79,7 +78,10 @@ class UserStatCard extends StatelessWidget {
                               shape: BoxShape.circle,
                             ),
                           ),
-                          Icon(icon, color: accent, size: 24),
+                          IconPop(
+                            delay: MotionTokens.short,
+                            child: Icon(icon, color: accent, size: 24),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 12),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../view_models/customer_dashboard_view_model.dart';
 
@@ -123,23 +124,26 @@ class UserBookingStatusChart extends StatelessWidget {
 
     return _ChartCard(
       title: context.t('status'),
-      child: PieChart(
-        PieChartData(
-          sectionsSpace: 2,
-          centerSpaceRadius: 20,
-          sections: entries.asMap().entries.map((e) {
-            return PieChartSectionData(
-              color: colors[e.key % colors.length],
-              value: e.value.value.toDouble(),
-              title: '${e.value.value}',
-              radius: 35,
-              titleStyle: const TextStyle(
-                fontSize: 10,
-                fontWeight: FontWeight.bold,
-                color: Colors.white,
-              ),
-            );
-          }).toList(),
+      child: ChartReveal(
+        style: ChartRevealStyle.spin,
+        child: PieChart(
+          PieChartData(
+            sectionsSpace: 2,
+            centerSpaceRadius: 20,
+            sections: entries.asMap().entries.map((e) {
+              return PieChartSectionData(
+                color: colors[e.key % colors.length],
+                value: e.value.value.toDouble(),
+                title: '${e.value.value}',
+                radius: 35,
+                titleStyle: const TextStyle(
+                  fontSize: 10,
+                  fontWeight: FontWeight.bold,
+                  color: Colors.white,
+                ),
+              );
+            }).toList(),
+          ),
         ),
       ),
     );
@@ -181,57 +185,60 @@ class UserMonthlyBookingsChart extends StatelessWidget {
           : monthly.entries.map((e) => '${e.key}: ${e.value}').join(', '),
       child: monthly.values.every((v) => v == 0)
           ? _EmptyChart(message: tr('noData'))
-          : BarChart(
-              BarChartData(
-                alignment: BarChartAlignment.spaceAround,
-                maxY: maxY,
-                gridData: const FlGridData(show: false),
-                borderData: FlBorderData(show: false),
-                titlesData: FlTitlesData(
-                  topTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  rightTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  leftTitles: const AxisTitles(
-                    sideTitles: SideTitles(showTitles: false),
-                  ),
-                  bottomTitles: AxisTitles(
-                    sideTitles: SideTitles(
-                      showTitles: true,
-                      reservedSize: 20,
-                      getTitlesWidget: (value, meta) {
-                        final i = value.toInt();
-                        if (i < 0 || i >= monthly.keys.length) {
-                          return const SizedBox.shrink();
-                        }
-                        return Text(
-                          monthly.keys.elementAt(i),
-                          style: TextStyle(
-                            fontSize: 9,
-                            color: Colors.grey.shade600,
-                          ),
-                        );
-                      },
+          : ChartReveal(
+              style: ChartRevealStyle.rise,
+              child: BarChart(
+                BarChartData(
+                  alignment: BarChartAlignment.spaceAround,
+                  maxY: maxY,
+                  gridData: const FlGridData(show: false),
+                  borderData: FlBorderData(show: false),
+                  titlesData: FlTitlesData(
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    leftTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        reservedSize: 20,
+                        getTitlesWidget: (value, meta) {
+                          final i = value.toInt();
+                          if (i < 0 || i >= monthly.keys.length) {
+                            return const SizedBox.shrink();
+                          }
+                          return Text(
+                            monthly.keys.elementAt(i),
+                            style: TextStyle(
+                              fontSize: 9,
+                              color: Colors.grey.shade600,
+                            ),
+                          );
+                        },
+                      ),
                     ),
                   ),
-                ),
-                barGroups: monthly.values.toList().asMap().entries.map((e) {
-                  return BarChartGroupData(
-                    x: e.key,
-                    barRods: [
-                      BarChartRodData(
-                        toY: e.value.toDouble(),
-                        color: AppTheme.primary,
-                        width: 12,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(4),
+                  barGroups: monthly.values.toList().asMap().entries.map((e) {
+                    return BarChartGroupData(
+                      x: e.key,
+                      barRods: [
+                        BarChartRodData(
+                          toY: e.value.toDouble(),
+                          color: AppTheme.primary,
+                          width: 12,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(4),
+                          ),
                         ),
-                      ),
-                    ],
-                  );
-                }).toList(),
+                      ],
+                    );
+                  }).toList(),
+                ),
               ),
             ),
     );

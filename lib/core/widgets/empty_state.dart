@@ -34,10 +34,12 @@ class EmptyState extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      icon,
-                      size: 56,
-                      color: dark ? Colors.white24 : Colors.grey.shade400,
+                    GentleFloat(
+                      child: Icon(
+                        icon,
+                        size: 56,
+                        color: dark ? Colors.white24 : Colors.grey.shade400,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     Text(

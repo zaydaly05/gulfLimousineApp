@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/motion/motion.dart';
 import '../../../core/theme/app_theme.dart';
 
 /// "3 days × 2 cars × EGP 1,500" with the total on the right.
@@ -37,8 +38,9 @@ class PriceSummary extends StatelessWidget {
               ' × ${egp(pricePerDay)}',
             ),
           ),
-          Text(
-            egp(total),
+          RollingAmount(
+            value: total,
+            format: egp,
             style: const TextStyle(
               fontWeight: FontWeight.bold,
               fontSize: 18,

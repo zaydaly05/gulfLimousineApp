@@ -12,8 +12,8 @@ const Curve _reducedFade = Interval(0, 0.5, curve: Curves.easeOut);
 const Curve _reducedFadeBack = Interval(0.5, 1, curve: Curves.easeIn);
 
 /// The app's screen transition: the new page fades in while gliding a short
-/// way in from the end side (mirrored for Arabic); the page underneath fades
-/// and drifts back. With reduced motion it is a quick fade only.
+/// way in from the end side (mirrored for Arabic); the page underneath fades,
+/// drifts and sinks back. With reduced motion it is a quick fade only.
 class BrandPageTransitionsBuilder extends PageTransitionsBuilder {
   const BrandPageTransitionsBuilder();
 
@@ -53,16 +53,19 @@ class BrandPageTransitionsBuilder extends PageTransitionsBuilder {
       child: SlideTransition(
         position: Tween<Offset>(
           begin: Offset.zero,
-          end: Offset(-0.04 * sign, 0),
+          end: Offset(-0.06 * sign, 0),
         ).animate(under),
-        child: FadeTransition(
-          opacity: enter,
-          child: SlideTransition(
-            position: Tween<Offset>(
-              begin: Offset(0.08 * sign, 0),
-              end: Offset.zero,
-            ).animate(enter),
-            child: child,
+        child: ScaleTransition(
+          scale: Tween<double>(begin: 1, end: 0.95).animate(under),
+          child: FadeTransition(
+            opacity: enter,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: Offset(0.16 * sign, 0),
+                end: Offset.zero,
+              ).animate(enter),
+              child: child,
+            ),
           ),
         ),
       ),

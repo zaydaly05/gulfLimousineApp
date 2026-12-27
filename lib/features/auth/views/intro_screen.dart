@@ -171,12 +171,15 @@ class _IntroScreenState extends State<IntroScreen>
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const FadeSlideIn(
-                    duration: MotionTokens.signature,
-                    child: Icon(
-                      Icons.directions_car,
-                      color: Colors.orange,
-                      size: 90,
+                  // The signature scene: the car arrives above the name.
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 24),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 420),
+                      child: const LimousineDrive(
+                        height: 92,
+                        delay: Duration(milliseconds: 500),
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),
