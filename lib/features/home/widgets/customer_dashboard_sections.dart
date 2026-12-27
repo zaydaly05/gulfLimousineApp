@@ -4,6 +4,8 @@ import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/skeleton_list.dart';
+import '../../../core/widgets/status_colors.dart';
+import '../../../core/widgets/status_pill.dart';
 import '../../bookings/utils/booking_fields.dart';
 import '../../bookings/views/my_bookings_screen.dart';
 import '../../fleet/views/favorites_screen.dart';
@@ -29,7 +31,14 @@ class WelcomeBanner extends StatelessWidget {
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.18),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -60,10 +69,26 @@ class WelcomeBanner extends StatelessWidget {
               ),
             ),
           ],
-          const SizedBox(height: 12),
-          Text(
-            context.t('luxuryTagline'),
-            style: const TextStyle(color: AppTheme.accent, fontSize: 13),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              const Icon(
+                Icons.workspace_premium_outlined,
+                color: AppTheme.accent,
+                size: 18,
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  context.t('luxuryTagline'),
+                  style: const TextStyle(
+                    color: AppTheme.accent,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -188,11 +213,17 @@ class RecentBookingsSection extends StatelessWidget {
                       color: AppTheme.accent,
                     ),
                   ),
-                  title: Text(resolveBookingCar(data)),
-                  subtitle: Text(
-                    '${resolveBookingDateLabel(data)} · $statusLabel',
+                  title: Text(
+                    resolveBookingCar(data),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                  subtitle: Text(resolveBookingDateLabel(data)),
+                  trailing: StatusPill(
+                    label: statusLabel,
+                    color: bookingStatusColor(rawStatus),
+                  ),
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const MyBookingsScreen()),

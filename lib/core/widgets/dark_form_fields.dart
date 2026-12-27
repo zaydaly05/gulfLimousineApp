@@ -1,14 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/locale_service.dart';
+import '../utils/validators.dart';
 
 // Form inputs for the admin screens' dark (black) forms.
+
+/// Error text on the black admin forms: the theme's dark red is hard to
+/// read there.
+final darkErrorStyle = TextStyle(color: Colors.red.shade300);
 
 /// Outlined input decoration: grey border, orange when focused.
 InputDecoration darkInputDecoration(String label) {
   return InputDecoration(
     labelText: label,
     labelStyle: const TextStyle(color: Colors.white70),
+    errorStyle: darkErrorStyle,
     enabledBorder: OutlineInputBorder(
       borderSide: BorderSide(color: Colors.grey.shade700),
       borderRadius: BorderRadius.circular(10),
@@ -21,7 +27,8 @@ InputDecoration darkInputDecoration(String label) {
 }
 
 /// White-text form field with [darkInputDecoration]; validates non-empty
-/// input unless [required] is false.
+/// input unless [required] is false. Email and phone fields also check
+/// what was typed.
 class DarkTextFormField extends StatelessWidget {
   final TextEditingController controller;
   final String label;
@@ -49,9 +56,19 @@ class DarkTextFormField extends StatelessWidget {
             ? TextDirection.ltr
             : null,
         style: const TextStyle(color: Colors.white),
-        validator: required
-            ? (v) => (v == null || v.trim().isEmpty) ? tr('required') : null
+        inputFormatters: type == TextInputType.phone
+            ? const [WesternDigitsFormatter()]
             : null,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        validator: (v) {
+          if (type == TextInputType.emailAddress) {
+            return validateEmail(v, required: required);
+          }
+          if (type == TextInputType.phone) {
+            return validatePhone(v, required: required);
+          }
+          return required && (v ?? '').trim().isEmpty ? tr('required') : null;
+        },
         decoration: darkInputDecoration(label),
       ),
     );

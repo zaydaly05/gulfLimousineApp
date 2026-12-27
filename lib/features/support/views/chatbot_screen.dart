@@ -10,13 +10,23 @@ import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/language_picker.dart';
 import '../models/chat_message.dart';
 import '../services/chatbot_service.dart';
+import '../services/gemini_chat_service.dart';
 import '../view_models/chat_view_model.dart';
 
 class ChatbotScreen extends StatefulWidget {
   final String? userName;
   final bool adminMode;
 
-  const ChatbotScreen({super.key, this.userName, this.adminMode = false});
+  /// The conversation to show; tests pass their own.
+  @visibleForTesting
+  final ChatViewModel? viewModel;
+
+  const ChatbotScreen({
+    super.key,
+    this.userName,
+    this.adminMode = false,
+    this.viewModel,
+  });
 
   @override
   State<ChatbotScreen> createState() => _ChatbotScreenState();
@@ -25,10 +35,12 @@ class ChatbotScreen extends StatefulWidget {
 class _ChatbotScreenState extends State<ChatbotScreen> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
-  late final _vm = ChatViewModel.forCurrentUser(
-    userName: widget.userName,
-    adminMode: widget.adminMode,
-  );
+  late final _vm =
+      widget.viewModel ??
+      ChatViewModel.forCurrentUser(
+        userName: widget.userName,
+        adminMode: widget.adminMode,
+      );
   int _shownCount = 0;
 
   @override
@@ -113,7 +125,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
           children: [
             Text(context.t('aiAssistant')),
             Text(
-              context.t('luxuryRides'),
+              context.t(widget.adminMode ? 'luxuryRides' : 'botOnline'),
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.normal,
@@ -158,6 +170,9 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                     final bubble = _MessageBubble(
                       message: messages[index],
                       onSuggestionTap: _sendMessage,
+                      // Old suggestions are clutter once the chat moved on.
+                      showSuggestions:
+                          !isTyping && index == messages.length - 1,
                     );
                     // Only the newest message glides in; older ones are
                     // already on screen (and would replay when scrolled
@@ -178,6 +193,9 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
             builder: (context, _) => _ChatInput(
               controller: _messageController,
               enabled: !_vm.isTyping,
+              suggestions: widget.adminMode
+                  ? GeminiChatService.adminSuggestions
+                  : ChatbotService.welcomeSuggestions,
               onSend: () => _sendMessage(_messageController.text),
               onSuggestionTap: _sendMessage,
             ),
@@ -192,7 +210,13 @@ class _MessageBubble extends StatelessWidget {
   final ChatMessage message;
   final ValueChanged<String> onSuggestionTap;
 
-  const _MessageBubble({required this.message, required this.onSuggestionTap});
+  final bool showSuggestions;
+
+  const _MessageBubble({
+    required this.message,
+    required this.onSuggestionTap,
+    required this.showSuggestions,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -226,17 +250,23 @@ class _MessageBubble extends StatelessWidget {
               ],
               Flexible(
                 child: Container(
+                  // Leaves room on the other side, so it is clear at a
+                  // glance who wrote what.
+                  margin: EdgeInsetsDirectional.only(
+                    start: isUser ? 40 : 0,
+                    end: isUser ? 0 : 24,
+                  ),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
                     color: isUser ? AppTheme.accent : Colors.white,
-                    borderRadius: BorderRadius.only(
-                      topLeft: const Radius.circular(18),
-                      topRight: const Radius.circular(18),
-                      bottomLeft: Radius.circular(isUser ? 18 : 4),
-                      bottomRight: Radius.circular(isUser ? 4 : 18),
+                    borderRadius: BorderRadiusDirectional.only(
+                      topStart: const Radius.circular(18),
+                      topEnd: const Radius.circular(18),
+                      bottomStart: Radius.circular(isUser ? 18 : 4),
+                      bottomEnd: Radius.circular(isUser ? 4 : 18),
                     ),
                     boxShadow: [
                       BoxShadow(
@@ -246,7 +276,7 @@ class _MessageBubble extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: Text(
+                  child: SelectableText(
                     message.text,
                     style: TextStyle(
                       color: isUser ? Colors.black : Colors.black87,
@@ -258,19 +288,19 @@ class _MessageBubble extends StatelessWidget {
             ],
           ),
           Padding(
-            padding: EdgeInsets.only(
+            padding: EdgeInsetsDirectional.only(
               top: 4,
-              left: isUser ? 0 : 40,
-              right: isUser ? 4 : 0,
+              start: isUser ? 0 : 40,
+              end: isUser ? 4 : 0,
             ),
             child: Text(
               time,
               style: TextStyle(fontSize: 11, color: Colors.grey.shade500),
             ),
           ),
-          if (!isUser && message.suggestions.isNotEmpty)
+          if (!isUser && showSuggestions && message.suggestions.isNotEmpty)
             Padding(
-              padding: const EdgeInsets.only(top: 8, left: 40),
+              padding: const EdgeInsetsDirectional.only(top: 8, start: 40),
               child: Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -322,23 +352,63 @@ class _TypingBubble extends StatelessWidget {
               color: Colors.white,
               borderRadius: BorderRadius.circular(18),
             ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: List.generate(
-                3,
-                (index) => Container(
-                  width: 8,
-                  height: 8,
-                  margin: EdgeInsetsDirectional.only(end: index == 2 ? 0 : 6),
-                  decoration: BoxDecoration(
-                    color: Colors.grey.shade400,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-            ),
+            child: const _TypingDots(),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Three dots that light up in turn; still under reduce motion.
+class _TypingDots extends StatefulWidget {
+  const _TypingDots();
+
+  @override
+  State<_TypingDots> createState() => _TypingDotsState();
+}
+
+class _TypingDotsState extends State<_TypingDots>
+    with SingleTickerProviderStateMixin {
+  late final _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (reduceMotion(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      unawaited(_controller.repeat());
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) => Row(
+        mainAxisSize: MainAxisSize.min,
+        children: List.generate(3, (index) {
+          final lit = (_controller.value * 3).floor() == index;
+          return Container(
+            width: 8,
+            height: 8,
+            margin: EdgeInsetsDirectional.only(end: index == 2 ? 0 : 6),
+            decoration: BoxDecoration(
+              color: lit ? AppTheme.accent : Colors.grey.shade400,
+              shape: BoxShape.circle,
+            ),
+          );
+        }),
       ),
     );
   }
@@ -347,12 +417,14 @@ class _TypingBubble extends StatelessWidget {
 class _ChatInput extends StatelessWidget {
   final TextEditingController controller;
   final bool enabled;
+  final List<String> suggestions;
   final VoidCallback onSend;
   final ValueChanged<String> onSuggestionTap;
 
   const _ChatInput({
     required this.controller,
     required this.enabled,
+    required this.suggestions,
     required this.onSend,
     required this.onSuggestionTap,
   });
@@ -379,7 +451,7 @@ class _ChatInput extends StatelessWidget {
             SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: Row(
-                children: ChatbotService.welcomeSuggestions
+                children: suggestions
                     .map(
                       (suggestion) => Padding(
                         padding: const EdgeInsetsDirectional.only(end: 8),
@@ -401,10 +473,17 @@ class _ChatInput extends StatelessWidget {
                   child: TextField(
                     controller: controller,
                     enabled: enabled,
+                    minLines: 1,
+                    maxLines: 4,
+                    // Long enough for any question; keeps a pasted page
+                    // from being sent to the AI service.
+                    maxLength: 500,
+                    keyboardType: TextInputType.text,
                     textInputAction: TextInputAction.send,
                     onSubmitted: enabled ? (_) => onSend() : null,
                     decoration: InputDecoration(
                       hintText: context.t('askAi'),
+                      counterText: '',
                       filled: true,
                       fillColor: Colors.grey.shade100,
                       border: OutlineInputBorder(

@@ -11,6 +11,7 @@ import '../../../core/services/app_config_service.dart';
 import '../../../core/services/link_launcher.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/safe_insets.dart';
+import '../../../core/utils/validators.dart';
 import '../utils/payment_validation.dart';
 
 /// Pay by InstaPay transfer to the business's InstaPay address.
@@ -206,6 +207,7 @@ class _InstaPayScreenState extends State<InstaPayScreen> {
                   prefixIcon: const Icon(Icons.receipt_long),
                 ),
                 keyboardType: TextInputType.number,
+                inputFormatters: const [WesternDigitsFormatter()],
                 validator: (v) => isValidPaymentReference(v ?? '')
                     ? null
                     : tr('enterTxnInstapay'),
@@ -222,6 +224,7 @@ class _InstaPayScreenState extends State<InstaPayScreen> {
                   prefixIcon: const Icon(Icons.phone_android),
                 ),
                 keyboardType: TextInputType.phone,
+                inputFormatters: const [WesternDigitsFormatter()],
                 textDirection: TextDirection.ltr,
                 validator: (v) => normalizeEgyptianMobile(v ?? '') == null
                     ? tr('enterPaidFromNumber')

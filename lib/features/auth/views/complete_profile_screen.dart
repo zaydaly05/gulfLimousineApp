@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/utils/safe_insets.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../services/auth_navigation.dart';
 import '../view_models/complete_profile_view_model.dart';
@@ -92,18 +93,21 @@ class _CompleteProfileScreenState extends State<CompleteProfileScreen> {
                       tr('phoneNumber'),
                       Icons.phone,
                     ),
-                    validator: (v) =>
-                        (v ?? '').trim().isEmpty ? tr('required') : null,
+                    inputFormatters: const [WesternDigitsFormatter()],
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    validator: validatePhone,
                   ),
                   const SizedBox(height: 16),
                   TextFormField(
                     controller: _nationalIdController,
+                    textDirection: TextDirection.ltr,
                     decoration: _inputDecoration(
                       tr('nationalIdNumber'),
                       Icons.badge,
                     ),
-                    validator: (v) =>
-                        (v ?? '').trim().isEmpty ? tr('required') : null,
+                    inputFormatters: const [WesternDigitsFormatter()],
+                    autovalidateMode: AutovalidateMode.onUserInteraction,
+                    validator: validateNationalId,
                   ),
                   const SizedBox(height: 16),
                   _imagePickerTile(

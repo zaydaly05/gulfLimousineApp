@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:provider/provider.dart';
 
 import 'core/errors/error_handlers.dart';
 import 'core/l10n/locale_service.dart';
@@ -42,7 +43,13 @@ Future<void> main() async {
   }
   _useEmulatorsIfRequested();
 
-  runApp(const GulfLimousineApp());
+  runApp(
+    // The app's language, shared with every screen through Provider.
+    ChangeNotifierProvider<LocaleService>.value(
+      value: LocaleService.instance,
+      child: const GulfLimousineApp(),
+    ),
+  );
 }
 
 /// Screens read their text with `context.t(...)`, which does not subscribe
@@ -76,13 +83,12 @@ class GulfLimousineApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: LocaleService.instance,
-      builder: (context, child) {
+    return Consumer<LocaleService>(
+      builder: (context, language, _) {
         return MaterialApp(
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
-          locale: LocaleService.instance.locale,
+          locale: language.locale,
           supportedLocales: const [Locale('en'), Locale('ar')],
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,

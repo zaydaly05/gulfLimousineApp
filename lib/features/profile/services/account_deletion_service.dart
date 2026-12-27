@@ -8,12 +8,13 @@ import '../../../core/errors/user_facing_exception.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/services/biometric_service.dart';
 import '../../../core/services/notification_service.dart';
+import '../../../data/trip_note_repository.dart';
 
 /// Deletes the signed-in customer's account, as App Store and Google Play
 /// require for apps with sign-up.
 ///
 /// Removed: the profile (`users/{uid}`) with its favorites, notifications and
-/// chat history, the saved fingerprint login on this device, and the Firebase
+/// chat history, the saved fingerprint login and trip notes on this device, and the Firebase
 /// sign-in itself. Bookings, payments and traffic tickets stay: they are the
 /// company's business and tax records.
 class AccountDeletionService {
@@ -96,6 +97,7 @@ class AccountDeletionService {
       }
       await userDoc.delete();
       await BiometricService.setEnabledForUid(user.uid, false);
+      await TripNoteRepository.instance.deleteAll(user.uid);
       await user.delete();
     } on FirebaseAuthException catch (e) {
       throw AccountDeletionException(

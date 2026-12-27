@@ -1,9 +1,12 @@
 import 'package:flutter/widgets.dart';
+import 'package:provider/provider.dart';
 
 import 'view_model.dart';
 
-/// Binds a view to its [ViewModel]: creates it once, rebuilds [builder]
-/// whenever it notifies, and disposes it when the view goes away.
+/// Binds a view to its [ViewModel] with Provider: creates it once, rebuilds
+/// [builder] whenever it notifies, and disposes it when the view goes away.
+/// Widgets below can also read it with `context.watch<T>()` or
+/// `context.read<T>()`.
 ///
 /// ```dart
 /// ViewModelBuilder<ManageBookingsViewModel>(
@@ -11,7 +14,7 @@ import 'view_model.dart';
 ///   builder: (context, vm) => ...,
 /// )
 /// ```
-class ViewModelBuilder<T extends ViewModel> extends StatefulWidget {
+class ViewModelBuilder<T extends ViewModel> extends StatelessWidget {
   const ViewModelBuilder({
     super.key,
     required this.create,
@@ -22,22 +25,10 @@ class ViewModelBuilder<T extends ViewModel> extends StatefulWidget {
   final Widget Function(BuildContext context, T viewModel) builder;
 
   @override
-  State<ViewModelBuilder<T>> createState() => _ViewModelBuilderState<T>();
-}
-
-class _ViewModelBuilderState<T extends ViewModel>
-    extends State<ViewModelBuilder<T>> {
-  late final T _viewModel = widget.create();
-
-  @override
-  void dispose() {
-    _viewModel.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: _viewModel,
-    builder: (context, _) => widget.builder(context, _viewModel),
+  Widget build(BuildContext context) => ChangeNotifierProvider<T>(
+    create: (_) => create(),
+    child: Consumer<T>(
+      builder: (context, viewModel, _) => builder(context, viewModel),
+    ),
   );
 }

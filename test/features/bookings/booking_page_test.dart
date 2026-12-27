@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gulflimousine_travel/core/theme/app_theme.dart';
 import 'package:gulflimousine_travel/features/bookings/views/booking_page.dart';
@@ -29,6 +32,18 @@ Widget _app(Widget home, {double textScale = 1}) => MaterialApp(
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   SharedPreferences.setMockInitialValues({});
+
+  // The photo cache asks the phone for its folders. Without an answer, the
+  // first test to show a photo failed whenever it ran on its own.
+  final cache = Directory.systemTemp.createTempSync('booking_page_test');
+  tearDownAll(() => cache.deleteSync(recursive: true));
+  setUp(
+    () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (_) async => cache.path,
+        ),
+  );
 
   testWidgets('BookingPage shows the car header and the continue button', (
     tester,

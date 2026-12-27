@@ -14,11 +14,11 @@ lib/
     services/        Platform services: notifications, biometrics, uploads, updates, launchers
     errors/          friendlyError, UserFacingException, bestEffort
     l10n/ motion/ theme/ utils/ config/
-  data/              Repositories (the only code that talks to Firestore) and plain models.
+  data/              Repositories (the only code that talks to Firestore or local storage) and plain models.
                      Never imports a feature.
   features/
     <feature>/       auth, bookings, trips, payments, fleet, admin, home, profile,
-                     complimentary, traffic_violations, reviews, notifications, support
+                     complimentary, traffic_violations, reviews, notifications, notes, support
       views/         Screens. Draw state, forward taps. No logic, no Firebase.
       view_models/   Screen state and actions (MVVM). No widgets, no BuildContext.
       widgets/       Pieces of this feature's screens.
@@ -56,6 +56,12 @@ ViewModelBuilder<ManageBookingsViewModel>(
 )
 ```
 
+- **State management is Provider.** View models are `ChangeNotifier`s;
+  `ViewModelBuilder` supplies one with `ChangeNotifierProvider` and rebuilds
+  with `Consumer`. The app's language (`LocaleService`) is provided at the
+  root in `main.dart`.
+- **Local storage:** `TripNoteRepository` keeps trip notes on the phone in
+  SharedPreferences, with create, read, update and delete.
 - **View models take their repositories as optional constructor
   arguments**, so tests pass `BookingRepository(FakeFirebaseFirestore())`
   (see `test/features/bookings/manage_bookings_view_model_test.dart`).

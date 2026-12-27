@@ -140,8 +140,15 @@ class BookingCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.directions_car, color: AppTheme.accent),
-                const SizedBox(width: 8),
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: AppTheme.accent.withValues(alpha: 0.15),
+                  child: const Icon(
+                    Icons.directions_car,
+                    color: AppTheme.accent,
+                  ),
+                ),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Text(
                     carName,
@@ -157,7 +164,7 @@ class BookingCard extends StatelessWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            Divider(height: 24, color: Colors.grey.shade200),
             if (pickup.isNotEmpty)
               _row(Icons.event, context.t('pickup'), pickup),
             if (returnD.isNotEmpty)
@@ -504,17 +511,17 @@ class BookingCard extends StatelessWidget {
 
   Widget _row(IconData icon, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: Colors.grey),
-          const SizedBox(width: 8),
-          Text('$label: ', style: const TextStyle(color: Colors.grey)),
+          Icon(icon, size: 18, color: Colors.grey.shade600),
+          const SizedBox(width: 10),
+          Text('$label: ', style: TextStyle(color: Colors.grey.shade700)),
           Expanded(
             child: Text(
               value,
-              style: const TextStyle(fontWeight: FontWeight.w500),
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
           ),
         ],

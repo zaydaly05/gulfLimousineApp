@@ -132,244 +132,253 @@ class _EditBookingScreenState extends State<EditBookingScreen> {
         ),
         body: Form(
           key: _formKey,
-          child: ListView(
+          child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
               16,
               16,
               16,
               24 + MediaQuery.viewPaddingOf(context).bottom,
             ),
-            children: cascadeIn([
-              DarkTextFormField(nameController, tr('customerName')),
-              DarkTextFormField(
-                emailController,
-                tr('email'),
-                type: TextInputType.emailAddress,
-                required: false,
-              ),
-              DarkTextFormField(
-                phoneController,
-                tr('phone'),
-                type: TextInputType.phone,
-                required: false,
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                initialValue: _vm.cars.any((c) => c.id == _vm.carId)
-                    ? _vm.carId
-                    : null,
-                dropdownColor: Colors.grey.shade900,
-                style: const TextStyle(color: Colors.white),
-                decoration: darkInputDecoration(tr('carFallback')),
-                hint: Text(
-                  _vm.carName.isNotEmpty ? _vm.carName : tr('selectCar'),
-                  style: const TextStyle(color: Colors.white70),
+            // Not a lazy list: a field scrolled out of view must still be
+            // validated on save.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: cascadeIn([
+                DarkTextFormField(nameController, tr('customerName')),
+                DarkTextFormField(
+                  emailController,
+                  tr('email'),
+                  type: TextInputType.emailAddress,
+                  required: false,
                 ),
-                items: [
-                  for (final car in _vm.cars)
-                    DropdownMenuItem(
-                      value: car.id,
-                      child: Text('${car.brand} ${car.name}'.trim()),
-                    ),
-                ],
-                onChanged: (id) {
-                  if (id != null) _vm.selectCar(id);
-                },
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: _vm.status,
-                dropdownColor: Colors.grey.shade900,
-                style: const TextStyle(color: Colors.white),
-                decoration: darkInputDecoration(tr('status')),
-                items: EditBookingViewModel.statuses
-                    .map(
-                      (s) => DropdownMenuItem(
-                        value: s,
-                        child: Text(statusLabel(s)),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) _vm.status = v;
-                },
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: _vm.tripStatus,
-                dropdownColor: Colors.grey.shade900,
-                style: const TextStyle(color: Colors.white),
-                decoration: darkInputDecoration(tr('tripStatus')),
-                items: EditBookingViewModel.tripStatuses
-                    .map(
-                      (s) => DropdownMenuItem(
-                        value: s,
-                        child: Text(statusLabel(s)),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) _vm.tripStatus = v;
-                },
-              ),
-              const SizedBox(height: 16),
-              DropdownButtonFormField<String>(
-                initialValue: _vm.chauffeurs.any((c) => c.id == _vm.chauffeurId)
-                    ? _vm.chauffeurId
-                    : null,
-                dropdownColor: Colors.grey.shade900,
-                style: const TextStyle(color: Colors.white),
-                decoration: darkInputDecoration(tr('chauffeur')),
-                hint: Text(
-                  _vm.chauffeurName.isNotEmpty
-                      ? _vm.chauffeurName
-                      : tr('assignChauffeur'),
-                  style: const TextStyle(color: Colors.white70),
-                ),
-                items: [
-                  DropdownMenuItem(value: '', child: Text(tr('none'))),
-                  for (final c in _vm.chauffeurs)
-                    DropdownMenuItem(
-                      value: c.id,
-                      child: Text('${c.savedName} · ${ltr(c.phone)}'),
-                    ),
-                ],
-                onChanged: _vm.selectChauffeur,
-              ),
-              const SizedBox(height: 16),
-              PickerButton(
-                icon: Icons.place,
-                text: _labelled(
-                  tr('pickupLocation'),
-                  _vm.pickupLocation == null
-                      ? null
-                      : addressLabel(_vm.pickupLocation!.address),
-                ),
-                onTap: () => _pickLocation(isPickup: true),
-              ),
-              PickerButton(
-                icon: Icons.place,
-                text: _labelled(
-                  tr('dropoffLocation'),
-                  _vm.dropoffLocation == null
-                      ? null
-                      : addressLabel(_vm.dropoffLocation!.address),
-                ),
-                onTap: () => _pickLocation(isPickup: false),
-              ),
-              PickerButton(
-                icon: Icons.calendar_today,
-                text: _labelled(tr('pickupDate'), _formatDate(_vm.pickupDate)),
-                onTap: () => _pickDate(isPickup: true),
-              ),
-              PickerButton(
-                icon: Icons.calendar_today,
-                text: _labelled(
-                  tr('returnDateLabel'),
-                  _formatDate(_vm.returnDate),
-                ),
-                onTap: () => _pickDate(isPickup: false),
-              ),
-              if (_vm.days > 0 && _vm.pricePerDay > 0) ...[
-                const SizedBox(height: 8),
-                Text(
-                  tr(
-                    'daySEgpEgp',
-                    args: {
-                      '_days': '${_vm.days}',
-                      'toStringAsFixed': _vm.pricePerDay.toStringAsFixed(0),
-                      'toStringAsFixed2': _vm.total.toStringAsFixed(0),
-                    },
-                  ),
-                  style: const TextStyle(color: Colors.orange),
-                ),
-              ],
-              const SizedBox(height: 16),
-              if (widget.bookingData['pickupVideo'] != null ||
-                  widget.bookingData['returnVideo'] != null) ...[
-                Text(
-                  tr('conditionVideos'),
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                ConditionVideoChips(
-                  booking: widget.bookingData,
-                  carName: _vm.carName,
+                DarkTextFormField(
+                  phoneController,
+                  tr('phone'),
+                  type: TextInputType.phone,
+                  required: false,
                 ),
                 const SizedBox(height: 8),
-              ],
-              ExtraKmAdminPanel(
-                bookingId: widget.bookingId,
-                booking: widget.bookingData,
-              ),
-              const SizedBox(height: 12),
-              PaymentInfoPanel(
-                method: (widget.bookingData['payment_method'] ?? 'N/A')
-                    .toString(),
-                reference: (widget.bookingData['payment_reference'] ?? '')
-                    .toString(),
-              ),
-              const SizedBox(height: 12),
-              TrafficViolationsAdminPanel(
-                sourceType: TrafficViolationService.sourceBooking,
-                rentalId: widget.bookingId,
-                rentalData: widget.bookingData,
-              ),
-              const SizedBox(height: 12),
-              ImmobilizerPanel(
-                immobilized: _vm.immobilized,
-                onChanged: _vm.isTogglingSecurity
-                    ? null
-                    : _toggleImmobilization,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => UpdateTripLocationScreen(
-                        bookingId: widget.bookingId,
-                        bookingData: {
-                          ...widget.bookingData,
-                          if (_vm.pickupLocation case final place?)
-                            'pickupLocation': place.toMap(),
-                        },
+                DropdownButtonFormField<String>(
+                  initialValue: _vm.cars.any((c) => c.id == _vm.carId)
+                      ? _vm.carId
+                      : null,
+                  dropdownColor: Colors.grey.shade900,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: darkInputDecoration(tr('carFallback')),
+                  hint: Text(
+                    _vm.carName.isNotEmpty ? _vm.carName : tr('selectCar'),
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                  items: [
+                    for (final car in _vm.cars)
+                      DropdownMenuItem(
+                        value: car.id,
+                        child: Text('${car.brand} ${car.name}'.trim()),
                       ),
-                    ),
-                  );
-                },
-                icon: const Icon(Icons.gps_fixed, color: Colors.orange),
-                label: Text(
-                  tr('updateLiveLocation'),
-                  style: TextStyle(color: Colors.white),
+                  ],
+                  onChanged: (id) {
+                    if (id != null) _vm.selectCar(id);
+                  },
                 ),
-              ),
-              const SizedBox(height: 24),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
-                  padding: const EdgeInsets.all(14),
-                ),
-                onPressed: _vm.isBusy ? null : _updateBooking,
-                child: _vm.isBusy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.black,
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: _vm.status,
+                  dropdownColor: Colors.grey.shade900,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: darkInputDecoration(tr('status')),
+                  items: EditBookingViewModel.statuses
+                      .map(
+                        (s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(statusLabel(s)),
                         ),
                       )
-                    : Text(
-                        tr('updateBooking'),
-                        style: TextStyle(color: Colors.white),
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) _vm.status = v;
+                  },
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue: _vm.tripStatus,
+                  dropdownColor: Colors.grey.shade900,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: darkInputDecoration(tr('tripStatus')),
+                  items: EditBookingViewModel.tripStatuses
+                      .map(
+                        (s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(statusLabel(s)),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) _vm.tripStatus = v;
+                  },
+                ),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<String>(
+                  initialValue:
+                      _vm.chauffeurs.any((c) => c.id == _vm.chauffeurId)
+                      ? _vm.chauffeurId
+                      : null,
+                  dropdownColor: Colors.grey.shade900,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: darkInputDecoration(tr('chauffeur')),
+                  hint: Text(
+                    _vm.chauffeurName.isNotEmpty
+                        ? _vm.chauffeurName
+                        : tr('assignChauffeur'),
+                    style: const TextStyle(color: Colors.white70),
+                  ),
+                  items: [
+                    DropdownMenuItem(value: '', child: Text(tr('none'))),
+                    for (final c in _vm.chauffeurs)
+                      DropdownMenuItem(
+                        value: c.id,
+                        child: Text('${c.savedName} · ${ltr(c.phone)}'),
                       ),
-              ),
-            ]),
+                  ],
+                  onChanged: _vm.selectChauffeur,
+                ),
+                const SizedBox(height: 16),
+                PickerButton(
+                  icon: Icons.place,
+                  text: _labelled(
+                    tr('pickupLocation'),
+                    _vm.pickupLocation == null
+                        ? null
+                        : addressLabel(_vm.pickupLocation!.address),
+                  ),
+                  onTap: () => _pickLocation(isPickup: true),
+                ),
+                PickerButton(
+                  icon: Icons.place,
+                  text: _labelled(
+                    tr('dropoffLocation'),
+                    _vm.dropoffLocation == null
+                        ? null
+                        : addressLabel(_vm.dropoffLocation!.address),
+                  ),
+                  onTap: () => _pickLocation(isPickup: false),
+                ),
+                PickerButton(
+                  icon: Icons.calendar_today,
+                  text: _labelled(
+                    tr('pickupDate'),
+                    _formatDate(_vm.pickupDate),
+                  ),
+                  onTap: () => _pickDate(isPickup: true),
+                ),
+                PickerButton(
+                  icon: Icons.calendar_today,
+                  text: _labelled(
+                    tr('returnDateLabel'),
+                    _formatDate(_vm.returnDate),
+                  ),
+                  onTap: () => _pickDate(isPickup: false),
+                ),
+                if (_vm.days > 0 && _vm.pricePerDay > 0) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    tr(
+                      'daySEgpEgp',
+                      args: {
+                        '_days': '${_vm.days}',
+                        'toStringAsFixed': _vm.pricePerDay.toStringAsFixed(0),
+                        'toStringAsFixed2': _vm.total.toStringAsFixed(0),
+                      },
+                    ),
+                    style: const TextStyle(color: Colors.orange),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                if (widget.bookingData['pickupVideo'] != null ||
+                    widget.bookingData['returnVideo'] != null) ...[
+                  Text(
+                    tr('conditionVideos'),
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  ConditionVideoChips(
+                    booking: widget.bookingData,
+                    carName: _vm.carName,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                ExtraKmAdminPanel(
+                  bookingId: widget.bookingId,
+                  booking: widget.bookingData,
+                ),
+                const SizedBox(height: 12),
+                PaymentInfoPanel(
+                  method: (widget.bookingData['payment_method'] ?? 'N/A')
+                      .toString(),
+                  reference: (widget.bookingData['payment_reference'] ?? '')
+                      .toString(),
+                ),
+                const SizedBox(height: 12),
+                TrafficViolationsAdminPanel(
+                  sourceType: TrafficViolationService.sourceBooking,
+                  rentalId: widget.bookingId,
+                  rentalData: widget.bookingData,
+                ),
+                const SizedBox(height: 12),
+                ImmobilizerPanel(
+                  immobilized: _vm.immobilized,
+                  onChanged: _vm.isTogglingSecurity
+                      ? null
+                      : _toggleImmobilization,
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => UpdateTripLocationScreen(
+                          bookingId: widget.bookingId,
+                          bookingData: {
+                            ...widget.bookingData,
+                            if (_vm.pickupLocation case final place?)
+                              'pickupLocation': place.toMap(),
+                          },
+                        ),
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.gps_fixed, color: Colors.orange),
+                  label: Text(
+                    tr('updateLiveLocation'),
+                    style: TextStyle(color: Colors.white),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    padding: const EdgeInsets.all(14),
+                  ),
+                  onPressed: _vm.isBusy ? null : _updateBooking,
+                  child: _vm.isBusy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.black,
+                          ),
+                        )
+                      : Text(
+                          tr('updateBooking'),
+                          style: TextStyle(color: Colors.white),
+                        ),
+                ),
+              ]),
+            ),
           ),
         ),
       ),

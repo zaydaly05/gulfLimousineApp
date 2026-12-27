@@ -9,6 +9,7 @@ import '../../../core/motion/motion.dart';
 import '../../../core/services/app_config_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/safe_insets.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../utils/payment_validation.dart';
 
@@ -164,6 +165,7 @@ class _WalletPaymentScreenState extends State<WalletPaymentScreen> {
                     TextFormField(
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
+                      inputFormatters: const [WesternDigitsFormatter()],
                       textDirection: TextDirection.ltr,
                       decoration: InputDecoration(
                         labelText: tr('walletNumberYouPaidFrom'),

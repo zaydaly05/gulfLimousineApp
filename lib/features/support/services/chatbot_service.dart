@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../../../core/l10n/content_labels.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../../bookings/utils/booking_fields.dart';
 import '../models/chat_message.dart';
 
 class ChatbotReply {
@@ -75,221 +77,165 @@ class ChatbotService {
     );
   }
 
+  /// Built-in answers, used when the AI service is off or unreachable.
   Future<ChatbotReply> generateReply(String input) async {
-    final message = input.trim().toLowerCase();
-    if (message.isEmpty) {
+    if (input.trim().isEmpty) {
       return ChatbotReply(
-        text: 'Please type a message or tap one of the quick suggestions.',
+        text: tr('botEmpty'),
         suggestions: welcomeSuggestions,
       );
     }
-
-    if (_matches(message, [
-      'hello',
-      'hi',
-      'hey',
-      'good morning',
-      'good evening',
-    ])) {
-      return ChatbotReply(
-        text: 'Hello! How can I help you with your Gulf Limousine experience today?',
+    return switch (topicOf(input)) {
+      ChatTopic.security => ChatbotReply(
+        text: tr('botSecurity'),
+        suggestions: [tr('chipMyBookings'), tr('chipContact')],
+      ),
+      ChatTopic.cancellation => ChatbotReply(
+        text: tr('botCancel'),
+        suggestions: [tr('chipMyBookings'), tr('chipContact')],
+      ),
+      ChatTopic.pricing => await _pricingReply(),
+      ChatTopic.payment => ChatbotReply(
+        text: tr('botPayments'),
+        suggestions: [tr('chipMyBookings'), tr('chipShowCars')],
+      ),
+      ChatTopic.bookings => await _bookingsReply(),
+      ChatTopic.contact => ChatbotReply(
+        text: tr('botContact'),
+        suggestions: [tr('chipShowCars'), tr('chipMyBookings')],
+      ),
+      ChatTopic.cars => await _availableCarsReply(),
+      ChatTopic.account => ChatbotReply(
+        text: tr('botAccount'),
+        suggestions: [tr('chipContact')],
+      ),
+      ChatTopic.location => ChatbotReply(
+        text: tr('botLocation'),
+        suggestions: [tr('chipShowCars'), tr('chipContact')],
+      ),
+      ChatTopic.thanks => ChatbotReply(
+        text: tr('botThanks'),
         suggestions: welcomeSuggestions,
-      );
-    }
-
-    if (_matches(message, [
-      'car',
-      'cars',
-      'fleet',
-      'available',
-      'rent',
-      'vehicle',
-    ])) {
-      return _availableCarsReply();
-    }
-
-    if (_matches(message, [
-      'booking',
-      'bookings',
-      'reservation',
-      'my booking',
-      'rental',
-    ])) {
-      return _bookingsReply();
-    }
-
-    if (_matches(message, [
-      'payment',
-      'pay',
-      'wallet',
-      'card',
-      'cash',
-      'instapay',
-      'checkout',
-    ])) {
-      return const ChatbotReply(
-        text:
-            'We support these payment options:\n'
-            '• Credit / Debit Card\n'
-            '• Digital Wallet\n'
-            '• InstaPay\n'
-            '• Cash on pickup\n\n'
-            'Cash bookings stay pending until confirmed at pickup. '
-            'Other methods confirm your booking immediately after payment.',
-        suggestions: ['My bookings', 'Show available cars', 'Contact support'],
-      );
-    }
-
-    if (_matches(message, [
-      'price',
-      'cost',
-      'rate',
-      'how much',
-      'fee',
-      'pricing',
-    ])) {
-      return _pricingReply();
-    }
-
-    if (_matches(message, ['cancel', 'cancellation', 'refund'])) {
-      return const ChatbotReply(
-        text:
-            'To cancel or change a booking, open My Bookings from your dashboard '
-            'or contact our support team as soon as possible.\n\n'
-            'Refund eligibility depends on booking status and pickup time.',
-        suggestions: ['My bookings', 'Contact support'],
-      );
-    }
-
-    if (_matches(message, ['profile', 'account', 'password', 'email'])) {
-      return const ChatbotReply(
-        text:
-            'You can update your name, phone, and profile photo from the Profile screen. '
-            'Use Forgot Password on the login page if you need to reset your password.',
-        suggestions: ['Contact support'],
-      );
-    }
-
-    if (_matches(message, [
-      'contact',
-      'phone',
-      'email',
-      'support',
-      'help',
-      'call',
-    ])) {
-      return const ChatbotReply(
-        text:
-            'Need human support? Reach us at:\n'
-            '• Phone: +20 100 111 6666\n'
-            '• Email: info@gulflimousine.com\n'
-            '• Location: Cairo, Egypt',
-        suggestions: ['Show available cars', 'My bookings'],
-      );
-    }
-
-    if (_matches(message, [
-      'location',
-      'where',
-      'cairo',
-      'address',
-      'pickup',
-    ])) {
-      return const ChatbotReply(
-        text:
-            'Gulf Limousine Travel is based in Cairo, Egypt.\n'
-            'Pickup details are confirmed in your booking summary after you reserve a car.',
-        suggestions: ['Show available cars', 'Contact support'],
-      );
-    }
-
-    if (_matches(message, [
-      'security',
-      'geofence',
-      'safe zone',
-      'limit',
-      'lock',
-      'stolen',
-      'theft',
-    ])) {
-      return const ChatbotReply(
-        text:
-            'Our security measures include:\n'
-            '• 100km Safe Zone: Cars must stay within 100km of Cairo.\n'
-            '• GPS Tracking: All vehicles are monitored 24/7.\n'
-            '• Remote Lock: We can remotely immobilize vehicles if security terms are breached.\n'
-            '• Condition Videos: Mandatory video recording at pickup and return.',
-        suggestions: ['My bookings', 'Contact support'],
-      );
-    }
-
-    if (_matches(message, ['thank', 'thanks'])) {
-      return ChatbotReply(
-        text: 'You are welcome! Let me know if you need anything else.',
+      ),
+      ChatTopic.greeting => ChatbotReply(
+        text: tr('botHello'),
         suggestions: welcomeSuggestions,
-      );
-    }
-
-    return ChatbotReply(
-      text:
-          'I am not sure I understood that yet. Try asking about available cars, '
-          'your bookings, payment methods, or contact support.',
-      suggestions: welcomeSuggestions,
-    );
+      ),
+      null => ChatbotReply(
+        text: tr('botUnsure'),
+        suggestions: welcomeSuggestions,
+      ),
+    };
   }
 
-  bool _matches(String message, List<String> keywords) {
-    return keywords.any((keyword) => message.contains(keyword));
+  /// What each topic listens for, most specific first: "how much is a car"
+  /// is about price, "pay for my booking" about payment. English words
+  /// match whole words (a plain "contains" read "vehicle" as "hi" and
+  /// "card" as "car"); Arabic ones match inside words, because Arabic
+  /// joins "the", "and" and "my" to them.
+  static const _keywords = <ChatTopic, List<String>>{
+    ChatTopic.security: [
+      'security', 'geofence', 'safe zone', 'limit', 'lock', 'locked', //
+      'stolen', 'theft', 'gps', 'tracking',
+      'امان', 'المنطقه الامنه', 'سرقه', 'قفل', 'تتبع',
+    ],
+    ChatTopic.cancellation: [
+      'cancel', 'cancellation', 'refund', 'refunds', //
+      'الغاء', 'الغي', 'استرداد', 'استرجاع',
+    ],
+    ChatTopic.pricing: [
+      'price', 'prices', 'cost', 'costs', 'rate', 'rates', 'how much', //
+      'fee', 'fees', 'pricing', 'cheap', 'cheapest',
+      'سعر', 'اسعار', 'بكام', 'بكم', 'تكلفه', 'ارخص',
+    ],
+    ChatTopic.payment: [
+      'payment', 'payments', 'pay', 'paid', 'wallet', 'card', 'visa', //
+      'cash', 'instapay', 'checkout',
+      'دفع', 'ادفع', 'محفظه', 'بطاقه', 'فيزا', 'نقدا', 'كاش', 'انستاباي',
+    ],
+    ChatTopic.bookings: [
+      'booking', 'bookings', 'reservation', 'reservations', 'my rental', //
+      'حجز', 'حجوز',
+    ],
+    ChatTopic.contact: [
+      'contact', 'phone', 'support', 'help', 'call', 'whatsapp', //
+      'تواصل', 'اتصل', 'اتصال', 'الدعم', 'مساعده', 'واتساب', 'رقمكم',
+    ],
+    ChatTopic.cars: [
+      'car', 'cars', 'fleet', 'available', 'rent', 'vehicle', 'vehicles', //
+      'سياره', 'سيارات', 'عربيه', 'عربيات', 'ايجار', 'تاجير', 'استاجر',
+    ],
+    ChatTopic.account: [
+      'profile', 'account', 'password', 'email', //
+      'حسابي', 'الملف الشخصي', 'كلمه المرور', 'الباسورد', 'البريد',
+    ],
+    ChatTopic.location: [
+      'location', 'where', 'cairo', 'address', 'pickup', //
+      'فين', 'اين', 'عنوان', 'القاهره', 'الاستلام', 'مكانكم',
+    ],
+    ChatTopic.thanks: ['thank', 'thanks', 'شكرا'],
+    ChatTopic.greeting: [
+      'hello', 'hi', 'hey', 'good morning', 'good evening', //
+      'مرحبا', 'اهلا', 'السلام عليكم', 'صباح الخير', 'مساء الخير',
+    ],
+  };
+
+  /// The topic a message is about, or null when none is recognised.
+  static ChatTopic? topicOf(String input) {
+    final message = _normalize(input);
+    final words = ' ${message.replaceAll(RegExp('[^a-z0-9]+'), ' ')} ';
+    for (final MapEntry(key: topic, value: keywords) in _keywords.entries) {
+      for (final keyword in keywords) {
+        final english = keyword.codeUnitAt(0) < 128;
+        if (english
+            ? words.contains(' $keyword ')
+            : message.contains(keyword)) {
+          return topic;
+        }
+      }
+    }
+    return null;
   }
+
+  /// Lower case, with the Arabic letters people type interchangeably
+  /// (أ/ا, ة/ه, ى/ي) made the same and vowel marks removed.
+  static String _normalize(String input) => input
+      .toLowerCase()
+      .replaceAll(RegExp('[\u064B-\u0652\u0640]'), '')
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ى', 'ي');
+
+  static String _price(num value) => value.toStringAsFixed(0);
 
   Future<ChatbotReply> _availableCarsReply() async {
     final snapshot = await _firestore.collection('cars').get();
-    if (snapshot.docs.isEmpty) {
-      return const ChatbotReply(
-        text: 'No cars are listed in the fleet right now. Please check again soon.',
-        suggestions: ['Contact support'],
-      );
-    }
-
-    final available = snapshot.docs.where((doc) {
-      final data = doc.data();
-      return data['available'] != false;
-    }).toList();
-
+    final available = [
+      for (final doc in snapshot.docs)
+        if (doc.data()['available'] != false) doc.data(),
+    ];
     if (available.isEmpty) {
-      return const ChatbotReply(
-        text:
-            'All cars are currently booked. New availability is updated regularly, '
-            'so please check again later or contact support.',
-        suggestions: ['Contact support', 'My bookings'],
+      return ChatbotReply(
+        text: tr('botNoCars'),
+        suggestions: [tr('chipContact'), tr('chipMyBookings')],
       );
     }
 
-    final buffer = StringBuffer(
-      'We currently have ${available.length} available car(s):\n',
-    );
-
-    final preview = available.take(5);
-    for (final doc in preview) {
-      final data = doc.data();
-      final name = data['name'] ?? data['car_name'] ?? 'Car';
-      final brand = data['brand']?.toString();
-      final price = data['price_per_day'] ?? data['price'];
-      buffer.writeln(
-        '• $name${brand != null && brand.isNotEmpty ? ' ($brand)' : ''}'
-        '${price != null ? ' — EGP $price/day' : ''}',
-      );
-    }
-
-    if (available.length > preview.length) {
-      buffer.writeln('\nOpen Browse Cars to see the full fleet.');
-    } else {
-      buffer.writeln('\nOpen Browse Cars to reserve one.');
-    }
-
+    final lines = [
+      for (final car in available.take(5))
+        [
+          '• ${carNameOf(car, fallback: tr('carFallback'))}',
+          if (car['price_per_day'] ?? car['price'] case final num price)
+            tr('botPerDay', args: {'price': _price(price)}),
+        ].join(' — '),
+    ];
     return ChatbotReply(
-      text: buffer.toString().trim(),
-      suggestions: const ['My bookings', 'Payment methods'],
+      text: [
+        tr('botCarsIntro', args: {'count': '${available.length}'}),
+        lines.join('\n'),
+        tr(available.length > 5 ? 'botCarsMore' : 'botCarsReserve'),
+      ].join('\n\n'),
+      suggestions: [tr('chipMyBookings'), tr('chipPayments')],
     );
   }
 
@@ -297,7 +243,7 @@ class ChatbotService {
     final user = _auth.currentUser;
     if (user == null) {
       return ChatbotReply(
-        text: 'Please sign in to view your bookings.',
+        text: tr('botSignIn'),
         suggestions: welcomeSuggestions,
       );
     }
@@ -311,9 +257,9 @@ class ChatbotService {
     } catch (_) {
       final email = user.email;
       if (email == null || email.isEmpty) {
-        return const ChatbotReply(
-          text: 'I could not load your bookings right now. Please try again.',
-          suggestions: ['Contact support'],
+        return ChatbotReply(
+          text: tr('botBookingsFailed'),
+          suggestions: [tr('chipContact')],
         );
       }
       snapshot = await _firestore
@@ -323,11 +269,9 @@ class ChatbotService {
     }
 
     if (snapshot.docs.isEmpty) {
-      return const ChatbotReply(
-        text:
-            'You do not have any bookings yet.\n'
-            'Browse available cars and complete checkout to create your first rental.',
-        suggestions: ['Show available cars', 'Payment methods'],
+      return ChatbotReply(
+        text: tr('botNoBookings'),
+        suggestions: [tr('chipShowCars'), tr('chipPayments')],
       );
     }
 
@@ -341,25 +285,21 @@ class ChatbotService {
         return bDate.compareTo(aDate);
       });
 
-    final buffer = StringBuffer('Here are your latest bookings:\n');
-    for (final doc in docs.take(5)) {
-      final data = doc.data();
-      final carName = data['car_name'] ?? data['carName'] ?? 'Car';
-      final status = data['status'] ?? 'pending';
-      buffer.writeln('• $carName — $status');
-    }
-
-    if (docs.length > 5) {
-      buffer.writeln('\nOpen My Bookings for the full list.');
-    }
-
+    final lines = [
+      for (final doc in docs.take(5))
+        [
+          '• ${resolveBookingCar(doc.data())}',
+          resolveBookingDateLabel(doc.data()),
+          tr((doc.data()['status'] ?? 'pending').toString().toLowerCase()),
+        ].where((part) => part.isNotEmpty).join(' — '),
+    ];
     return ChatbotReply(
-      text: buffer.toString().trim(),
-      suggestions: const [
-        'Show available cars',
-        'Payment methods',
-        'Contact support',
-      ],
+      text: [
+        tr('botBookingsIntro'),
+        lines.join('\n'),
+        if (docs.length > 5) tr('botBookingsMore'),
+      ].join('\n\n'),
+      suggestions: [tr('chipShowCars'), tr('chipPayments'), tr('chipContact')],
     );
   }
 
@@ -367,48 +307,43 @@ class ChatbotService {
     final snapshot = await _firestore
         .collection('cars')
         .where('available', isEqualTo: true)
-        .limit(10)
         .get();
+    final prices = [
+      for (final doc in snapshot.docs)
+        if (doc.data()['price_per_day'] ?? doc.data()['price']
+            case final num price)
+          price,
+    ]..sort();
 
-    if (snapshot.docs.isEmpty) {
-      return const ChatbotReply(
-        text:
-            'Pricing depends on the car model and rental duration. '
-            'Open Browse Cars to see current daily rates.',
-        suggestions: ['Show available cars', 'Contact support'],
+    if (prices.isEmpty) {
+      return ChatbotReply(
+        text: tr('botPricingUnknown'),
+        suggestions: [tr('chipShowCars'), tr('chipContact')],
       );
     }
-
-    double? minPrice;
-    double? maxPrice;
-    for (final doc in snapshot.docs) {
-      final price = doc.data()['price_per_day'] ?? doc.data()['price'];
-      if (price is! num) continue;
-      final value = price.toDouble();
-      minPrice = minPrice == null
-          ? value
-          : (value < minPrice ? value : minPrice);
-      maxPrice = maxPrice == null
-          ? value
-          : (value > maxPrice ? value : maxPrice);
-    }
-
-    if (minPrice == null || maxPrice == null) {
-      return const ChatbotReply(
-        text: 'Rates vary by vehicle. Browse Cars shows the exact daily price before checkout.',
-        suggestions: ['Show available cars'],
-      );
-    }
-
-    final range = minPrice == maxPrice
-        ? 'EGP ${minPrice.toStringAsFixed(0)} per day'
-        : 'EGP ${minPrice.toStringAsFixed(0)} – ${maxPrice.toStringAsFixed(0)} per day';
-
     return ChatbotReply(
-      text:
-          'Current available cars are priced around $range.\n'
-          'Your final total also depends on rental days and selected dates.',
-      suggestions: const ['Show available cars', 'Payment methods'],
+      text: prices.first == prices.last
+          ? tr('botPricingOne', args: {'price': _price(prices.first)})
+          : tr(
+              'botPricingRange',
+              args: {'min': _price(prices.first), 'max': _price(prices.last)},
+            ),
+      suggestions: [tr('chipShowCars'), tr('chipPayments')],
     );
   }
+}
+
+/// What a customer's message is about (see [ChatbotService.topicOf]).
+enum ChatTopic {
+  security,
+  cancellation,
+  pricing,
+  payment,
+  bookings,
+  contact,
+  cars,
+  account,
+  location,
+  thanks,
+  greeting,
 }
