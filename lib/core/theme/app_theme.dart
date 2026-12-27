@@ -21,6 +21,7 @@ Widget _pressedLabel(
 class AppTheme {
   static const Color primary = Color(0xFF000000); // Black
   static const Color accent = Color(0xFFFF8C00); // Orange
+  static const Color whatsApp = Color(0xFF25D366); // Its brand green
   static const Color background = Color(0xFFF7F7F7); // Soft white
 
   static ThemeData lightTheme = ThemeData(

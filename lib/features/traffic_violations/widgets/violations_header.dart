@@ -1,9 +1,7 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
-import '../../../core/motion/motion.dart';
+import '../../../core/widgets/dark_summary.dart';
 import '../services/traffic_violation_filter.dart';
 import '../services/traffic_violation_service.dart';
 
@@ -26,12 +24,12 @@ class ViolationsHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget statusChip(String label, String value) => _FilterChip(
+    Widget statusChip(String label, String value) => DarkFilterChip(
       label: label,
       selected: filter.status == value,
       onSelected: () => onFilterChanged(filter.copyWith(status: value)),
     );
-    Widget sourceChip(String label, String value) => _FilterChip(
+    Widget sourceChip(String label, String value) => DarkFilterChip(
       label: label,
       selected: filter.source == value,
       onSelected: () => onFilterChanged(filter.copyWith(source: value)),
@@ -49,9 +47,9 @@ class ViolationsHeader extends StatelessWidget {
           const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(child: _TotalTile(tr('pending'), egp(pendingTotal))),
+              Expanded(child: DarkTotalTile(tr('pending'), egp(pendingTotal))),
               const SizedBox(width: 10),
-              Expanded(child: _TotalTile(tr('collected'), egp(paidTotal))),
+              Expanded(child: DarkTotalTile(tr('collected'), egp(paidTotal))),
             ],
           ),
           const SizedBox(height: 12),
@@ -106,74 +104,6 @@ class ViolationsHeader extends StatelessWidget {
                 ),
               ),
             ),
-        ],
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onSelected,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onSelected;
-
-  @override
-  Widget build(BuildContext context) {
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      selectedColor: Colors.orange,
-      backgroundColor: Colors.grey.shade900,
-      labelStyle: TextStyle(
-        color: selected ? Colors.black : Colors.white,
-        fontWeight: FontWeight.w600,
-      ),
-      side: BorderSide(color: selected ? Colors.orange : Colors.grey.shade700),
-      onSelected: (_) {
-        unawaited(Haptics.selection());
-        onSelected();
-      },
-    );
-  }
-}
-
-class _TotalTile extends StatelessWidget {
-  const _TotalTile(this.label, this.value);
-
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade900,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.orange.withValues(alpha: 0.4)),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            style: TextStyle(color: Colors.grey.shade400, fontSize: 12),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            value,
-            style: const TextStyle(
-              color: Colors.orange,
-              fontWeight: FontWeight.bold,
-              fontSize: 18,
-            ),
-          ),
         ],
       ),
     );

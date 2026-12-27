@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
@@ -9,6 +7,7 @@ import '../../../core/utils/live_refresh.dart';
 import '../../../core/utils/navigation.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/language_picker.dart';
 import '../../../core/widgets/skeleton_list.dart';
@@ -97,7 +96,7 @@ class _CarList extends StatelessWidget {
             child: AdminCarCard(
               car: car,
               onUploadImage: () => _uploadImage(context, car.id),
-              onDelete: () => _confirmDelete(context, car),
+              onDelete: () => _delete(context, car),
             ),
           );
         },
@@ -115,46 +114,14 @@ class _CarList extends StatelessWidget {
     }
   }
 
-  void _confirmDelete(BuildContext context, Car car) {
-    unawaited(
-      showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: Colors.grey.shade900,
-          title: Text(
-            context.t('delete'),
-            style: const TextStyle(color: Colors.white),
-          ),
-          content: Text(
-            context.t('cannotBeUndone'),
-            style: const TextStyle(color: Colors.white70),
-          ),
-          actions: [
-            TextButton(
-              child: Text(context.t('cancel')),
-              onPressed: () => Navigator.pop(dialogContext),
-            ),
-            TextButton(
-              child: Text(
-                context.t('delete'),
-                style: const TextStyle(color: Colors.red),
-              ),
-              onPressed: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                if (dialogContext.mounted) Navigator.pop(dialogContext);
-                try {
-                  final imageKept = await vm.deleteCar(car);
-                  if (imageKept) {
-                    messenger.showInfo(tr('carDeletedButItsImage'));
-                  }
-                } catch (e) {
-                  messenger.showError(e);
-                }
-              },
-            ),
-          ],
-        ),
-      ),
-    );
+  Future<void> _delete(BuildContext context, Car car) async {
+    if (!await confirmDelete(context) || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final imageKept = await vm.deleteCar(car);
+      if (imageKept) messenger.showInfo(tr('carDeletedButItsImage'));
+    } catch (e) {
+      messenger.showError(e);
+    }
   }
 }

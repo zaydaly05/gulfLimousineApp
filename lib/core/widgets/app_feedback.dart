@@ -65,9 +65,6 @@ extension AppFeedback on ScaffoldMessengerState {
 void showError(BuildContext context, Object? error, {String? title}) =>
     ScaffoldMessenger.maybeOf(context)?.showError(error, title: title);
 
-void showSuccess(BuildContext context, String message) =>
-    ScaffoldMessenger.maybeOf(context)?.showSuccess(message);
-
 /// A full-area message for content that could not load, with a retry
 /// button when [onRetry] is given. Scrollable, so pull-to-refresh still
 /// works around it.

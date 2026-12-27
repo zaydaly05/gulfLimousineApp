@@ -147,10 +147,24 @@ Big screens keep only layout; their sections live in the feature's
 | `bookings/views/manage_bookings.dart` | `bookings/widgets/admin_booking_card.dart` |
 | `bookings/views/booking_page.dart` | `bookings/widgets/` (fleet picker, form rows, price summary) |
 | `bookings/views/edit_booking_screen.dart` | `bookings/widgets/edit_booking_panels.dart` |
+| `bookings/views/my_bookings_screen.dart` | `bookings/widgets/booking_card.dart` with its details and actions; what a customer may do next is decided in `bookings/utils/booking_progress.dart` |
+| `complimentary/views/complimentary_rentals_screen.dart` | `complimentary/widgets/` (totals header, gift card) |
 | `payments/views/view_payments.dart` | `payments/widgets/payment_card.dart` |
 | `traffic_violations/views/traffic_violations_screen.dart` | `traffic_violations/widgets/`; filter rules in its `services/` |
 | `profile/views/profile_screen.dart` | `profile/widgets/` |
 | `auth/views/login_screen.dart` | `auth/widgets/login_widgets.dart`; sign-in logic in `auth/services/login_service.dart` |
+
+Shared pieces for the black admin screens, so no screen draws its own:
+
+| Need | Use |
+|---|---|
+| Ask before deleting or signing out | `confirmDelete`, `showConfirmDialog` (`core/widgets/confirm_dialog.dart`) |
+| Form fields, dropdowns, pickers, submit button | `core/widgets/dark_form_fields.dart` |
+| Totals and filter chips above a list | `core/widgets/dark_summary.dart` |
+
+The assistant is split by job: `support/services/assistant_prompt.dart` (what
+the AI is told), `assistant_data.dart` (the live data it answers from) and
+`gemini_chat_service.dart` (asking the AI and streaming its answer).
 
 Open another page with `openPage(context, const SomeScreen())`
 (`core/utils/navigation.dart`).

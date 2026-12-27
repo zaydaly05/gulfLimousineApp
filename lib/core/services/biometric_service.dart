@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../l10n/locale_service.dart';
 import '../widgets/app_feedback.dart';
+import '../widgets/confirm_dialog.dart';
 
 class BiometricService {
   BiometricService._();
@@ -177,25 +178,15 @@ class BiometricService {
     final label = await methodLabel();
     if (!context.mounted) return;
 
-    final enable = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(tr('enableBiometric')),
-        content: Text(tr('useToLogInNext', args: {'label': label})),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(tr('notNow')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(tr('enable')),
-          ),
-        ],
-      ),
+    final enable = await showConfirmDialog(
+      context,
+      title: tr('enableBiometric'),
+      message: tr('useToLogInNext', args: {'label': label}),
+      confirmLabel: tr('enable'),
+      cancelLabel: tr('notNow'),
     );
 
-    if (enable == true) {
+    if (enable) {
       final ok = await enableWithPrompt();
       if (ok && email != null && password != null) {
         await rememberEmailLogin(email, password);

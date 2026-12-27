@@ -5,6 +5,7 @@ import '../../../core/l10n/locale_service.dart';
 import '../../../core/mvvm/view_model_builder.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../data/models/trip_note.dart';
 import '../view_models/trip_notes_view_model.dart';
@@ -106,25 +107,14 @@ class TripNotesScreen extends StatelessWidget {
     TripNotesViewModel vm,
     TripNote note,
   ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.t('deleteNote')),
-        content: Text(context.t('cannotBeUndone')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.t('cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: Text(context.t('delete')),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: context.t('deleteNote'),
+      message: context.t('cannotBeUndone'),
+      confirmLabel: context.t('delete'),
+      confirmColor: Colors.red,
     );
-    if (confirmed != true) return;
+    if (!confirmed) return;
     try {
       await vm.delete(note);
     } catch (e) {

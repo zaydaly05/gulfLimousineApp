@@ -10,6 +10,7 @@ import '../../../core/services/notification_service.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/image_decode.dart';
 import '../../../core/utils/safe_insets.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/language_picker.dart';
 import '../../../core/widgets/section_title.dart';
 import '../../auth/services/auth_navigation.dart';
@@ -87,24 +88,13 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Future<void> _logout() async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.t('logout')),
-        content: Text(context.t('logoutConfirm')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.t('cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.t('logout')),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: context.t('logout'),
+      message: context.t('logoutConfirm'),
+      confirmLabel: context.t('logout'),
     );
-    if (confirm != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     await AuthNavigation.signOut(context);
   }
 

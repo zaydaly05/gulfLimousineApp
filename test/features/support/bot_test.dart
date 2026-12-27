@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gulflimousine_travel/core/l10n/locale_service.dart';
 import 'package:gulflimousine_travel/core/services/app_config_service.dart';
 import 'package:gulflimousine_travel/features/support/models/chat_message.dart';
+import 'package:gulflimousine_travel/features/support/services/assistant_prompt.dart';
 import 'package:gulflimousine_travel/features/support/services/chatbot_service.dart';
 import 'package:gulflimousine_travel/features/support/services/gemini_chat_service.dart';
 import 'package:gulflimousine_travel/features/support/view_models/chat_view_model.dart';
@@ -85,12 +86,12 @@ void main() {
 
   test('conversation sent to the AI starts with the user and is capped', () {
     final history = [_msg('welcome'), _msg('q1', user: true), _msg('a1')];
-    final sent = GeminiChatService.conversation(history);
+    final sent = assistantConversation(history);
     expect(sent.map((m) => m['role']), ['user', 'model']);
 
     final long = [for (var i = 0; i < 30; i++) _msg('m$i', user: i.isEven)];
-    final capped = GeminiChatService.conversation(long);
-    expect(capped.length, lessThanOrEqualTo(GeminiChatService.maxHistory));
+    final capped = assistantConversation(long);
+    expect(capped.length, lessThanOrEqualTo(maxAssistantHistory));
     expect(capped.first['role'], 'user');
   });
 
