@@ -59,6 +59,13 @@ abstract final class LoginService {
   /// Shows the Google account picker (always, so the user can switch
   /// accounts), signs in and makes sure a profile exists.
   static Future<User> signInWithGoogle() async {
+    if (kIsWeb) {
+      // The plugin's picker only exists on phones. Nothing may be awaited
+      // before the pop-up, or browsers block it.
+      final result = await AuthRepository.instance.signInWithGooglePopup();
+      await UserProfileService.ensureGoogleUser(result.user!);
+      return result.user!;
+    }
     await _google.signOut();
     final account = await _google.authenticate();
     final credential = GoogleAuthProvider.credential(
@@ -74,6 +81,13 @@ abstract final class LoginService {
   /// True for the error Google sign-in throws when the user closes the
   /// picker, which should not be shown as a failure.
   static bool isCancellation(Object error) {
+    if (error is FirebaseAuthException &&
+        const {
+          'popup-closed-by-user',
+          'cancelled-popup-request',
+        }.contains(error.code)) {
+      return true;
+    }
     final text = error.toString().toLowerCase();
     return text.contains('canceled') || text.contains('cancelled');
   }

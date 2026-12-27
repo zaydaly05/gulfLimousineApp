@@ -51,4 +51,24 @@ void main() {
       expect(calls, 1);
     });
   });
+
+  group('LoginService.isCancellation', () {
+    test('closing the Google pop-up is not a failure', () {
+      for (final code in ['popup-closed-by-user', 'cancelled-popup-request']) {
+        expect(
+          LoginService.isCancellation(FirebaseAuthException(code: code)),
+          isTrue,
+        );
+      }
+    });
+
+    test('a blocked pop-up is a failure', () {
+      expect(
+        LoginService.isCancellation(
+          FirebaseAuthException(code: 'popup-blocked'),
+        ),
+        isFalse,
+      );
+    });
+  });
 }

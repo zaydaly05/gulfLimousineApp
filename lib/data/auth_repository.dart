@@ -28,6 +28,12 @@ class AuthRepository {
   Future<UserCredential> signInWithCredential(AuthCredential credential) =>
       _auth.signInWithCredential(credential).timeout(_timeout);
 
+  /// Google sign-in in a browser, always offering the account picker. No
+  /// timeout: the person may take a while in the pop-up.
+  Future<UserCredential> signInWithGooglePopup() => _auth.signInWithPopup(
+    GoogleAuthProvider()..setCustomParameters({'prompt': 'select_account'}),
+  );
+
   Future<UserCredential> signUp(String email, String password) =>
       _auth.createUserWithEmailAndPassword(email: email, password: password);
 
