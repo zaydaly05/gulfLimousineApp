@@ -8,6 +8,7 @@ import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/utils/image_decode.dart';
 import '../../../core/utils/safe_insets.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/biometric_settings_tile.dart';
 import '../../../core/widgets/language_picker.dart';
@@ -30,6 +31,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final nationalIdController = TextEditingController();
 
   final _vm = ProfileViewModel();
+  final _formKey = GlobalKey<FormState>();
+  bool _hadPhone = false;
+  bool _hadNationalId = false;
   final ImagePicker _picker = ImagePicker();
   final _biometricKey = GlobalKey<BiometricSettingsTileState>();
 
@@ -56,6 +60,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     emailController.text = details.email;
     phoneController.text = details.phone;
     nationalIdController.text = details.nationalId;
+    _hadPhone = details.phone.trim().isNotEmpty;
+    _hadNationalId = details.nationalId.trim().isNotEmpty;
   }
 
   Future<void> _pickImage() async {
@@ -89,6 +95,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _saveProfile() async {
+    if (!_formKey.currentState!.validate()) {
+      // The fields are at the top; Save is at the bottom of a long page.
+      ScaffoldMessenger.of(context).showInfo(tr('checkHighlightedFields'));
+      return;
+    }
     try {
       await _vm.save(
         name: nameController.text,
@@ -154,97 +165,114 @@ class _ProfileScreenState extends State<ProfileScreen> {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: EdgeInsets.all(20).withSafeBottom(context),
-          child: EntranceCascade(
-            children: [
-              Semantics(
-                button: true,
-                label: context.t('tapChangePhoto'),
-                child: GestureDetector(
-                  onTap: _pickImage,
-                  child: CircleAvatar(
-                    radius: 50,
-                    backgroundColor: Colors.orange,
-                    backgroundImage: avatar,
-                    child: avatar == null
-                        ? const Icon(
-                            Icons.person,
-                            size: 60,
-                            color: Colors.black,
+          child: Form(
+            key: _formKey,
+            child: EntranceCascade(
+              children: [
+                Semantics(
+                  button: true,
+                  label: context.t('tapChangePhoto'),
+                  child: GestureDetector(
+                    onTap: _pickImage,
+                    child: CircleAvatar(
+                      radius: 50,
+                      backgroundColor: Colors.orange,
+                      backgroundImage: avatar,
+                      child: avatar == null
+                          ? const Icon(
+                              Icons.person,
+                              size: 60,
+                              color: Colors.black,
+                            )
+                          : null,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  context.t('tapChangePhoto'),
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                ),
+                const SizedBox(height: 20),
+                ProfileTextField(
+                  context.t('fullName'),
+                  nameController,
+                  validator: validateName,
+                ),
+                ProfileTextField(
+                  context.t('email'),
+                  emailController,
+                  enabled: false,
+                  ltr: true,
+                ),
+                ProfileTextField(
+                  context.t('phone'),
+                  phoneController,
+                  ltr: true,
+                  keyboardType: TextInputType.phone,
+                  // Can't be cleared once saved; older profiles without one
+                  // can still save their other changes.
+                  validator: (v) => validatePhone(v, required: _hadPhone),
+                ),
+                ProfileTextField(
+                  tr('nationalId'),
+                  nationalIdController,
+                  ltr: true,
+                  validator: (v) =>
+                      validateNationalId(v, required: _hadNationalId),
+                ),
+
+                const SizedBox(height: 24),
+                ProfileSectionHeader(Icons.security, tr('securityPrivacy')),
+                const SizedBox(height: 12),
+                AccountSecurityCard(biometricKey: _biometricKey),
+
+                const SizedBox(height: 24),
+                ProfileSectionHeader(
+                  Icons.document_scanner,
+                  tr('verificationDocuments'),
+                ),
+                const SizedBox(height: 12),
+                DocumentPhotoTile(
+                  label: tr('nationalIdPhoto'),
+                  localFile: _vm.pickedOf(ProfilePhoto.nationalId),
+                  remoteUrl: _vm.urlOf(ProfilePhoto.nationalId),
+                  onTap: () => _pickImageForField(true),
+                ),
+                const SizedBox(height: 14),
+                DocumentPhotoTile(
+                  label: tr('driverLicensePhoto'),
+                  localFile: _vm.pickedOf(ProfilePhoto.license),
+                  remoteUrl: _vm.urlOf(ProfilePhoto.license),
+                  onTap: () => _pickImageForField(false),
+                ),
+                const SizedBox(height: 24),
+                ProfileSectionHeader(Icons.language, tr('regionalSettings')),
+                const SizedBox(height: 12),
+                const LanguagePicker(),
+                const SizedBox(height: 32),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orange,
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                    onPressed: _vm.isBusy ? null : _saveProfile,
+                    child: _vm.isBusy
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.black,
+                            ),
                           )
-                        : null,
+                        : Text(context.t('saveChanges')),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                context.t('tapChangePhoto'),
-                style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
-              ),
-              const SizedBox(height: 20),
-              ProfileTextField(context.t('fullName'), nameController),
-              ProfileTextField(
-                context.t('email'),
-                emailController,
-                enabled: false,
-                ltr: true,
-              ),
-              ProfileTextField(context.t('phone'), phoneController, ltr: true),
-              ProfileTextField(
-                tr('nationalId'),
-                nationalIdController,
-                ltr: true,
-              ),
-
-              const SizedBox(height: 24),
-              ProfileSectionHeader(Icons.security, tr('securityPrivacy')),
-              const SizedBox(height: 12),
-              AccountSecurityCard(biometricKey: _biometricKey),
-
-              const SizedBox(height: 24),
-              ProfileSectionHeader(
-                Icons.document_scanner,
-                tr('verificationDocuments'),
-              ),
-              const SizedBox(height: 12),
-              DocumentPhotoTile(
-                label: tr('nationalIdPhoto'),
-                localFile: _vm.pickedOf(ProfilePhoto.nationalId),
-                remoteUrl: _vm.urlOf(ProfilePhoto.nationalId),
-                onTap: () => _pickImageForField(true),
-              ),
-              const SizedBox(height: 14),
-              DocumentPhotoTile(
-                label: tr('driverLicensePhoto'),
-                localFile: _vm.pickedOf(ProfilePhoto.license),
-                remoteUrl: _vm.urlOf(ProfilePhoto.license),
-                onTap: () => _pickImageForField(false),
-              ),
-              const SizedBox(height: 24),
-              ProfileSectionHeader(Icons.language, tr('regionalSettings')),
-              const SizedBox(height: 12),
-              const LanguagePicker(),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onPressed: _vm.isBusy ? null : _saveProfile,
-                  child: _vm.isBusy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.black,
-                          ),
-                        )
-                      : Text(context.t('saveChanges')),
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

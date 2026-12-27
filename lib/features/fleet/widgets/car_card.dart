@@ -70,40 +70,75 @@ class CarCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      '${car['brand']} · ${fuelLabel('${car['fuel_type']}')} · ${car['seats'] ?? '-'} ${context.t('seats')}',
-                      style: TextStyle(
-                        color: Colors.grey.shade600,
-                        fontSize: 13,
-                      ),
-                    ),
-                    if (avg != null) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        '★ ${avg.toStringAsFixed(1)} ($count)',
-                        style: const TextStyle(
-                          color: AppTheme.accent,
-                          fontSize: 13,
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 4,
+                      children: [
+                        _Spec(Icons.sell_outlined, '${car['brand']}'),
+                        _Spec(
+                          Icons.local_gas_station_outlined,
+                          fuelLabel('${car['fuel_type']}'),
                         ),
-                      ),
-                    ],
-                    const SizedBox(height: 4),
+                        _Spec(
+                          Icons.event_seat_outlined,
+                          '${car['seats'] ?? '-'} ${context.t('seats')}',
+                        ),
+                        if (avg != null)
+                          _Spec(
+                            Icons.star_rounded,
+                            '${avg.toStringAsFixed(1)} ($count)',
+                            color: AppTheme.accent,
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
                     Text(
                       car['price'] as String,
                       style: const TextStyle(
                         color: AppTheme.accent,
+                        fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
                   ],
                 ),
               ),
+              const SizedBox(width: 12),
               ElevatedButton(
                 key: rentKey,
                 onPressed: onRent,
                 child: Text(context.t('rent')),
               ),
             ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// One detail of a car, with its icon.
+class _Spec extends StatelessWidget {
+  const _Spec(this.icon, this.text, {this.color});
+
+  final IconData icon;
+  final String text;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: color ?? Colors.grey.shade600),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(
+              color: color ?? Colors.grey.shade700,
+              fontSize: 13,
+            ),
           ),
         ),
       ],

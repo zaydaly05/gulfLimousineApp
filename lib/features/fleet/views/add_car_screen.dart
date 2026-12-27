@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/utils/image_decode.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/dark_form_fields.dart';
 import '../view_models/car_form_view_model.dart';
 import '../widgets/fleet_colors_editor.dart';
 
@@ -39,13 +41,12 @@ class _AddCarScreenState extends State<AddCarScreen> {
   /// Price per day: a positive number (a typo like "1,500" or "abc" used to
   /// reach double.parse and fail the save with a generic error).
   static String? _validatePrice(String? v) {
-    final n = double.tryParse((v ?? '').trim());
-    return n == null || n <= 0 ? tr('enterAValidPricePer') : null;
+    return parsePositiveAmount(v) == null ? tr('enterAValidPricePer') : null;
   }
 
   static String? _validateSeats(String? v) {
     final n = int.tryParse((v ?? '').trim());
-    return n == null || n <= 0 ? tr('enterValidSeats') : null;
+    return n == null || n <= 0 || n > 60 ? tr('enterValidSeats') : null;
   }
 
   Future<void> _addCar() async {
@@ -99,111 +100,117 @@ class _AddCarScreenState extends State<AddCarScreen> {
           padding: const EdgeInsets.all(16),
           child: Form(
             key: _formKey,
-            child: ListView(
-              children: cascadeIn([
-                /// 🖼 IMAGE UPLOAD
-                Semantics(
-                  button: true,
-                  label: tr('uploadCarImage'),
-                  child: GestureDetector(
-                    onTap: _uploadImage,
-                    child: Container(
-                      height: 180,
-                      decoration: BoxDecoration(
-                        color: Colors.grey.shade800,
-                        borderRadius: BorderRadius.circular(16),
-                        image: _vm.imageUrl != null
-                            ? DecorationImage(
-                                image: ResizeImage(
-                                  NetworkImage(_vm.imageUrl!),
-                                  width: screenDecodeWidth(context),
+            child: SingleChildScrollView(
+              // Not a lazy list: a field scrolled out of view must still be
+              // validated on save.
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: cascadeIn([
+                  /// 🖼 IMAGE UPLOAD
+                  Semantics(
+                    button: true,
+                    label: tr('uploadCarImage'),
+                    child: GestureDetector(
+                      onTap: _uploadImage,
+                      child: Container(
+                        height: 180,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade800,
+                          borderRadius: BorderRadius.circular(16),
+                          image: _vm.imageUrl != null
+                              ? DecorationImage(
+                                  image: ResizeImage(
+                                    NetworkImage(_vm.imageUrl!),
+                                    width: screenDecodeWidth(context),
+                                  ),
+                                  fit: BoxFit.cover,
+                                )
+                              : null,
+                        ),
+                        child: _vm.imageUrl == null
+                            ? const Center(
+                                child: Icon(
+                                  Icons.add_a_photo,
+                                  size: 50,
+                                  color: Colors.white70,
                                 ),
-                                fit: BoxFit.cover,
                               )
                             : null,
                       ),
-                      child: _vm.imageUrl == null
-                          ? const Center(
-                              child: Icon(
-                                Icons.add_a_photo,
-                                size: 50,
-                                color: Colors.white70,
-                              ),
-                            )
-                          : null,
                     ),
                   ),
-                ),
 
-                const SizedBox(height: 20),
+                  const SizedBox(height: 20),
 
-                _input(tr('carName'), name),
-                _input(tr('carNameArOptional'), nameAr, required: false),
-                _input(tr('brand'), brand),
-                _input(
-                  tr('pricePerDay'),
-                  price,
-                  type: const TextInputType.numberWithOptions(decimal: true),
-                  validator: _validatePrice,
-                ),
-                _input(
-                  tr('numberOfSeats'),
-                  seats,
-                  type: TextInputType.number,
-                  validator: _validateSeats,
-                ),
-
-                const SizedBox(height: 10),
-                Text(tr('fuelType'), style: TextStyle(color: Colors.white)),
-                const SizedBox(height: 5),
-
-                DropdownButtonFormField<String>(
-                  initialValue: _vm.fuelType,
-                  dropdownColor: Colors.grey.shade900,
-                  items: ["Petrol", "Diesel", "Electric"]
-                      .map(
-                        (e) => DropdownMenuItem(
-                          value: e,
-                          child: Text(fuelLabel(e)),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (val) => _vm.setFuelType(val!),
-                  decoration: InputDecoration(
-                    filled: true,
-                    fillColor: Colors.grey.shade800,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
+                  _input(tr('carName'), name),
+                  _input(tr('carNameArOptional'), nameAr, required: false),
+                  _input(tr('brand'), brand),
+                  _input(
+                    tr('pricePerDay'),
+                    price,
+                    type: const TextInputType.numberWithOptions(decimal: true),
+                    validator: _validatePrice,
                   ),
-                ),
-
-                const SizedBox(height: 16),
-                FleetColorsEditor(
-                  initial: const [],
-                  onChanged: (colors) => _vm.colors = colors,
-                ),
-
-                const SizedBox(height: 20),
-
-                ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.orange,
-                    padding: const EdgeInsets.all(14),
+                  _input(
+                    tr('numberOfSeats'),
+                    seats,
+                    type: TextInputType.number,
+                    validator: _validateSeats,
                   ),
-                  onPressed: _vm.isBusy ? null : _addCar,
-                  child: _vm.isBusy
-                      ? const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.black,
+
+                  const SizedBox(height: 10),
+                  Text(tr('fuelType'), style: TextStyle(color: Colors.white)),
+                  const SizedBox(height: 5),
+
+                  DropdownButtonFormField<String>(
+                    initialValue: _vm.fuelType,
+                    dropdownColor: Colors.grey.shade900,
+                    style: const TextStyle(color: Colors.white),
+                    items: ["Petrol", "Diesel", "Electric"]
+                        .map(
+                          (e) => DropdownMenuItem(
+                            value: e,
+                            child: Text(fuelLabel(e)),
                           ),
                         )
-                      : Text(tr('addCar')),
-                ),
-              ]),
+                        .toList(),
+                    onChanged: (val) => _vm.setFuelType(val!),
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: Colors.grey.shade800,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+                  FleetColorsEditor(
+                    initial: const [],
+                    onChanged: (colors) => _vm.colors = colors,
+                  ),
+
+                  const SizedBox(height: 20),
+
+                  ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.orange,
+                      padding: const EdgeInsets.all(14),
+                    ),
+                    onPressed: _vm.isBusy ? null : _addCar,
+                    child: _vm.isBusy
+                        ? const SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.black,
+                            ),
+                          )
+                        : Text(tr('addCar')),
+                  ),
+                ]),
+              ),
             ),
           ),
         ),
@@ -228,6 +235,9 @@ class _AddCarScreenState extends State<AddCarScreen> {
             type == TextInputType.phone || type == TextInputType.emailAddress
             ? TextDirection.ltr
             : null,
+        inputFormatters: type == TextInputType.text
+            ? null
+            : const [WesternDigitsFormatter()],
         validator:
             validator ??
             (v) => required && (v ?? '').trim().isEmpty ? tr('required') : null,
@@ -235,6 +245,7 @@ class _AddCarScreenState extends State<AddCarScreen> {
         decoration: InputDecoration(
           labelText: label,
           labelStyle: const TextStyle(color: Colors.white70),
+          errorStyle: darkErrorStyle,
           filled: true,
           fillColor: Colors.grey.shade800,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),

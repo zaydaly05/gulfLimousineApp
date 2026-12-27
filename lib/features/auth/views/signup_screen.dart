@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/utils/email.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../view_models/signup_view_model.dart';
 import '../widgets/auth_scaffold.dart';
@@ -84,8 +85,9 @@ class _SignUpScreenState extends State<SignUpScreen> {
                     tr('fullName'),
                     Icons.person_outline,
                   ),
-                  validator: (v) =>
-                      (v ?? '').trim().length < 2 ? tr('enterYourName') : null,
+                  validator: (v) => (v ?? '').trim().isEmpty
+                      ? tr('enterYourName')
+                      : validateName(v),
                 ),
                 const SizedBox(height: 16),
                 TextFormField(

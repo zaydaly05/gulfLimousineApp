@@ -16,13 +16,17 @@ class ChatViewModel extends ViewModel {
     this.userName,
     bool adminMode = false,
     ChatbotService? chatbot,
-    Future<ChatbotReply> Function(String text)? reply,
+    Future<ChatbotReply> Function(String text, List<ChatMessage> history)?
+    reply,
     this.thinkingDelay = const Duration(milliseconds: 650),
   }) : _chatbot = chatbot ?? ChatbotService(),
        _reply =
            reply ??
-           ((text) =>
-               GeminiChatService().generateReply(text, admin: adminMode)) {
+           ((text, history) => GeminiChatService().generateReply(
+             text,
+             admin: adminMode,
+             history: history,
+           )) {
     final id = uid;
     if (id == null) {
       _isLoading = false;
@@ -60,7 +64,7 @@ class ChatViewModel extends ViewModel {
   /// A short pause before asking for a reply, so it reads like typing.
   final Duration thinkingDelay;
   final ChatbotService _chatbot;
-  final Future<ChatbotReply> Function(String) _reply;
+  final Future<ChatbotReply> Function(String, List<ChatMessage>) _reply;
   StreamSubscription<List<ChatMessage>>? _sub;
 
   List<ChatMessage> _messages = const [];
@@ -105,6 +109,8 @@ class ChatViewModel extends ViewModel {
     if (id == null || trimmed.isEmpty || _isTyping) return null;
     _isTyping = true;
     notifyListeners();
+    // The conversation so far, without the message being sent.
+    final history = _messages;
     try {
       await _chatbot.saveMessage(
         id,
@@ -116,7 +122,7 @@ class ChatViewModel extends ViewModel {
         ),
       );
       await Future<void>.delayed(thinkingDelay);
-      final reply = await _reply(trimmed);
+      final reply = await _reply(trimmed, history);
       await _chatbot.saveMessage(
         id,
         ChatMessage(

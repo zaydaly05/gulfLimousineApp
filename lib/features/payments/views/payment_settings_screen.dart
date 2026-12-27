@@ -5,7 +5,9 @@ import 'package:flutter/material.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/utils/safe_insets.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/dark_form_fields.dart';
 import '../utils/payment_validation.dart';
 import '../view_models/payment_settings_view_model.dart';
 
@@ -85,6 +87,7 @@ class _PaymentSettingsScreenState extends State<PaymentSettingsScreen> {
     labelText: label,
     hintText: hint,
     labelStyle: const TextStyle(color: Colors.white70),
+    errorStyle: darkErrorStyle,
     hintStyle: const TextStyle(color: Colors.white38),
     enabledBorder: OutlineInputBorder(
       borderSide: BorderSide(color: Colors.grey.shade700),
@@ -120,100 +123,113 @@ class _PaymentSettingsScreenState extends State<PaymentSettingsScreen> {
               )
             : Form(
                 key: _formKey,
-                child: ListView(
+                child: SingleChildScrollView(
                   padding: EdgeInsets.all(16).withSafeBottom(context),
-                  children: cascadeIn([
-                    Text(
-                      tr('customersOnlySeeTheMethods'),
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 12),
-                    for (final key in _vm.methodKeys)
-                      Card(
-                        color: Colors.grey.shade900,
-                        margin: const EdgeInsets.only(bottom: 8),
-                        child: SwitchListTile(
-                          value: _vm.isEnabled(key),
-                          onChanged: (on) => _vm.setEnabled(key, on),
-                          activeThumbColor: Colors.orange,
-                          secondary: Icon(
-                            _labels[key]!.$3,
-                            color: Colors.orange,
-                          ),
-                          title: Text(
-                            tr(_labels[key]!.$1),
-                            style: const TextStyle(color: Colors.white),
-                          ),
-                          subtitle: Text(
-                            tr(_labels[key]!.$2),
-                            style: TextStyle(color: Colors.grey.shade400),
+                  // Not a lazy list: a field scrolled out of view must still be
+                  // validated on save.
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: cascadeIn([
+                      Text(
+                        tr('customersOnlySeeTheMethods'),
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                      const SizedBox(height: 12),
+                      for (final key in _vm.methodKeys)
+                        Card(
+                          color: Colors.grey.shade900,
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: SwitchListTile(
+                            value: _vm.isEnabled(key),
+                            onChanged: (on) => _vm.setEnabled(key, on),
+                            activeThumbColor: Colors.orange,
+                            secondary: Icon(
+                              _labels[key]!.$3,
+                              color: Colors.orange,
+                            ),
+                            title: Text(
+                              tr(_labels[key]!.$1),
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                            subtitle: Text(
+                              tr(_labels[key]!.$2),
+                              style: TextStyle(color: Colors.grey.shade400),
+                            ),
                           ),
                         ),
+                      const SizedBox(height: 16),
+                      Text(
+                        tr('whereManualTransfersGo'),
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    const SizedBox(height: 16),
-                    Text(
-                      tr('whereManualTransfersGo'),
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.bold,
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _instapay,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: _decoration(
+                          tr('instapayAddress'),
+                          hint: tr('nameInstapay'),
+                        ),
+                        validator: (v) {
+                          final value = (v ?? '').trim();
+                          if (value.isEmpty) {
+                            return _vm.isEnabled('instapay')
+                                ? tr('neededInstapayOn')
+                                : null;
+                          }
+                          return isValidInstapayAddress(value)
+                              ? null
+                              : tr('enterValidInstapay');
+                        },
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _instapay,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: _decoration(
-                        tr('instapayAddress'),
-                        hint: tr('nameInstapay'),
-                      ),
-                      validator: (v) =>
-                          _vm.isEnabled('instapay') && (v ?? '').trim().isEmpty
-                          ? tr('neededInstapayOn')
-                          : null,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _wallet,
-                      keyboardType: TextInputType.phone,
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: _decoration(
-                        tr('walletNumber'),
-                        hint: tr('t01xxxxxxxxx'),
-                      ),
-                      validator: (v) {
-                        final value = (v ?? '').trim();
-                        if (value.isEmpty) {
-                          return _vm.isEnabled('walletTransfer')
-                              ? tr('neededWalletOn')
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _wallet,
+                        keyboardType: TextInputType.phone,
+                        inputFormatters: const [WesternDigitsFormatter()],
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: _decoration(
+                          tr('walletNumber'),
+                          hint: tr('t01xxxxxxxxx'),
+                        ),
+                        validator: (v) {
+                          final value = (v ?? '').trim();
+                          if (value.isEmpty) {
+                            return _vm.isEnabled('walletTransfer')
+                                ? tr('neededWalletOn')
+                                : null;
+                          }
+                          return normalizeEgyptianMobile(value) == null
+                              ? tr('enterEgyptianMobile')
                               : null;
-                        }
-                        return normalizeEgyptianMobile(value) == null
-                            ? tr('enterEgyptianMobile')
-                            : null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: _walletName,
-                      style: const TextStyle(color: Colors.white),
-                      decoration: _decoration(tr('walletNameOptional')),
-                    ),
-                    const SizedBox(height: 24),
-                    ElevatedButton(
-                      onPressed: _vm.isBusy ? null : _save,
-                      child: _vm.isBusy
-                          ? const SizedBox(
-                              width: 22,
-                              height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2.5,
-                                color: Colors.white,
-                              ),
-                            )
-                          : Text(tr('save')),
-                    ),
-                  ]),
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _walletName,
+                        style: const TextStyle(color: Colors.white),
+                        decoration: _decoration(tr('walletNameOptional')),
+                      ),
+                      const SizedBox(height: 24),
+                      ElevatedButton(
+                        onPressed: _vm.isBusy ? null : _save,
+                        child: _vm.isBusy
+                            ? const SizedBox(
+                                width: 22,
+                                height: 22,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2.5,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(tr('save')),
+                      ),
+                    ]),
+                  ),
                 ),
               ),
       ),

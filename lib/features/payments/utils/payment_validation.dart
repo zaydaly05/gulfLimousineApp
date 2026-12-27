@@ -33,3 +33,7 @@ String? normalizeEgyptianMobile(String input) {
 /// A transaction reference: 6 to 30 letters, digits or dashes.
 bool isValidPaymentReference(String input) =>
     RegExp(r'^[A-Za-z0-9\-]{6,30}$').hasMatch(input.trim());
+
+/// An InstaPay address, e.g. `name@instapay`.
+bool isValidInstapayAddress(String input) =>
+    RegExp(r'^[A-Za-z0-9._\-]{2,}@[A-Za-z]{2,}$').hasMatch(input.trim());

@@ -88,6 +88,7 @@ class _ReviewBookingScreenState extends State<ReviewBookingScreen> {
               TextField(
                 controller: _comment,
                 maxLines: 4,
+                maxLength: 500,
                 decoration: InputDecoration(
                   labelText: tr('commentOptional'),
                   border: OutlineInputBorder(),

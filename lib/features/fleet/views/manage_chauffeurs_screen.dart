@@ -4,7 +4,9 @@ import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/mvvm/view_model_builder.dart';
 import '../../../core/utils/live_refresh.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/dark_form_fields.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/language_picker.dart';
 import '../../../core/widgets/skeleton_list.dart';
@@ -71,6 +73,7 @@ class _ChauffeursView extends StatelessWidget {
     final phone = TextEditingController(text: chauffeur?.phone ?? '');
     var active = chauffeur?.active ?? true;
     var saving = false;
+    final formKey = GlobalKey<FormState>();
 
     await showDialog(
       context: context,
@@ -82,37 +85,47 @@ class _ChauffeursView extends StatelessWidget {
               id == null ? context.t('add') : context.t('edit'),
               style: const TextStyle(color: Colors.white),
             ),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: name,
-                  style: const TextStyle(color: Colors.white),
-                  decoration: InputDecoration(
-                    labelText: context.t('fullName'),
-                    labelStyle: const TextStyle(color: Colors.white70),
-                  ),
+            content: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: name,
+                      validator: validateName,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: InputDecoration(
+                        labelText: context.t('fullName'),
+                        labelStyle: const TextStyle(color: Colors.white70),
+                        errorStyle: darkErrorStyle,
+                      ),
+                    ),
+                    TextFormField(
+                      controller: phone,
+                      validator: (v) => validatePhone(v, required: false),
+                      inputFormatters: const [WesternDigitsFormatter()],
+                      style: const TextStyle(color: Colors.white),
+                      keyboardType: TextInputType.phone,
+                      textDirection: TextDirection.ltr,
+                      decoration: InputDecoration(
+                        labelText: context.t('phone'),
+                        labelStyle: const TextStyle(color: Colors.white70),
+                        errorStyle: darkErrorStyle,
+                      ),
+                    ),
+                    SwitchListTile(
+                      title: Text(
+                        context.t('active'),
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                      value: active,
+                      activeThumbColor: Colors.orange,
+                      onChanged: (v) => setLocal(() => active = v),
+                    ),
+                  ],
                 ),
-                TextField(
-                  controller: phone,
-                  style: const TextStyle(color: Colors.white),
-                  keyboardType: TextInputType.phone,
-                  textDirection: TextDirection.ltr,
-                  decoration: InputDecoration(
-                    labelText: context.t('phone'),
-                    labelStyle: const TextStyle(color: Colors.white70),
-                  ),
-                ),
-                SwitchListTile(
-                  title: Text(
-                    context.t('active'),
-                    style: const TextStyle(color: Colors.white70),
-                  ),
-                  value: active,
-                  activeThumbColor: Colors.orange,
-                  onChanged: (v) => setLocal(() => active = v),
-                ),
-              ],
+              ),
             ),
             actions: [
               TextButton(
@@ -123,6 +136,7 @@ class _ChauffeursView extends StatelessWidget {
                 onPressed: saving
                     ? null
                     : () async {
+                        if (!formKey.currentState!.validate()) return;
                         // Disabled while saving: no duplicate on double tap.
                         setLocal(() => saving = true);
                         try {

@@ -10,11 +10,13 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/image_decode.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/language_picker.dart';
+import '../../../core/widgets/section_title.dart';
 import '../../auth/services/auth_navigation.dart';
 import '../../auth/views/complete_profile_screen.dart';
 import '../../bookings/views/my_bookings_screen.dart';
 import '../../fleet/views/cars_screen.dart';
 import '../../fleet/views/favorites_screen.dart';
+import '../../notes/views/trip_notes_screen.dart';
 import '../../notifications/views/notifications_inbox_screen.dart';
 import '../../profile/views/profile_screen.dart';
 import '../../support/views/chatbot_screen.dart';
@@ -163,13 +165,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             children: [
               WelcomeBanner(name: _vm.name, email: email),
               const SizedBox(height: 24),
-              Text(
-                context.t('overview'),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              SectionTitle(context.t('overview')),
               const SizedBox(height: 12),
               UserStatsSection(
                 vm: _live,
@@ -185,23 +181,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
               // Brings its own top gap, so a hidden banner leaves none.
               const UserTrafficTicketsBanner(),
               const SizedBox(height: 24),
-              Text(
-                context.t('bookings'),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              SectionTitle(context.t('bookings')),
               const SizedBox(height: 12),
               if (_vm.uid != null) UserAnalyticsSection(vm: _live),
               const SizedBox(height: 24),
-              Text(
-                context.t('recentActivity'),
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+              SectionTitle(context.t('recentActivity')),
               const SizedBox(height: 12),
               RecentBookingsSection(vm: _live),
             ],
@@ -292,6 +276,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
             Icons.favorite,
             context.t('favorites'),
             const FavoritesScreen(),
+          ),
+          _drawerNavTile(
+            Icons.sticky_note_2_outlined,
+            context.t('tripNotes'),
+            const TripNotesScreen(),
           ),
           _drawerNavTile(
             Icons.notifications_outlined,

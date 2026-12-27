@@ -88,166 +88,171 @@ class _AddComplimentaryRentalScreenState
         ),
         body: Form(
           key: _formKey,
-          child: ListView(
+          child: SingleChildScrollView(
             padding: EdgeInsets.fromLTRB(
               16,
               16,
               16,
               24 + MediaQuery.viewPaddingOf(context).bottom,
             ),
-            children: cascadeIn([
-              Text(
-                tr('useThisWhenTheOwner'),
-                style: TextStyle(color: Colors.white70),
-              ),
-              const SizedBox(height: 16),
-              DarkTextFormField(name, tr('recipientName')),
-              DarkTextFormField(
-                phone,
-                tr('phone'),
-                type: TextInputType.phone,
-                required: false,
-              ),
-              DarkTextFormField(
-                email,
-                tr('email'),
-                type: TextInputType.emailAddress,
-                required: false,
-              ),
-              DropdownButtonFormField<String>(
-                initialValue: _vm.reason,
-                dropdownColor: Colors.grey.shade900,
-                style: const TextStyle(color: Colors.white),
-                decoration: darkInputDecoration(tr('reason')),
-                items: GrantGiftViewModel.reasons
-                    .map(
-                      (r) => DropdownMenuItem(
-                        value: r,
-                        child: Text(giftReasonLabel(r)),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) _vm.reason = v;
-                },
-              ),
-              const SizedBox(height: 12),
-              Builder(
-                builder: (context) {
-                  if (_vm.isLoading) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 12),
-                      child: Center(child: CircularProgressIndicator()),
-                    );
-                  }
-
-                  final cars = _vm.cars;
-                  if (cars.isEmpty) {
-                    return Padding(
-                      padding: EdgeInsets.only(bottom: 12),
-                      child: Text(
-                        tr('noCarsInTheFleet'),
-                        style: TextStyle(color: Colors.redAccent),
-                      ),
-                    );
-                  }
-
-                  return DropdownButtonFormField<String>(
-                    initialValue: _vm.selectedCar?.id,
-                    dropdownColor: Colors.grey.shade900,
-                    style: const TextStyle(color: Colors.white),
-                    decoration: darkInputDecoration(tr('carFallback')),
-                    hint: Text(
-                      tr('selectCar'),
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                    items: cars.map((car) {
-                      final available = car.data['available'] != false;
-                      final price = (car.pricePerDay ?? 0).toStringAsFixed(0);
-                      return DropdownMenuItem(
-                        value: car.id,
-                        child: Text(
-                          '${car.brand} ${car.name} · ${tr('egpPerDay', args: {'amount': price})}${available ? '' : ' ${tr('currentlyOut')}'}'
-                              .trim(),
-                        ),
-                      );
-                    }).toList(),
-                    validator: (v) => v == null ? tr('required') : null,
-                    onChanged: (id) {
-                      if (id != null) _vm.selectCar(id);
-                    },
-                  );
-                },
-              ),
-              const SizedBox(height: 16),
-              Text(tr('howLong'), style: TextStyle(color: Colors.white70)),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _chip(tr('oneDay'), 1),
-                  _chip(tr('threeDays'), 3),
-                  _chip(tr('oneWeek'), 7),
-                  _chip(tr('twoWeeks'), 14),
-                  _chip(tr('oneMonth'), 30),
-                ],
-              ),
-              const SizedBox(height: 12),
-              _dateButton(
-                tr('selectStartDate'),
-                _vm.pickupDate,
-                () => _pickDate(isStart: true),
-              ),
-              _dateButton(
-                tr('selectReturnDate'),
-                _vm.returnDate,
-                () => _pickDate(isStart: false),
-              ),
-              if (_vm.days > 0 && _vm.pricePerDay > 0)
+            // Not a lazy list: a field scrolled out of view must still be
+            // validated on save.
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: cascadeIn([
                 Text(
-                  tr(
-                    'daySEgpEgpGifted',
-                    args: {
-                      '_days': '${_vm.days}',
-                      'toStringAsFixed': _vm.pricePerDay.toStringAsFixed(0),
-                      'toStringAsFixed2': _vm.total.toStringAsFixed(0),
-                    },
-                  ),
-                  style: const TextStyle(
-                    color: Colors.orange,
-                    fontWeight: FontWeight.w600,
-                  ),
-                )
-              else if (_vm.days > 0)
-                Text(
-                  tr('daySGiftValueWill', args: {'_days': '${_vm.days}'}),
-                  style: const TextStyle(color: Colors.orange),
+                  tr('useThisWhenTheOwner'),
+                  style: TextStyle(color: Colors.white70),
                 ),
-              const SizedBox(height: 12),
-              DarkTextFormField(notes, tr('internalNote'), required: false),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
-                  padding: const EdgeInsets.all(14),
+                const SizedBox(height: 16),
+                DarkTextFormField(name, tr('recipientName')),
+                DarkTextFormField(
+                  phone,
+                  tr('phone'),
+                  type: TextInputType.phone,
+                  required: false,
                 ),
-                onPressed: _vm.isBusy ? null : _save,
-                child: _vm.isBusy
-                    ? const SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.black,
+                DarkTextFormField(
+                  email,
+                  tr('email'),
+                  type: TextInputType.emailAddress,
+                  required: false,
+                ),
+                DropdownButtonFormField<String>(
+                  initialValue: _vm.reason,
+                  dropdownColor: Colors.grey.shade900,
+                  style: const TextStyle(color: Colors.white),
+                  decoration: darkInputDecoration(tr('reason')),
+                  items: GrantGiftViewModel.reasons
+                      .map(
+                        (r) => DropdownMenuItem(
+                          value: r,
+                          child: Text(giftReasonLabel(r)),
                         ),
                       )
-                    : Text(
-                        tr('grantCar'),
-                        style: TextStyle(color: Colors.white),
+                      .toList(),
+                  onChanged: (v) {
+                    if (v != null) _vm.reason = v;
+                  },
+                ),
+                const SizedBox(height: 12),
+                Builder(
+                  builder: (context) {
+                    if (_vm.isLoading) {
+                      return const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 12),
+                        child: Center(child: CircularProgressIndicator()),
+                      );
+                    }
+
+                    final cars = _vm.cars;
+                    if (cars.isEmpty) {
+                      return Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: Text(
+                          tr('noCarsInTheFleet'),
+                          style: TextStyle(color: Colors.redAccent),
+                        ),
+                      );
+                    }
+
+                    return DropdownButtonFormField<String>(
+                      initialValue: _vm.selectedCar?.id,
+                      dropdownColor: Colors.grey.shade900,
+                      style: const TextStyle(color: Colors.white),
+                      decoration: darkInputDecoration(tr('carFallback')),
+                      hint: Text(
+                        tr('selectCar'),
+                        style: TextStyle(color: Colors.white70),
                       ),
-              ),
-            ]),
+                      items: cars.map((car) {
+                        final available = car.data['available'] != false;
+                        final price = (car.pricePerDay ?? 0).toStringAsFixed(0);
+                        return DropdownMenuItem(
+                          value: car.id,
+                          child: Text(
+                            '${car.brand} ${car.name} · ${tr('egpPerDay', args: {'amount': price})}${available ? '' : ' ${tr('currentlyOut')}'}'
+                                .trim(),
+                          ),
+                        );
+                      }).toList(),
+                      validator: (v) => v == null ? tr('required') : null,
+                      onChanged: (id) {
+                        if (id != null) _vm.selectCar(id);
+                      },
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                Text(tr('howLong'), style: TextStyle(color: Colors.white70)),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _chip(tr('oneDay'), 1),
+                    _chip(tr('threeDays'), 3),
+                    _chip(tr('oneWeek'), 7),
+                    _chip(tr('twoWeeks'), 14),
+                    _chip(tr('oneMonth'), 30),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                _dateButton(
+                  tr('selectStartDate'),
+                  _vm.pickupDate,
+                  () => _pickDate(isStart: true),
+                ),
+                _dateButton(
+                  tr('selectReturnDate'),
+                  _vm.returnDate,
+                  () => _pickDate(isStart: false),
+                ),
+                if (_vm.days > 0 && _vm.pricePerDay > 0)
+                  Text(
+                    tr(
+                      'daySEgpEgpGifted',
+                      args: {
+                        '_days': '${_vm.days}',
+                        'toStringAsFixed': _vm.pricePerDay.toStringAsFixed(0),
+                        'toStringAsFixed2': _vm.total.toStringAsFixed(0),
+                      },
+                    ),
+                    style: const TextStyle(
+                      color: Colors.orange,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  )
+                else if (_vm.days > 0)
+                  Text(
+                    tr('daySGiftValueWill', args: {'_days': '${_vm.days}'}),
+                    style: const TextStyle(color: Colors.orange),
+                  ),
+                const SizedBox(height: 12),
+                DarkTextFormField(notes, tr('internalNote'), required: false),
+                const SizedBox(height: 12),
+                ElevatedButton(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.orange,
+                    padding: const EdgeInsets.all(14),
+                  ),
+                  onPressed: _vm.isBusy ? null : _save,
+                  child: _vm.isBusy
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.black,
+                          ),
+                        )
+                      : Text(
+                          tr('grantCar'),
+                          style: TextStyle(color: Colors.white),
+                        ),
+                ),
+              ]),
+            ),
           ),
         ),
       ),

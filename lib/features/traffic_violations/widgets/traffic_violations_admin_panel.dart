@@ -3,7 +3,9 @@ import 'package:intl/intl.dart';
 
 import '../../../core/l10n/content_labels.dart';
 import '../../../core/l10n/locale_service.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/dark_form_fields.dart';
 import '../../../core/widgets/status_colors.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../services/traffic_violation_service.dart';
@@ -273,10 +275,12 @@ class _AddTrafficViolationDialogState
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
+                inputFormatters: const [WesternDigitsFormatter()],
                 style: const TextStyle(color: Colors.white),
                 decoration: InputDecoration(
                   labelText: tr('amountEgp2'),
                   labelStyle: TextStyle(color: Colors.white70),
+                  errorStyle: darkErrorStyle,
                 ),
                 validator: _vm.amountProblem,
               ),
@@ -286,6 +290,7 @@ class _AddTrafficViolationDialogState
                 decoration: InputDecoration(
                   labelText: tr('ticketReceiptNoOptional'),
                   labelStyle: TextStyle(color: Colors.white70),
+                  errorStyle: darkErrorStyle,
                 ),
               ),
               DropdownButtonFormField<String>(
@@ -295,6 +300,7 @@ class _AddTrafficViolationDialogState
                 decoration: InputDecoration(
                   labelText: tr('violationType'),
                   labelStyle: const TextStyle(color: Colors.white70),
+                  errorStyle: darkErrorStyle,
                 ),
                 items: [
                   for (final t in violationTypes)
@@ -311,6 +317,7 @@ class _AddTrafficViolationDialogState
                 decoration: InputDecoration(
                   labelText: tr('violationNoteOptional'),
                   labelStyle: TextStyle(color: Colors.white70),
+                  errorStyle: darkErrorStyle,
                 ),
               ),
               TextFormField(
@@ -319,6 +326,7 @@ class _AddTrafficViolationDialogState
                 decoration: InputDecoration(
                   labelText: tr('locationOptional'),
                   labelStyle: TextStyle(color: Colors.white70),
+                  errorStyle: darkErrorStyle,
                 ),
               ),
               SizedBox(height: 8),
@@ -329,6 +337,7 @@ class _AddTrafficViolationDialogState
                 decoration: InputDecoration(
                   labelText: tr('paymentStatus'),
                   labelStyle: TextStyle(color: Colors.white70),
+                  errorStyle: darkErrorStyle,
                 ),
                 items: [
                   DropdownMenuItem(

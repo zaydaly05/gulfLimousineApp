@@ -1,6 +1,7 @@
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/mvvm/stream_view_model.dart';
 import '../../../core/mvvm/view_model.dart';
+import '../../../core/utils/validators.dart';
 import '../../../data/firestore_repository.dart';
 import '../../bookings/utils/booking_fields.dart';
 import '../services/traffic_violation_service.dart';
@@ -85,9 +86,7 @@ class AddViolationViewModel extends ViewModel {
 
   /// A message when [text] is not an amount above zero.
   String? amountProblem(String? text) {
-    final n = double.tryParse(text?.trim() ?? '');
-    if (n == null || n <= 0) return tr('enterValidAmount');
-    return null;
+    return parsePositiveAmount(text) == null ? tr('enterValidAmount') : null;
   }
 
   /// Saves the ticket. False when a save is already running; errors are

@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../../core/utils/image_decode.dart';
+import '../../../core/utils/validators.dart';
 
 /// Orange icon + bold title above a profile section.
 class ProfileSectionHeader extends StatelessWidget {
@@ -114,6 +115,8 @@ class ProfileTextField extends StatelessWidget {
     super.key,
     this.enabled = true,
     this.ltr = false,
+    this.keyboardType,
+    this.validator,
   });
 
   final String label;
@@ -122,14 +125,20 @@ class ProfileTextField extends StatelessWidget {
 
   /// Emails, phone and ID numbers read left to right in Arabic too.
   final bool ltr;
+  final TextInputType? keyboardType;
+  final FormFieldValidator<String>? validator;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
-      child: TextField(
+      child: TextFormField(
         controller: controller,
         enabled: enabled,
+        keyboardType: keyboardType,
+        inputFormatters: ltr ? const [WesternDigitsFormatter()] : null,
+        autovalidateMode: AutovalidateMode.onUserInteraction,
+        validator: validator,
         // Emails, phone and ID numbers read left to right in Arabic too.
         textDirection: ltr ? TextDirection.ltr : null,
         decoration: InputDecoration(

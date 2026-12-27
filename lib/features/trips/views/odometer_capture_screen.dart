@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
+import '../../../core/utils/validators.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../services/km_billing_service.dart';
 import '../view_models/odometer_view_model.dart';
@@ -264,6 +266,11 @@ class _OdometerCaptureScreenState extends State<OdometerCaptureScreen> {
               TextField(
                 controller: _kmController,
                 keyboardType: TextInputType.number,
+                inputFormatters: [
+                  const WesternDigitsFormatter(),
+                  FilteringTextInputFormatter.digitsOnly,
+                  LengthLimitingTextInputFormatter(7),
+                ],
                 decoration: InputDecoration(
                   labelText: tr('odometerReadingKm'),
                   hintText: _isStart ? 'e.g. 45230' : 'e.g. 45450',

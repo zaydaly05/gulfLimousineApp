@@ -7,6 +7,7 @@ import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/motion/page_transitions.dart';
 import '../../../core/services/biometric_service.dart';
+import '../../../core/utils/email.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/language_picker.dart';
@@ -54,6 +55,10 @@ class _LoginScreenState extends State<LoginScreen> {
     final typedPassword = _passwordController.text;
     if (email.isEmpty || typedPassword.trim().isEmpty) {
       _showError(tr('enterEmailPassword'));
+      return;
+    }
+    if (!isValidEmail(email)) {
+      _showError(tr('errInvalidEmail'));
       return;
     }
     try {
@@ -157,8 +162,12 @@ class _LoginScreenState extends State<LoginScreen> {
         listenable: _vm,
         builder: (context, _) => SingleChildScrollView(
           padding: EdgeInsets.symmetric(horizontal: 24).withSafeBottom(context),
-          child: SizedBox(
-            height: MediaQuery.of(context).size.height,
+          // At least a full screen, so the form is centred; taller when it
+          // needs to be, so small phones scroll instead of overflowing.
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              minHeight: MediaQuery.sizeOf(context).height,
+            ),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 400),
@@ -180,14 +189,30 @@ class _LoginScreenState extends State<LoginScreen> {
                     _enter(
                       'title',
                       1,
-                      Text(
-                        context.t('appNameFull'),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 28,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.orange,
-                        ),
+                      Column(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(20),
+                            child: Image.asset(
+                              'assets/icon/app_icon.png',
+                              width: 84,
+                              height: 84,
+                              fit: BoxFit.cover,
+                              cacheWidth: 252,
+                              excludeFromSemantics: true,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            context.t('appNameFull'),
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 28,
+                              fontWeight: FontWeight.bold,
+                              color: Colors.orange,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
 
