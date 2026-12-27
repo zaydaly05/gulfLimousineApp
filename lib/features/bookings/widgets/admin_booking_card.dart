@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/services/whatsapp_service.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/navigation.dart';
 import '../../../core/widgets/status_colors.dart';
 import '../../../core/widgets/status_pill.dart';
@@ -170,7 +171,7 @@ class AdminBookingCard extends StatelessWidget {
                     tooltip: tr('whatsappCustomer'),
                     icon: const Icon(
                       Icons.chat_bubble_outline,
-                      color: Color(0xFF25D366),
+                      color: AppTheme.whatsApp,
                     ),
                     onPressed: () => WhatsAppService.messageCustomer(
                       phone: b.phone,

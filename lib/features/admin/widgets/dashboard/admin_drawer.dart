@@ -7,6 +7,7 @@ import '../../../../core/motion/motion.dart';
 import '../../../../core/utils/navigation.dart';
 import '../../../../core/utils/safe_insets.dart';
 import '../../../../core/widgets/biometric_settings_tile.dart';
+import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/language_picker.dart';
 import '../../../auth/services/auth_navigation.dart';
 import '../../../bookings/views/manage_bookings.dart';
@@ -108,24 +109,13 @@ class AdminDrawer extends StatelessWidget {
   }
 
   Future<void> _confirmLogout(BuildContext context) async {
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.t('confirmLogout')),
-        content: Text(context.t('logoutConfirm')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.t('cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.t('logout')),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: context.t('confirmLogout'),
+      message: context.t('logoutConfirm'),
+      confirmLabel: context.t('logout'),
     );
-    if (confirm != true || !context.mounted) return;
+    if (!confirmed || !context.mounted) return;
     await AuthNavigation.signOut(context);
   }
 }

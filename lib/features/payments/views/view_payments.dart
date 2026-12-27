@@ -5,6 +5,7 @@ import '../../../core/motion/motion.dart';
 import '../../../core/mvvm/view_model_builder.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/language_picker.dart';
 import '../../../core/widgets/load_more.dart';
@@ -103,28 +104,15 @@ class _PaymentList extends StatelessWidget {
     final action = approved
         ? context.t('confirmReceived')
         : context.t('reject');
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(action),
-        content: Text(
-          approved
-              ? tr('confirmOnlyAfterSee', args: {'amount': egp(payment.amount)})
-              : tr('customerToldNotFound'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.t('cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(action),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: action,
+      message: approved
+          ? tr('confirmOnlyAfterSee', args: {'amount': egp(payment.amount)})
+          : tr('customerToldNotFound'),
+      confirmLabel: action,
     );
-    if (ok != true) return;
+    if (!confirmed) return;
     try {
       await vm.verify(payment, approved: approved);
       messenger.showInfo(

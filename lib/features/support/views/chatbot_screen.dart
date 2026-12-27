@@ -7,6 +7,7 @@ import '../../../core/l10n/locale_service.dart';
 import '../../../core/motion/motion.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/language_picker.dart';
 import '../models/chat_message.dart';
 import '../services/chatbot_service.dart';
@@ -80,25 +81,13 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
   Future<void> _clearChat() async {
     if (_vm.uid == null) return;
 
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.t('delete')),
-        content: Text(context.t('cannotBeUndone')),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(context.t('cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(context.t('delete')),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: context.t('delete'),
+      message: context.t('cannotBeUndone'),
+      confirmLabel: context.t('delete'),
     );
-
-    if (confirmed != true) return;
+    if (!confirmed) return;
 
     await _vm.clear();
   }

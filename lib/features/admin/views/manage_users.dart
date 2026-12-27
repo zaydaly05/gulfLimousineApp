@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
@@ -8,6 +6,7 @@ import '../../../core/mvvm/view_model_builder.dart';
 import '../../../core/utils/live_refresh.dart';
 import '../../../core/utils/navigation.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/language_picker.dart';
 import '../../../core/widgets/skeleton_list.dart';
 import '../view_models/manage_users_view_model.dart';
@@ -90,7 +89,7 @@ class _UserList extends StatelessWidget {
             index: index,
             child: UserCard(
               user: user,
-              onDelete: () => _confirmDelete(context, user.id),
+              onDelete: () => _delete(context, user.id),
             ),
           );
         },
@@ -98,44 +97,13 @@ class _UserList extends StatelessWidget {
     );
   }
 
-  void _confirmDelete(BuildContext context, String id) {
-    unawaited(
-      showDialog<void>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          backgroundColor: Colors.grey.shade900,
-          title: Text(
-            context.t('delete'),
-            style: const TextStyle(color: Colors.white),
-          ),
-          content: Text(
-            context.t('cannotBeUndone'),
-            style: const TextStyle(color: Colors.white70),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(context.t('cancel')),
-            ),
-            TextButton(
-              onPressed: () async {
-                try {
-                  await vm.deleteUser(id);
-                } catch (e) {
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showError(e);
-                  }
-                }
-                if (dialogContext.mounted) Navigator.pop(dialogContext);
-              },
-              child: Text(
-                context.t('delete'),
-                style: const TextStyle(color: Colors.red),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  Future<void> _delete(BuildContext context, String id) async {
+    if (!await confirmDelete(context) || !context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await vm.deleteUser(id);
+    } catch (e) {
+      messenger.showError(e);
+    }
   }
 }

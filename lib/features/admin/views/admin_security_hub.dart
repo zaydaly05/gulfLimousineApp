@@ -6,6 +6,7 @@ import 'package:flutter_map/flutter_map.dart';
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/mvvm/view_model_builder.dart';
 import '../../../core/services/whatsapp_service.dart';
+import '../../../core/theme/app_theme.dart';
 import '../../../core/utils/safe_insets.dart';
 import '../../../core/widgets/app_feedback.dart';
 import '../../../core/widgets/app_map.dart';
@@ -202,7 +203,7 @@ class _AdminSecurityHubState extends State<AdminSecurityHub> {
                         tooltip: tr('whatsappCustomer'),
                         icon: const Icon(
                           Icons.chat_bubble_outline,
-                          color: Color(0xFF25D366),
+                          color: AppTheme.whatsApp,
                         ),
                         onPressed: () => WhatsAppService.messageCustomer(
                           phone: trip.phone,

@@ -17,6 +17,8 @@ class AddCarScreen extends StatefulWidget {
 }
 
 class _AddCarScreenState extends State<AddCarScreen> {
+  static const _fuelTypes = ['Petrol', 'Diesel', 'Electric'];
+
   final _formKey = GlobalKey<FormState>();
 
   final TextEditingController name = TextEditingController();
@@ -142,46 +144,43 @@ class _AddCarScreenState extends State<AddCarScreen> {
 
                   const SizedBox(height: 20),
 
-                  _input(tr('carName'), name),
-                  _input(tr('carNameArOptional'), nameAr, required: false),
-                  _input(tr('brand'), brand),
-                  _input(
-                    tr('pricePerDay'),
+                  DarkTextFormField(name, tr('carName'), filled: true),
+                  DarkTextFormField(
+                    nameAr,
+                    tr('carNameArOptional'),
+                    filled: true,
+                    required: false,
+                  ),
+                  DarkTextFormField(brand, tr('brand'), filled: true),
+                  DarkTextFormField(
                     price,
+                    tr('pricePerDay'),
+                    filled: true,
                     type: const TextInputType.numberWithOptions(decimal: true),
                     validator: _validatePrice,
                   ),
-                  _input(
-                    tr('numberOfSeats'),
+                  DarkTextFormField(
                     seats,
+                    tr('numberOfSeats'),
+                    filled: true,
                     type: TextInputType.number,
                     validator: _validateSeats,
                   ),
 
                   const SizedBox(height: 10),
-                  Text(tr('fuelType'), style: TextStyle(color: Colors.white)),
+                  Text(
+                    tr('fuelType'),
+                    style: const TextStyle(color: Colors.white),
+                  ),
                   const SizedBox(height: 5),
 
-                  DropdownButtonFormField<String>(
-                    initialValue: _vm.fuelType,
-                    dropdownColor: Colors.grey.shade900,
-                    style: const TextStyle(color: Colors.white),
-                    items: ["Petrol", "Diesel", "Electric"]
-                        .map(
-                          (e) => DropdownMenuItem(
-                            value: e,
-                            child: Text(fuelLabel(e)),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: (val) => _vm.setFuelType(val!),
-                    decoration: InputDecoration(
-                      filled: true,
-                      fillColor: Colors.grey.shade800,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
+                  DarkDropdownField(
+                    value: _vm.fuelType,
+                    options: {
+                      for (final fuel in _fuelTypes) fuel: fuelLabel(fuel),
+                    },
+                    decoration: darkFilledDecoration(),
+                    onChanged: _vm.setFuelType,
                   ),
 
                   const SizedBox(height: 16),
@@ -192,65 +191,14 @@ class _AddCarScreenState extends State<AddCarScreen> {
 
                   const SizedBox(height: 20),
 
-                  ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.orange,
-                      padding: const EdgeInsets.all(14),
-                    ),
-                    onPressed: _vm.isBusy ? null : _addCar,
-                    child: _vm.isBusy
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
-                              color: Colors.black,
-                            ),
-                          )
-                        : Text(tr('addCar')),
+                  DarkSubmitButton(
+                    label: tr('addCar'),
+                    busy: _vm.isBusy,
+                    onPressed: _addCar,
                   ),
                 ]),
               ),
             ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _input(
-    String label,
-    TextEditingController controller, {
-    TextInputType type = TextInputType.text,
-    bool required = true,
-    String? Function(String?)? validator,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: TextFormField(
-        controller: controller,
-        keyboardType: type,
-        // Phone numbers and emails read left to right in Arabic too.
-        textDirection:
-            type == TextInputType.phone || type == TextInputType.emailAddress
-            ? TextDirection.ltr
-            : null,
-        inputFormatters: type == TextInputType.text
-            ? null
-            : const [WesternDigitsFormatter()],
-        validator:
-            validator ??
-            (v) => required && (v ?? '').trim().isEmpty ? tr('required') : null,
-        style: const TextStyle(color: Colors.white),
-        decoration: InputDecoration(
-          labelText: label,
-          labelStyle: const TextStyle(color: Colors.white70),
-          errorStyle: darkErrorStyle,
-          filled: true,
-          fillColor: Colors.grey.shade800,
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(10)),
-          focusedBorder: const OutlineInputBorder(
-            borderSide: BorderSide(color: Colors.orange),
           ),
         ),
       ),

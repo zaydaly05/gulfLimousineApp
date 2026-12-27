@@ -18,19 +18,16 @@ class CardPaymentScreen extends StatefulWidget {
 class _CardPaymentScreenState extends State<CardPaymentScreen> {
   final _formKey = GlobalKey<FormState>();
 
-  final card1 = TextEditingController();
-  final card2 = TextEditingController();
-  final card3 = TextEditingController();
-  final card4 = TextEditingController();
+  /// The card number, four digits to a box.
+  final cardBoxes = List.generate(
+    4,
+    (_) => (controller: TextEditingController(), focus: FocusNode()),
+  );
   final name = TextEditingController();
   final month = TextEditingController();
   final year = TextEditingController();
   final cvv = TextEditingController();
 
-  final card1Focus = FocusNode();
-  final card2Focus = FocusNode();
-  final card3Focus = FocusNode();
-  final card4Focus = FocusNode();
   final nameFocus = FocusNode();
   final monthFocus = FocusNode();
   final yearFocus = FocusNode();
@@ -40,18 +37,14 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
 
   @override
   void dispose() {
-    card1.dispose();
-    card2.dispose();
-    card3.dispose();
-    card4.dispose();
+    for (final box in cardBoxes) {
+      box.controller.dispose();
+      box.focus.dispose();
+    }
     name.dispose();
     month.dispose();
     year.dispose();
     cvv.dispose();
-    card1Focus.dispose();
-    card2Focus.dispose();
-    card3Focus.dispose();
-    card4Focus.dispose();
     nameFocus.dispose();
     monthFocus.dispose();
     yearFocus.dispose();
@@ -80,6 +73,24 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
     } else if (digits.isEmpty && previousFocus != null) {
       previousFocus.requestFocus();
     }
+  }
+
+  static String? _validateMonth(String? value) {
+    if (value == null || value.length != 2) return 'MM';
+    final month = int.tryParse(value);
+    return month == null || month < 1 || month > 12 ? tr('invalid') : null;
+  }
+
+  String? _validateYear(String? value) {
+    if (value == null || value.length != 4) return 'YYYY';
+    final cardYear = int.tryParse(value);
+    final cardMonth = int.tryParse(month.text);
+    final now = DateTime.now();
+    if (cardYear == null || cardYear < now.year) return tr('invalid');
+    // Same year: the card must not have expired.
+    final expired =
+        cardYear == now.year && cardMonth != null && cardMonth < now.month;
+    return expired ? tr('expired') : null;
   }
 
   Future<void> _checkout() async {
@@ -115,33 +126,19 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
                     const SizedBox(height: 24),
                     // Boxes share the width so the row fits small phones.
                     Row(
+                      spacing: 8,
                       children: [
-                        _cardBox(
-                          controller: card1,
-                          focusNode: card1Focus,
-                          nextFocus: card2Focus,
-                        ),
-                        const SizedBox(width: 8),
-                        _cardBox(
-                          controller: card2,
-                          focusNode: card2Focus,
-                          nextFocus: card3Focus,
-                          previousFocus: card1Focus,
-                        ),
-                        const SizedBox(width: 8),
-                        _cardBox(
-                          controller: card3,
-                          focusNode: card3Focus,
-                          nextFocus: card4Focus,
-                          previousFocus: card2Focus,
-                        ),
-                        const SizedBox(width: 8),
-                        _cardBox(
-                          controller: card4,
-                          focusNode: card4Focus,
-                          nextFocus: nameFocus,
-                          previousFocus: card3Focus,
-                        ),
+                        for (final (i, box) in cardBoxes.indexed)
+                          _cardBox(
+                            controller: box.controller,
+                            focusNode: box.focus,
+                            nextFocus: i + 1 < cardBoxes.length
+                                ? cardBoxes[i + 1].focus
+                                : nameFocus,
+                            previousFocus: i > 0
+                                ? cardBoxes[i - 1].focus
+                                : null,
+                          ),
                       ],
                     ),
                     const SizedBox(height: 16),
@@ -168,14 +165,7 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
                             maxLength: 2,
                             nextFocus: yearFocus,
                             previousFocus: nameFocus,
-                            validator: (v) {
-                              if (v == null || v.length != 2) return 'MM';
-                              final m = int.tryParse(v);
-                              if (m == null || m < 1 || m > 12) {
-                                return tr('invalid');
-                              }
-                              return null;
-                            },
+                            validator: _validateMonth,
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -187,20 +177,7 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
                             maxLength: 4,
                             nextFocus: cvvFocus,
                             previousFocus: monthFocus,
-                            validator: (v) {
-                              if (v == null || v.length != 4) return 'YYYY';
-                              final y = int.tryParse(v);
-                              final m = int.tryParse(month.text);
-                              final now = DateTime.now();
-                              if (y == null || y < now.year) {
-                                return tr('invalid');
-                              }
-                              // Same year: the card must not have expired.
-                              if (y == now.year && m != null && m < now.month) {
-                                return tr('expired');
-                              }
-                              return null;
-                            },
+                            validator: _validateYear,
                           ),
                         ),
                         const SizedBox(width: 10),

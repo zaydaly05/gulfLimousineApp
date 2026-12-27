@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/l10n/locale_service.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/confirm_dialog.dart';
 import '../../../core/widgets/status_colors.dart';
 import '../../../core/widgets/status_pill.dart';
 import '../../trips/services/km_billing_service.dart';
@@ -32,35 +33,15 @@ class _ExtraKmAdminPanelState extends State<ExtraKmAdminPanel> {
 
   Future<void> _setPaid(bool paid) async {
     final label = paid ? 'paid' : 'pending';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: Colors.grey.shade900,
-        title: Text(
-          paid ? tr('confirmPaymentReceivedQ') : tr('markUnpaidQ'),
-          style: const TextStyle(color: Colors.white),
-        ),
-        content: Text(
-          paid ? tr('markExtraKmPaid') : tr('setExtraKmPending'),
-          style: const TextStyle(color: Colors.white70),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(tr('cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(
-              paid ? tr('markPaid') : tr('markPending'),
-              style: TextStyle(color: paid ? Colors.green : Colors.orange),
-            ),
-          ),
-        ],
-      ),
+    final confirmed = await showConfirmDialog(
+      context,
+      title: paid ? tr('confirmPaymentReceivedQ') : tr('markUnpaidQ'),
+      message: paid ? tr('markExtraKmPaid') : tr('setExtraKmPending'),
+      confirmLabel: paid ? tr('markPaid') : tr('markPending'),
+      confirmColor: paid ? Colors.green : Colors.orange,
+      dark: true,
     );
-
-    if (ok != true || !mounted) return;
+    if (!confirmed || !mounted) return;
 
     setState(() => _loading = true);
     try {
