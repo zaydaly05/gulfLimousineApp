@@ -8,6 +8,14 @@ import '../models/chat_message.dart';
 import '../services/chatbot_service.dart';
 import '../services/gemini_chat_service.dart';
 
+/// Asks for a reply to a text, given the conversation before it, and reports
+/// the reply so far while it is being written.
+typedef ChatReplier = Future<ChatbotReply> Function(
+  String text,
+  List<ChatMessage> history,
+  void Function(String soFar) onText,
+);
+
 /// The AI assistant chat: the saved conversation, sending a message and
 /// waiting for the reply.
 class ChatViewModel extends ViewModel {
@@ -16,18 +24,22 @@ class ChatViewModel extends ViewModel {
     this.userName,
     bool adminMode = false,
     ChatbotService? chatbot,
-    Future<ChatbotReply> Function(String text, List<ChatMessage> history)?
-    reply,
-    this.thinkingDelay = const Duration(milliseconds: 650),
-  }) : _chatbot = chatbot ?? ChatbotService(),
-       _reply =
-           reply ??
-           ((text, history) => GeminiChatService().generateReply(
-             text,
-             admin: adminMode,
-             history: history,
-           )) {
+    ChatReplier? reply,
+  }) : _chatbot = chatbot ?? ChatbotService() {
     final id = uid;
+    if (reply != null) {
+      _reply = reply;
+    } else {
+      final ai = GeminiChatService();
+      _reply = (text, history, onText) => ai.generateReply(
+        text,
+        admin: adminMode,
+        history: history,
+        onText: onText,
+      );
+      // While the user is still typing the first question.
+      if (id != null) unawaited(ai.warmUp(admin: adminMode));
+    }
     if (id == null) {
       _isLoading = false;
       return;
@@ -61,14 +73,27 @@ class ChatViewModel extends ViewModel {
   final String? uid;
   final String? userName;
 
-  /// A short pause before asking for a reply, so it reads like typing.
-  final Duration thinkingDelay;
   final ChatbotService _chatbot;
-  final Future<ChatbotReply> Function(String, List<ChatMessage>) _reply;
+  late final ChatReplier _reply;
   StreamSubscription<List<ChatMessage>>? _sub;
 
   List<ChatMessage> _messages = const [];
-  List<ChatMessage> get messages => _messages;
+
+  /// The reply being written, until the saved copy arrives.
+  ChatMessage? _draft;
+
+  /// The conversation, oldest first, with the reply being written last.
+  List<ChatMessage> get messages {
+    final draft = _draft;
+    if (draft == null || _messages.any((m) => m.id == draft.id)) {
+      return _messages;
+    }
+    return [..._messages, draft];
+  }
+
+  /// The id of the reply that is being (or was last) written on screen.
+  String? get liveId => _liveId;
+  String? _liveId;
 
   bool _isLoading = true;
   bool get isLoading => _isLoading;
@@ -78,8 +103,11 @@ class ChatViewModel extends ViewModel {
 
   bool _isTyping = false;
 
-  /// Waiting for the assistant's reply; input is off meanwhile.
+  /// The assistant is answering; nothing can be sent meanwhile.
   bool get isTyping => _isTyping;
+
+  /// Answering, with no words to show yet.
+  bool get isThinking => _isTyping && _draft == null;
 
   bool _welcomeSent = false;
 
@@ -107,32 +135,26 @@ class ChatViewModel extends ViewModel {
     final id = uid;
     final trimmed = text.trim();
     if (id == null || trimmed.isEmpty || _isTyping) return null;
-    _isTyping = true;
-    notifyListeners();
     // The conversation so far, without the message being sent.
-    final history = _messages;
+    final history = messages;
+    _isTyping = true;
+    _draft = null;
+    notifyListeners();
+    // Shown at once and saved in the background: the reply doesn't wait for
+    // the network round trip.
+    _save(
+      id,
+      ChatMessage(
+        id: '${DateTime.now().microsecondsSinceEpoch}_user',
+        text: trimmed,
+        isUser: true,
+        timestamp: DateTime.now(),
+      ),
+    );
     try {
-      await _chatbot.saveMessage(
-        id,
-        ChatMessage(
-          id: '${DateTime.now().microsecondsSinceEpoch}_user',
-          text: trimmed,
-          isUser: true,
-          timestamp: DateTime.now(),
-        ),
-      );
-      await Future<void>.delayed(thinkingDelay);
-      final reply = await _reply(trimmed, history);
-      await _chatbot.saveMessage(
-        id,
-        ChatMessage(
-          id: '${DateTime.now().microsecondsSinceEpoch}_bot',
-          text: reply.text,
-          isUser: false,
-          timestamp: DateTime.now(),
-          suggestions: reply.suggestions,
-        ),
-      );
+      final reply = await _reply(trimmed, history, _write);
+      _write(reply.text, suggestions: reply.suggestions);
+      _save(id, _draft!);
       return true;
     } catch (e) {
       debugPrint('Chat reply failed: $e');
@@ -144,10 +166,31 @@ class ChatViewModel extends ViewModel {
     }
   }
 
+  /// Shows [text] as the reply so far.
+  void _write(String text, {List<String> suggestions = const []}) {
+    final now = DateTime.now();
+    final draft = _draft;
+    _draft = ChatMessage(
+      id: _liveId = draft?.id ?? '${now.microsecondsSinceEpoch}_bot',
+      text: text,
+      isUser: false,
+      timestamp: draft?.timestamp ?? now,
+      suggestions: suggestions,
+    );
+    notifyListeners();
+  }
+
+  void _save(String id, ChatMessage message) => unawaited(
+    _chatbot
+        .saveMessage(id, message)
+        .catchError((Object e) => debugPrint('Chat message not saved: $e')),
+  );
+
   /// Deletes the conversation; a fresh welcome follows.
   Future<void> clear() async {
     final id = uid;
     if (id == null) return;
+    _draft = null;
     await _chatbot.clearHistory(id);
     _welcomeSent = false;
     if (_messages.isEmpty) unawaited(_welcome());
