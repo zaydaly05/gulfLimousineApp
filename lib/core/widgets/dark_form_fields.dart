@@ -122,6 +122,8 @@ class DarkDropdownField extends StatelessWidget {
     final hint = this.hint;
     return DropdownButtonFormField<String>(
       initialValue: options.containsKey(value) ? value : null,
+      // Long labels and large text wrap inside the field.
+      isExpanded: true,
       dropdownColor: Colors.grey.shade900,
       style: const TextStyle(color: Colors.white),
       decoration: decoration,

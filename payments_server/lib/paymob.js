@@ -6,6 +6,9 @@ import crypto from 'node:crypto';
 
 export const PAYMOB_BASE_URL = 'https://accept.paymob.com'; // Egypt
 
+// Below the app's own 25-second limit, so the customer gets a clear answer.
+const PAYMOB_TIMEOUT_MS = 20_000;
+
 /** Fields of the transaction-processed callback, in Paymob's HMAC order. */
 const HMAC_FIELDS = [
   'amount_cents', 'created_at', 'currency', 'error_occured',
@@ -67,6 +70,7 @@ export async function createIntention({
 }) {
   const response = await fetch(`${PAYMOB_BASE_URL}/v1/intention/`, {
     method: 'POST',
+    signal: AbortSignal.timeout(PAYMOB_TIMEOUT_MS),
     headers: {
       Authorization: `Token ${secretKey}`, // "Token", not "Bearer"
       'Content-Type': 'application/json',

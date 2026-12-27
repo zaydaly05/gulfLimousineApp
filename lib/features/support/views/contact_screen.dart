@@ -108,9 +108,11 @@ class ContactScreen extends StatelessWidget {
       children: [
         const Icon(Icons.access_time_filled_rounded, color: AppTheme.accent),
         const SizedBox(width: 12),
-        Text(
-          context.t('openingHours'),
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+        Expanded(
+          child: Text(
+            context.t('openingHours'),
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
+          ),
         ),
       ],
     ),
@@ -132,12 +134,14 @@ class ContactScreen extends StatelessWidget {
     Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(
-          context.t('faqs'),
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -0.5,
+        Flexible(
+          child: Text(
+            context.t('faqs'),
+            style: const TextStyle(
+              fontSize: 24,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -0.5,
+            ),
           ),
         ),
         const Icon(Icons.help_outline_rounded, color: Colors.grey),
@@ -319,27 +323,33 @@ class _ModernContactCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(24),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.08),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, color: color, size: 30),
+          child: Center(
+            // Shrinks rather than cutting off large text.
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.08),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(icon, color: color, size: 30),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    label,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                      letterSpacing: -0.2,
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 14),
-              Text(
-                label,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 16,
-                  letterSpacing: -0.2,
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),

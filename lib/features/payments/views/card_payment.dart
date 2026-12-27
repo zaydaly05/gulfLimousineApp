@@ -196,22 +196,27 @@ class _CardPaymentScreenState extends State<CardPaymentScreen> {
                       ],
                     ),
                     const SizedBox(height: 24),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(
-                          tr('total2'),
-                          style: TextStyle(fontWeight: FontWeight.bold),
-                        ),
-                        Text(
-                          egp(widget.amount),
-                          style: const TextStyle(
-                            color: AppTheme.accent,
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
+                    // The amount moves to its own line when the text is large.
+                    SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(
+                            tr('total2'),
+                            style: const TextStyle(fontWeight: FontWeight.bold),
                           ),
-                        ),
-                      ],
+                          Text(
+                            egp(widget.amount),
+                            style: const TextStyle(
+                              color: AppTheme.accent,
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                     const SizedBox(height: 30),
                     SizedBox(
