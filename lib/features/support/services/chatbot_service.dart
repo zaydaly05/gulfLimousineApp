@@ -41,9 +41,14 @@ class ChatbotService {
         .collection('chat_messages');
   }
 
+  /// How much of an old conversation is loaded.
+  static const maxShown = 80;
+
+  /// The latest [maxShown] messages, oldest first.
   Stream<List<ChatMessage>> watchMessages(String userId) {
     return _messagesRef(userId)
         .orderBy('createdAt', descending: false)
+        .limitToLast(maxShown)
         .snapshots()
         .map(
           (snapshot) => snapshot.docs

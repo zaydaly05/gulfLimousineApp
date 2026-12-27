@@ -41,13 +41,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
         userName: widget.userName,
         adminMode: widget.adminMode,
       );
-  int _shownCount = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    _vm.addListener(_followConversation);
-  }
+  /// Messages that were already there when the chat opened; only later ones
+  /// glide in.
+  Set<String>? _old;
 
   @override
   void dispose() {
@@ -57,26 +54,23 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     super.dispose();
   }
 
-  /// Scrolls down when a message arrives or the typing bubble appears.
-  void _followConversation() {
-    final count = _vm.messages.length + (_vm.isTyping ? 1 : 0);
-    if (count > _shownCount) unawaited(_scrollToBottom());
-    _shownCount = count;
-  }
-
-  Future<void> _scrollToBottom() async {
-    await Future<void>.delayed(const Duration(milliseconds: 100));
-    if (!_scrollController.hasClients) return;
-    await _scrollController.animateTo(
-      _scrollController.position.maxScrollExtent,
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
+  /// Back to the newest message; the list is reversed, so that is 0.
+  void _scrollToNewest() {
+    if (!_scrollController.hasClients || _scrollController.offset <= 0) return;
+    if (reduceMotion(context)) return _scrollController.jumpTo(0);
+    unawaited(
+      _scrollController.animateTo(
+        0,
+        duration: MotionTokens.medium,
+        curve: MotionTokens.enter,
+      ),
     );
   }
 
   Future<void> _sendMessage(String text) async {
     if (_vm.isTyping || text.trim().isEmpty) return;
     _messageController.clear();
+    _scrollToNewest();
     final replied = await _vm.send(text);
     if (replied == false && mounted) {
       ScaffoldMessenger.of(context).showInfo(tr('couldNotGetAReply'));
@@ -152,44 +146,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 if (_vm.isLoading) {
                   return const Center(child: CircularProgressIndicator());
                 }
-                final messages = _vm.messages;
-                final isTyping = _vm.isTyping;
-
-                return ListView.builder(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  itemCount: messages.length + (isTyping ? 1 : 0),
-                  itemBuilder: (context, index) {
-                    if (isTyping && index == messages.length) {
-                      return const FadeSlideIn(
-                        key: ValueKey('typing'),
-                        from: EnterFrom.start,
-                        child: _TypingBubble(),
-                      );
-                    }
-
-                    final bubble = _MessageBubble(
-                      message: messages[index],
-                      onSuggestionTap: _sendMessage,
-                      // Old suggestions are clutter once the chat moved on.
-                      showSuggestions:
-                          !isTyping && index == messages.length - 1,
-                    );
-                    // Only the newest message glides in; older ones are
-                    // already on screen (and would replay when scrolled
-                    // back into view).
-                    if (index != messages.length - 1) return bubble;
-                    return FadeSlideIn(
-                      key: ValueKey('message-$index'),
-                      duration: MotionTokens.medium,
-                      // Each side's messages come from that side.
-                      from: messages[index].isUser
-                          ? EnterFrom.end
-                          : EnterFrom.start,
-                      child: bubble,
-                    );
-                  },
-                );
+                return _conversation();
               },
             ),
           ),
@@ -209,9 +166,62 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       ),
     );
   }
+
+  /// The messages, newest at the bottom. The list is reversed, so it opens
+  /// at the newest message and stays there while a reply grows.
+  Widget _conversation() {
+    final messages = _vm.messages;
+    final old = _old ??= {for (final m in messages) m.id};
+    final thinking = _vm.isThinking ? 1 : 0;
+    return ListCascade(
+      child: ListView.builder(
+        controller: _scrollController,
+        reverse: true,
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        itemCount: messages.length + thinking,
+        // Keeps each bubble's state when a new one pushes it up.
+        findChildIndexCallback: (key) {
+          final at = messages.lastIndexWhere((m) => ValueKey(m.id) == key);
+          return at < 0 ? null : messages.length - 1 - at + thinking;
+        },
+        itemBuilder: (context, index) {
+          if (index < thinking) {
+            return const FadeSlideIn(
+              // A new one each time, so it always glides in.
+              from: EnterFrom.start,
+              child: _TypingBubble(),
+            );
+          }
+          final at = messages.length - 1 - (index - thinking);
+          final message = messages[at];
+          final key = ValueKey(message.id);
+          final bubble = _MessageBubble(
+            message: message,
+            onSuggestionTap: _sendMessage,
+            live: message.id == _vm.liveId,
+            // Old suggestions are clutter once the chat moved on.
+            showSuggestions: !_vm.isTyping && at == messages.length - 1,
+          );
+          if (old.contains(message.id)) {
+            return KeyedSubtree(key: key, child: bubble);
+          }
+          return FadeSlideIn(
+            key: key,
+            duration: MotionTokens.medium,
+            // Each side's messages come from that side.
+            from: message.isUser ? EnterFrom.end : EnterFrom.start,
+            child: bubble,
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _MessageBubble extends StatelessWidget {
+  /// Being written right now: the words appear smoothly.
+  final bool live;
+
   final ChatMessage message;
   final ValueChanged<String> onSuggestionTap;
 
@@ -221,6 +231,7 @@ class _MessageBubble extends StatelessWidget {
     required this.message,
     required this.onSuggestionTap,
     required this.showSuggestions,
+    required this.live,
   });
 
   @override
@@ -281,8 +292,9 @@ class _MessageBubble extends StatelessWidget {
                       ),
                     ],
                   ),
-                  child: SelectableText(
+                  child: _WrittenText(
                     message.text,
+                    live: live,
                     style: TextStyle(
                       color: isUser ? Colors.black : Colors.black87,
                       height: 1.4,
@@ -329,6 +341,32 @@ class _MessageBubble extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Message text. A [live] one is written out smoothly, because the AI sends
+/// it in uneven pieces.
+class _WrittenText extends StatelessWidget {
+  final String text;
+  final bool live;
+  final TextStyle style;
+
+  const _WrittenText(this.text, {required this.live, required this.style});
+
+  @override
+  Widget build(BuildContext context) {
+    if (!live || reduceMotion(context)) {
+      return SelectableText(text, style: style);
+    }
+    final characters = text.characters;
+    return TweenAnimationBuilder<int>(
+      tween: IntTween(begin: 0, end: characters.length),
+      duration: MotionTokens.long,
+      builder: (context, shown, _) => SelectableText(
+        shown >= characters.length ? text : characters.take(shown).string,
+        style: style,
       ),
     );
   }
@@ -479,7 +517,6 @@ class _ChatInput extends StatelessWidget {
                 Expanded(
                   child: TextField(
                     controller: controller,
-                    enabled: enabled,
                     minLines: 1,
                     maxLines: 4,
                     // Long enough for any question; keeps a pasted page
@@ -487,6 +524,8 @@ class _ChatInput extends StatelessWidget {
                     maxLength: 500,
                     keyboardType: TextInputType.text,
                     textInputAction: TextInputAction.send,
+                    // Keeps the keyboard up, ready for the next question.
+                    onEditingComplete: () {},
                     onSubmitted: enabled ? (_) => onSend() : null,
                     decoration: InputDecoration(
                       hintText: context.t('askAi'),
