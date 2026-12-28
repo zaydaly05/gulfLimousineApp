@@ -1,6 +1,7 @@
 # Builds the Android app and sends it to testers through Firebase App
 # Distribution. Testers get an email, and the app's "Check for updates"
-# button (Profile screen / admin app bar) installs the new build.
+# button (Profile screen / admin app bar) installs the new build. The same APK
+# is then published as a GitHub release for public download.
 #
 # Runs on every push to main, sending to the Firebase tester group(s) in the
 # repo variable FIREBASE_TESTER_GROUPS. It can also be run by hand from
@@ -42,7 +43,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write # publishes the APK as a GitHub release
 
 jobs:
   distribute:
@@ -174,3 +175,24 @@ jobs:
               "${recipients[@]}" \
               --release-notes "$notes ($(git rev-parse --short HEAD))" \
               --project gulf-limousine-travel-1d4c7
+
+      # The portfolio links to releases/latest/download/gulf-limousine.apk, so
+      # the file name must stay the same. A build with the AI key inside must
+      # never be public: anyone could take the key out of the APK.
+      - name: Publish the APK for public download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HAS_BUILD_KEY: ${{ secrets.GEMINI_API_KEY != '' }}
+        run: |
+          if [ "$HAS_BUILD_KEY" = "true" ]; then
+            echo "::error::Not published: this APK contains GEMINI_API_KEY. Remove that secret and keep the key in Firestore (config/ai) instead."
+            exit 1
+          fi
+          version="$(sed -n 's/^version: *\([0-9.]*\).*/\1/p' pubspec.yaml)"
+          build_number=$((GITHUB_RUN_NUMBER * 100 + GITHUB_RUN_ATTEMPT))
+          cp build/app/outputs/flutter-apk/app-release.apk "$RUNNER_TEMP/gulf-limousine.apk"
+          gh release create "v$version-$build_number" "$RUNNER_TEMP/gulf-limousine.apk" \
+            --target "$GITHUB_SHA" \
+            --latest \
+            --title "Gulf Limousine $version ($build_number)" \
+            --notes "Android app. Download gulf-limousine.apk, open it on the phone and allow installing from this source."
