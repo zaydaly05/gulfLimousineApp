@@ -7,7 +7,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:provider/provider.dart';
-
 import 'core/errors/error_handlers.dart';
 import 'core/l10n/locale_service.dart';
 import 'core/services/biometric_service.dart';
